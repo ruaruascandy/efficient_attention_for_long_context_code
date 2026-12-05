@@ -286,7 +286,8 @@ def main() -> int:
 
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
-        a.out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        with a.out.open("w", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(report, indent=2) + "\n")
         print("wrote", a.out)
     return 0 if not fails else 2
 

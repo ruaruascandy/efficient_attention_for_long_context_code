@@ -228,6 +228,13 @@ def build_base(seed: int, distance: int, tok) -> dict:
     }
 
 
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    # newline="\n" keeps the checked-in bytes identical on Windows and Linux
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        for r in rows:
+            fh.write(json.dumps(r, sort_keys=True) + "\n")
+
+
 # --------------------------------------------------------------------------- driver
 def generate_rows(distances: list[int], per_distance: int, train_frac: float, tok) -> tuple[list[dict], list[dict]]:
     """Build every base program and instance, assigning splits by base program."""
@@ -291,11 +298,8 @@ def main() -> int:
 
     a.out.mkdir(parents=True, exist_ok=True)
     for split in ("train", "test"):
-        sel = [r for r in rows if r["split"] == split]
-        (a.out / f"paired_{split}.jsonl").write_text(
-            "".join(json.dumps(r, sort_keys=True) + "\n" for r in sel), encoding="utf-8")
-    (a.out / "paired_all.jsonl").write_text(
-        "".join(json.dumps(r, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
+        write_jsonl(a.out / f"paired_{split}.jsonl", [r for r in rows if r["split"] == split])
+    write_jsonl(a.out / "paired_all.jsonl", rows)
 
     manifest = {
         "generator": "week4/w4_pair.py",
@@ -310,7 +314,8 @@ def main() -> int:
         "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
         "tokenizer": "week3/_ref/tokenizer",
     }
-    (a.out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    with (a.out / "manifest.json").open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(manifest, indent=2) + "\n")
 
     for distance in a.distances:
         sel = [r for r in rows if r["distance_target"] == distance]
