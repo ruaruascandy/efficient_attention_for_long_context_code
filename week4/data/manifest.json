@@ -1,0 +1,22 @@
+{
+  "generator": "week4/w4_pair.py",
+  "distances": [
+    450,
+    1646,
+    4051
+  ],
+  "per_distance": 60,
+  "train_frac": 0.5,
+  "base_programs": 180,
+  "instances": 720,
+  "instances_per_split": {
+    "train": 360,
+    "test": 360
+  },
+  "bases_per_split": {
+    "train": 90,
+    "test": 90
+  },
+  "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
+  "tokenizer": "week3/_ref/tokenizer"
+}

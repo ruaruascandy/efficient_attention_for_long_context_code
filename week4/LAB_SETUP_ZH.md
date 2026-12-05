@@ -1,0 +1,486 @@
+# Week 4 实验室运行手册（Linux，冻结基线）
+
+本手册把"在另一台 Linux 机器上跑第 4 周第一步"拆成可直接复制的命令：环境 →
+权重 → 自检 → 数据审计 → 门禁 → 冻结基线 → 配对分析。全程**不训练模型**。
+
+预计总耗时 30–45 分钟（RTX 4000 Ada / 19.5 GB 级 GPU；更慢的卡按倍数估）。
+显存峰值约 8–10 GB；磁盘约 10 GB（权重 6.2 GB + 数据/结果 1 GB + 环境）。
+
+> 一句话版：
+> ```bash
+> git clone -b week4 https://github.com/ruaruascandy/efficient_attention_for_long_context_code.git
+> cd efficient_attention_for_long_context_code/week4
+> python3 -m venv ~/venvs/w4 && source ~/venvs/w4/bin/activate
+> pip install -U pip && pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+> pip install "transformers==4.57.1" "tokenizers==0.22.1" numpy huggingface_hub
+> export MODEL=$HOME/models/Qwen2.5-Coder-3B-Instruct
+> python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-Coder-3B-Instruct', local_dir='$MODEL')"
+> python ../week3/lab_check.py --model "$MODEL"
+> bash run_w4.sh
+> ```
+
+---
+
+## 0. 这次要产出什么
+
+一张表：三个距离 × 五个模式，每格是
+
+- `accuracy`（单实例准确率 + Wilson 区间）
+- `pair accuracy`（两个 twin 都对，核心证据指标）
+- `pred flip rate`（只改远端数字时预测翻转的比例）
+
+五个模式：
+
+| 模式 | 含义 | 说明 |
+|---|---|---|
+| `full` | 因果全注意力 | 理论上限 |
+| `window=64` | 滑动窗口 64 | 每行最多 64 个 key |
+| `local_global=64:first:4` | 窗口 + 前 4 token 全局 | Longformer 风格 |
+| `block=4` | 固定 4 行分块、块对角 | 固定 SabreCoder 风格分块代理，真切断 |
+| `gold_union=64` | 窗口 + 全部 gold token 全局 | **oracle，用标注，不可部署** |
+
+判读要点：`window` / `local_global` / `block` 看不到远端数字，twin 输入在可见范围内
+完全相同，所以 **pair accuracy 必须为 0**；若不为 0，先停下来查数据或 mask 实现。
+真正有信息的是 `full` 与 `gold_union=64` 的差距：第 3 周在 4k 上 full 98%、
+gold_union 18%，即"看得见但用不上"；新数据要重新量这个数。
+
+---
+
+## 1. 机器要求
+
+- Linux（Ubuntu 20.04+ / Debian / RHEL 均可），bash
+- GPU：≥ 9 GB 可用显存（3B bf16 权重约 6.2 GB + 激活）；24 GB 更稳
+- Python 3.10–3.12（本仓库在 3.10/3.11/3.12/3.14 上都验证过 4D mask 透传）
+- 磁盘：≥ 10 GB 可用
+- 网络：能 `pip install`，能下载 HF 权重（或提前 scp 权重过去）
+
+检查 GPU：
+
+```bash
+nvidia-smi            # NVIDIA
+rocm-smi              # AMD
+```
+
+---
+
+## 2. 拿到代码（三选一）
+
+### A. 从 GitHub 克隆分支（推荐）
+
+先在**你写代码的那台机器**上把分支推上去：
+
+```bash
+cd efficient_attention_for_long_context_code
+git push -u origin week4
+```
+
+然后在实验室机器：
+
+```bash
+git clone -b week4 --depth 1 \
+  https://github.com/ruaruascandy/efficient_attention_for_long_context_code.git
+cd efficient_attention_for_long_context_code/week4
+```
+
+### B. 已有克隆，只切分支
+
+```bash
+cd efficient_attention_for_long_context_code
+git fetch origin
+git switch week4        # 或 git switch -c week4 origin/week4
+git log --oneline -3
+```
+
+### C. 离线传包（不能连 GitHub 时）
+
+在有仓库的机器上：
+
+```bash
+cd efficient_attention_for_long_context_code
+python week4/make_bundle.py        # 生成 dist/week4_lab.tgz
+scp dist/week4_lab.tgz user@lab:~/ 
+```
+
+实验室机器：
+
+```bash
+mkdir -p ~/code && tar xzf ~/week4_lab.tgz -C ~/code
+cd ~/code/efficient_attention_for_long_context_code/week4
+```
+
+---
+
+## 3. Python 环境
+
+```bash
+python3 -m venv ~/venvs/w4
+source ~/venvs/w4/bin/activate
+python -m pip install -U pip wheel
+```
+
+安装 PyTorch（按机器的 CUDA / ROCm 版本二选一；第 3 周验证的是 cu124）：
+
+```bash
+# NVIDIA（CUDA 12.4 运行时）
+pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+
+# AMD ROCm
+# pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/rocm6.2
+
+# 若集群已自带匹配的 torch，可直接复用，不必重装
+```
+
+再装其余依赖（必须锁 transformers 版本；4D mask 透传行为是版本相关的）：
+
+```bash
+pip install "transformers==4.57.1" "tokenizers==0.22.1" numpy huggingface_hub
+```
+
+验证：
+
+```bash
+python -c "import torch, transformers, tokenizers; print(torch.__version__, torch.cuda.is_available(), transformers.__version__, tokenizers.__version__)"
+```
+
+期望类似：
+
+```
+2.6.0+cu124 True 4.57.1 0.22.1
+```
+
+---
+
+## 4. 模型权重
+
+### 在线下载
+
+```bash
+export MODEL=$HOME/models/Qwen2.5-Coder-3B-Instruct
+mkdir -p "$(dirname "$MODEL")"
+# 国内网络可加： export HF_ENDPOINT=https://hf-mirror.com
+python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen2.5-Coder-3B-Instruct', local_dir='$MODEL')"
+```
+
+### 离线拷贝
+
+从已有权重的机器：
+
+```bash
+rsync -av ~/models/Qwen2.5-Coder-3B-Instruct/ user@lab:~/models/Qwen2.5-Coder-3B-Instruct/
+```
+
+### 验证
+
+```bash
+ls -lh "$MODEL"/*.safetensors | head
+du -sh "$MODEL"        # 约 6.2 GB
+```
+
+离线运行（集群无外网）时：
+
+```bash
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+```
+
+---
+
+## 5. 目录检查
+
+```bash
+cd ~/code/efficient_attention_for_long_context_code/week4
+ls data/                       # paired_train.jsonl paired_test.jsonl paired_all.jsonl manifest.json audit.json
+ls ../week3/_ref/tokenizer/    # tokenizer.json 等（随 git 走，不需要联网）
+ls ../week3/w3_core.py ../week3/w3_run.py
+```
+
+---
+
+## 6. 第 0 步：环境与 mask 自检（约 2 分钟）
+
+这是**决定性**的一步：它用一个 2 层随机 Qwen2 验证"4D bool 掩码真的被这个
+transformers 版本透传给 SDPA"。
+
+```bash
+python ../week3/lab_check.py --model "$MODEL"
+```
+
+期望（关键两行）：
+
+```
+[PASS] 4D mask passthrough    full==no-mask, window changes logits
+[PASS] weights                /home/you/models/Qwen2.5-Coder-3B-Instruct (6.2 GB)
+```
+
+如果 `4D mask passthrough` 是 FAIL：**不要跑实验**，先按第 13 节处理
+（版本不对 / 这个版本重写了 mask）。显存不足的警告（WARN）可以继续。
+
+---
+
+## 7. 第 1 步：单元测试（约 1 分钟）
+
+```bash
+python -m unittest -v test_week4
+```
+
+期望 `Ran 13 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
+标签可执行核对、按基础程序切分、名字只含字母、gold span 指向定义行、距离达标、
+固定位置捷径不存在、掩码因果性/窗口预算/gold_union 超集/块切断、配对统计。
+
+---
+
+## 8. 第 2 步：数据审计（约 1 分钟）
+
+仓库已经带了一份确定性生成的数据（180 个基础程序 / 720 实例 / 360 个 twin 对）。
+直接审计即可：
+
+```bash
+python w4_audit.py --data data/paired_all.jsonl --out results/audit.json
+```
+
+期望输出：
+
+```
+instances=720 bases=180 pairs=360
+splits: {'train': 360, 'test': 360} (bases {'train': 90, 'test': 90})
+  distance   450: n= 240 gap 444-454 (median 450) code tokens 449-749
+  distance  1646: n= 240 gap 1631-1659 (median 1646) ...
+  distance  4051: n= 240 gap 4013-4081 (median 4050) ...
+shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, letter-only names True
+twins: token-length mismatches 0, variant token-length mismatches 0
+PASS: all checks passed
+```
+
+- `fixed-rule gold hits 0/720`：第 3 周的"第一行 + 最后两行"捷径已失效；
+- `first-4 gold hits 0/720`：`local_global=64:first:4` 的全局锚点不会意外暴露答案；
+- `letter-only names True`：变量名不再编码 seed/step/数值；
+- `twin / variant token-length mismatches 0`：twin 对与两个查询变体的 token
+  长度都严格相等，"可用块与预算不变"成立。
+
+如果要重新生成数据（正常情况下**不需要**）：
+
+```bash
+python w4_pair.py --distances 450 1646 4051 --per-distance 60 --train-frac 0.5 --out data
+```
+
+同一条命令会逐字节复现同一份数据（tokenizer 随仓库分发）；要更大样本改
+`--per-distance 100`（=300 个基础程序 / 1200 实例）。
+
+---
+
+## 9. 第 3 步：读出门禁（约 2 分钟）
+
+先确认这套 prompt + 10 路数字读出在目标模型上工作：
+
+```bash
+python ../week3/w3_gate.py --model "$MODEL" --style completion --limit 40 \
+    --out results/gate.json
+```
+
+期望 `trivial ≥ 0.8`、`leak ≥ 0.8`（`real` 可以低，它是难任务）。若不过：
+先修 prompt/readout，再做基线，否则后面所有数字都不可解释。
+
+---
+
+## 10. 第 4 步：快速 full 检查（约 2 分钟）
+
+```bash
+python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
+    --modes full --limit 8 --no-reach --out results/quick_full
+cat results/quick_full/summary.csv
+```
+
+8 条样本只作 sanity：full 的 accuracy 应明显高于 0.1（随机）。若 0/8，
+先怀疑 prompt/readout 或这条数据的难度，不要直接跑完整基线。
+
+---
+
+## 11. 第 5 步：冻结基线（主实验，15–25 分钟）
+
+```bash
+python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
+    --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
+    --out results/frozen_3b
+```
+
+规模：360 个测试实例 × 5 模式 = **1800 次前向**；最大序列约 4,400 token；
+3B bf16 在 4000 Ada 级 GPU 上约 0.3–0.5 s/次 + 可达性分析，总计 15–25 分钟。
+
+参数说明：
+
+| 参数 | 作用 |
+|---|---|
+| `--split paired_test` | 只用测试切分（train 留给 O2 的 LoRA） |
+| `--modes ...` | 五种模式；可加 `window=256` / `local_global=64:linestart:4` 做敏感性 |
+| `--distances 450` | 只跑某个距离（集群时限不够时分块跑） |
+| `--no-reach` | 跳过可达性分析，省约 10–20% 时间（但少 gold_visible/direct 指标） |
+| `--limit N` | 只跑前 N 条，仅用于调试；**不要**用它跑配对分析 |
+| `--dtype float16` | 显卡不支持 bf16 时用 |
+| `--attn eager` | 需要看注意力权重时用（更慢） |
+
+输出（`results/frozen_3b/`）：
+
+| 文件 | 内容 |
+|---|---|
+| `per_item.csv` | 360×5 行，逐 (实例, 模式) 的预测、gold、连接数、gold 可见性、耗时 |
+| `summary.csv` | 按 (距离, 模式) 和 (all, 模式) 汇总的 accuracy + Wilson |
+| `meta.json` | 模型、模式、层数、设备、条数、总耗时、每条耗时 |
+
+如果集群单次时限 < 30 分钟，按距离分三次跑：
+
+```bash
+for D in 450 1646 4051; do
+  python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
+      --distances $D \
+      --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
+      --out results/frozen_3b_d$D
+  python w4_paired.py --per-item results/frozen_3b_d$D/per_item.csv
+done
+```
+
+（分块跑的结果不能直接跨距离合并做 McNemar，但每个距离内部的配对检验是完整的。）
+
+---
+
+## 12. 第 6 步：配对分析（10 秒）
+
+```bash
+python w4_paired.py --per-item results/frozen_3b/per_item.csv --out results/frozen_3b
+```
+
+输出：
+
+| 文件 | 内容 |
+|---|---|
+| `pair_summary.csv` | 每个 (模式, 距离) 的 accuracy / pair accuracy / flip rate / same rate |
+| `mcnemar.csv` | 模式两两之间的配对精确 McNemar（同一批实例） |
+| `pairs.csv` | 每个 twin 对的预测，用于挑典型案例 |
+| `pair_meta.json` | 指标定义 |
+
+读法：
+
+1. **pair accuracy**（两个 twin 都对）是核心：看不到远端数字的模式必然为 0；
+2. **full** 高、**gold_union=64** 低 → "可见但未用"，这正是第 3 周的结论在新数据上的复现；
+3. **window / local_global / block** 的 pair accuracy 若 > 0，说明数据或 mask 有泄漏，先查；
+4. `mcnemar.csv` 里 `full vs window`、`full vs gold_union` 是最该看的两行；
+5. `pred flip rate` 应与 full 的 pair accuracy 同向（full 下应接近 1）。
+
+---
+
+## 13. 一键脚本
+
+```bash
+export MODEL=$HOME/models/Qwen2.5-Coder-3B-Instruct
+TAG=paired_3b bash run_w4.sh
+```
+
+脚本依次跑：lab_check → 单元测试 → 数据（已存在则跳过）→ 审计 → 门禁 →
+快速 full → 冻结基线 → 配对分析 → 屏幕汇总。日志在 `results/$TAG/*.log`。
+
+可调环境变量：`PY`、`TAG`、`PER_DISTANCE`、`TRAIN_FRAC`、`DISTANCES`、`MODES`、
+`SKIP_GATE=1`、`NO_REACH=1`。
+
+---
+
+## 14. 预期结果长什么样（用于判断"跑对了没有"）
+
+| 距离 | full acc（预期） | window acc（预期） | gold_union acc（预期） | pair accuracy |
+|---|---|---|---|---|
+| 450 | 高（≥0.85） | 接近 0.1（随机） | 可能恢复正常 | window/local_global/block = 0 |
+| 1646 | 高（≥0.8） | 接近随机 | 下降 | 同上 |
+| 4051 | 仍较高（第 3 周 full 98%） | 0–0.1 | 明显下降（第 3 周 18%） | 同上 |
+
+注意：这些是**第 3 周同类任务**的经验值，新数据是 1 跳、带一个诱饵链，数字可能
+略有不同。真正要回答的是：
+
+- `full` 与 `gold_union=64` 的差距有多大 → "post-hoc mask 是否够用"；
+- 这个差距随距离怎么变 → 训练时适配（LoRA）需要把哪一段救回来；
+- twin 翻转率在 full 下是否接近 1 → 模型是否真的读了远端数字。
+
+如果 `full` 本身 < 0.5：先别解释 mask，检查 gate/prompt/距离，必要时用
+`--limit 20 --distances 450` 单独排查。
+
+---
+
+## 15. 排错表
+
+| 症状 | 可能原因 | 处理 |
+|---|---|---|
+| `lab_check` 的 4D mask 检查 FAIL | transformers 版本不对（改了 mask 语义） | 锁定 `transformers==4.57.1`、`tokenizers==0.22.1` |
+| `CUDA out of memory` | 3B bf16 约需 8–10 GB | 关掉其他进程；`--dtype float16`；确认单卡 |
+| 下载权重失败 | 无外网 / 超时 | `HF_ENDPOINT=https://hf-mirror.com`；或 scp 权重 + `HF_HUB_OFFLINE=1` |
+| `tokenizer.json` 找不到 | 没在仓库根目录 / 包不完整 | 确认 `week3/_ref/tokenizer/tokenizer.json` 存在 |
+| 跑得比预期慢很多 | 每步耗时看 `per_item.csv` 的 `sec` 列 | 4k 程序 ~0.3–0.5 s 正常；`--no-reach` 可省约 15% |
+| 配对分析提示跳过不完整对 | 用了 `--limit` | 去掉 `--limit` 重跑 |
+| `block=4` 的准确率=0.1 且 pair=0 | 正常：它是真切断 | 不是 bug |
+| `window=64` 的 pair accuracy > 0 | mask 没生效或 twin 泄漏 | 先看 `lab_check`，再跑 `w4_audit.py` |
+| 结果和 README 的表对不上 | 权重/精度/距离档不同 | 对比 `meta.json` 的 model/dtype/distances |
+| 权限错误 | 在只读目录跑 | 在仓库目录内运行；结果写到 `results/` |
+
+---
+
+## 16. 结果传回
+
+```bash
+cd ~/code/efficient_attention_for_long_context_code/week4
+tar czf /tmp/week4_frozen_$(date +%Y%m%d).tgz \
+  results/frozen_3b results/gate.json results/audit.json
+scp /tmp/week4_frozen_*.tgz you@yourmachine:~/
+```
+
+`results/` 被 git 忽略（这是有意的：结果不随仓库走）；`data/` 已提交，不需要再传。
+
+---
+
+## 17. Slurm 模板（集群）
+
+```bash
+#!/bin/bash
+#SBATCH --job-name=w4frozen
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --time=01:00:00
+#SBATCH --output=w4frozen_%j.log
+set -euo pipefail
+
+module load python/3.11 cuda/12.4    # 按集群实际改
+source ~/venvs/w4/bin/activate
+cd ~/code/efficient_attention_for_long_context_code/week4
+export MODEL=$HOME/models/Qwen2.5-Coder-3B-Instruct
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+
+python ../week3/lab_check.py --model "$MODEL"
+python -m unittest -v test_week4
+python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
+    --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
+    --out results/frozen_3b
+python w4_paired.py --per-item results/frozen_3b/per_item.csv
+```
+
+注意：`lab_check` 的 4D mask 功能测试需要在**有 GPU 的计算节点**上跑；
+登录节点没有 GPU 时会退回 CPU（慢但结论仍有效，mask 透传与设备无关）。
+
+---
+
+## 18. 复现细节
+
+- 数据种子：`seed = distance * 1_000_000 + i`，`i = 0..59`；每距离前 30 个为 train，
+  后 30 个为 test（`--train-frac 0.5`）。
+- 程序：1 跳；远端定义 `v = d`，两条链 `a = v + p`、`b = v - q`；查询变体
+  `result = a` 或 `result = b`；twin 把 `d` 换成 `d-1`。
+- 答案由 `week1/dataset.py` 的受限解释器重新计算，生成时做强断言。
+- 名字：`v` + 5 个随机字母；名字流与数值流是两个独立的 `random.Random`。
+- 距离：以 Qwen token 计的读出口到定义行首 token 的距离；生成时迭代校准到目标 ±2%。
+- 环境参考（第 3 周验证）：torch 2.6.0+cu124、transformers 4.57.1、
+  tokenizers 0.22.1、Qwen2.5-Coder-3B-Instruct、bfloat16、sdpa。
+
+---
+
+## 19. 这一版做了什么、没做什么
+
+做了：配对反事实数据（修掉两条捷径、按基础程序切分）、独立审计、五种可见性的
+冻结基线、配对统计（pair accuracy / flip / McNemar）。
+
+没做（属于 O2/O3）：LoRA 训练、学习型组选择器、matched block control、
+analyzer_union 测量、LCC 真实代码评估。不要在本周顺手把 mask 参数调一遍——
+第 3 周已经证明那没有信息量。
