@@ -55,11 +55,11 @@ fi
 # 4. the frozen baseline: 4 controls + the gold_union=64 oracle reference
 EXTRA=()
 if [[ "${NO_REACH:-0}" == "1" ]]; then EXTRA+=(--no-reach); fi
-run 06_frozen "$PY" w4_run.py --model "$MODEL" --data-dir data --split paired_test \
+run 05_frozen "$PY" w4_run.py --model "$MODEL" --data-dir data --split paired_test \
     --modes "$MODES" "${EXTRA[@]}" --out "$OUT/frozen"
 
 # 5. paired analysis: twin-pair accuracy, flip rate, McNemar between modes
-run 07_paired "$PY" w4_paired.py --per-item "$OUT/frozen/per_item.csv" --out "$OUT/frozen"
+run 06_paired "$PY" w4_paired.py --per-item "$OUT/frozen/per_item.csv" --out "$OUT/frozen"
 
 # 6. one-screen summary
 echo

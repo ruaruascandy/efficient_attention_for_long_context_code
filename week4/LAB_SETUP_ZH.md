@@ -211,7 +211,7 @@ python ../week3/lab_check.py --model "$MODEL"
 [PASS] weights                /home/you/models/Qwen2.5-Coder-3B-Instruct (6.2 GB)
 ```
 
-如果 `4D mask passthrough` 是 FAIL：**不要跑实验**，先按第 13 节处理
+如果 `4D mask passthrough` 是 FAIL：**不要跑实验**，先按第 14 节处理
 （版本不对 / 这个版本重写了 mask）。显存不足的警告（WARN）可以继续。
 
 ---
@@ -300,7 +300,7 @@ python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
 
 ---
 
-## 11. 第 5 步：冻结基线（主实验，15–25 分钟）
+## 10. 第 4 步：冻结基线（主实验，15–25 分钟）
 
 ```bash
 python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
@@ -347,7 +347,7 @@ done
 
 ---
 
-## 12. 第 6 步：配对分析（10 秒）
+## 11. 第 5 步：配对分析（10 秒）
 
 ```bash
 python w4_paired.py --per-item results/frozen_3b/per_item.csv --out results/frozen_3b
@@ -372,7 +372,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv --out results/froz
 
 ---
 
-## 13. 一键脚本
+## 12. 一键脚本
 
 ```bash
 export MODEL=$HOME/models/Qwen2.5-Coder-3B-Instruct
@@ -387,7 +387,7 @@ TAG=paired_3b bash run_w4.sh
 
 ---
 
-## 14. 预期结果长什么样（用于判断"跑对了没有"）
+## 13. 预期结果长什么样（用于判断"跑对了没有"）
 
 | 距离 | full acc（预期） | window acc（预期） | gold_union acc（预期） | pair accuracy |
 |---|---|---|---|---|
@@ -407,7 +407,7 @@ TAG=paired_3b bash run_w4.sh
 
 ---
 
-## 15. 排错表
+## 14. 排错表
 
 | 症状 | 可能原因 | 处理 |
 |---|---|---|
@@ -424,7 +424,7 @@ TAG=paired_3b bash run_w4.sh
 
 ---
 
-## 16. 结果传回
+## 15. 结果传回
 
 ```bash
 cd ~/code/efficient_attention_for_long_context_code/week4
@@ -437,7 +437,7 @@ scp /tmp/week4_frozen_*.tgz you@yourmachine:~/
 
 ---
 
-## 17. Slurm 模板（集群）
+## 16. Slurm 模板（集群）
 
 ```bash
 #!/bin/bash
@@ -468,7 +468,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 
 ---
 
-## 18. 复现细节
+## 17. 复现细节
 
 - 数据种子：`seed = distance * 1_000_000 + i`，`i = 0..59`；每距离前 30 个为 train，
   后 30 个为 test（`--train-frac 0.5`）。
@@ -482,7 +482,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 
 ---
 
-## 19. 这一版做了什么、没做什么
+## 18. 这一版做了什么、没做什么
 
 做了：配对反事实数据（修掉两条捷径、按基础程序切分）、独立审计、五种可见性的
 冻结基线、配对统计（pair accuracy / flip / McNemar）。
