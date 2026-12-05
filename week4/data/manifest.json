@@ -18,5 +18,6 @@
     "test": 90
   },
   "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
+  "naming": "n<3-digit salt from the names stream><3-digit layout index>; values come from a separate stream",
   "tokenizer": "week3/_ref/tokenizer"
 }

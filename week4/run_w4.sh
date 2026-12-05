@@ -46,15 +46,11 @@ else
 fi
 run 03_audit     "$PY" w4_audit.py --data data/paired_all.jsonl --out "$OUT/audit.json"
 
-# 2. readout gate on the Week-1 probe (prompt + 10-way digit surface)
+# 2. readout gate on the new data: leak must pass; full and pair accuracy are reported
 if [[ "${SKIP_GATE:-0}" != "1" ]]; then
-  run 04_gate "$PY" ../week3/w3_gate.py --model "$MODEL" --style completion --limit 40 \
-      --out "$OUT/gate.json"
+  run 04_gate "$PY" w4_gate.py --model "$MODEL" --limit 16 --distances 450 \
+      --out "$OUT/gate4.json"
 fi
-
-# 3. quick full-attention sanity check on the new data (8 instances, ~1 min)
-run 05_quick_full "$PY" w4_run.py --model "$MODEL" --data-dir data --split paired_test \
-    --modes full --limit 8 --no-reach --out "$OUT/quick_full"
 
 # 4. the frozen baseline: 4 controls + the gold_union=64 oracle reference
 EXTRA=()

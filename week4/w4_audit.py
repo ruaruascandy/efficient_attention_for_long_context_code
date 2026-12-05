@@ -16,7 +16,8 @@ Checks
        - "first line + last two lines" must not cover the remote gold
        - the first four tokens (the local_global anchors) must not contain a
          gold token
-       - identifiers must not carry the value (letters only)
+       - identifiers must follow the salted n<6 digits> scheme and the definition
+         must not always have the same name (no fixed-position naming cue)
   9. overlap: the two query variants share exactly the definition statement
 """
 from __future__ import annotations
@@ -36,6 +37,7 @@ import w3_core as core  # noqa: E402
 from dataset import interpret  # noqa: E402
 
 IDENT = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
+NAME_SCHEME = re.compile(r"^n\d{6}$")
 
 
 def line_index(code: str, char: int) -> int:
@@ -166,7 +168,7 @@ def main() -> int:
         if line_index(r["code"], s) != line_index(r["code"], e - 1):
             bad(f"{r['id']}: gold span crosses a line boundary")
         line = r["code"].splitlines()[line_index(r["code"], s)]
-        if not re.fullmatch(r"[A-Za-z]+\s*=\s*\d", line.strip()):
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*\s*=\s*\d", line.strip()):
             bad(f"{r['id']}: gold line is not 'name = digit': {line!r}")
 
     # 7. distance + token geometry ----------------------------------------------
@@ -189,7 +191,9 @@ def main() -> int:
     # 8. Week-3 shortcuts --------------------------------------------------------
     fixed_rule_hits = 0
     first4_hits = 0
-    letter_only = True
+    scheme_bad: set[str] = set()
+    salts: set[int] = set()
+    definition_names: set[str] = set()
     for r in rows:
         code = r["code"]
         lines = code.splitlines()
@@ -204,15 +208,21 @@ def main() -> int:
         if set(gold) & set(range(4)):
             first4_hits += 1
         for name in IDENT.findall(code):
-            if name != "result" and not name.isalpha():
-                letter_only = False
+            if name != "result" and not NAME_SCHEME.match(name):
+                scheme_bad.add(name)
+        salts.add(int(r.get("salt", -1)))
+        definition_names.add(lines[li].split(" = ")[0])
     n = max(1, len(rows))
     if fixed_rule_hits:
         bad(f"{fixed_rule_hits}/{n} programs have the remote gold in the first line or last two lines")
     if first4_hits:
         bad(f"{first4_hits}/{n} programs expose a gold token in the first four tokens")
-    if not letter_only:
-        bad("some identifiers contain digits (could carry value information)")
+    if scheme_bad:
+        bad(f"identifiers outside the salted scheme: {sorted(scheme_bad)[:5]}")
+    if len(salts) < 2:
+        bad("all programs share one name salt; the naming scheme is fixed")
+    if len(definition_names) < 2:
+        bad("the definition always has the same identifier (a naming shortcut)")
     if len({t["diff_pos"] for t in twin_stats}) == 1:
         notes.append("all twin differences are at the same byte offset; that is fine, "
                      "the offset itself is not visible to the model")
@@ -254,7 +264,9 @@ def main() -> int:
         "shortcuts": {
             "fixed_rule_remote_gold_hits": fixed_rule_hits,
             "first_four_token_gold_hits": first4_hits,
-            "identifiers_letter_only": letter_only,
+            "identifiers_follow_salted_scheme": not scheme_bad,
+            "distinct_name_salts": len(salts),
+            "distinct_definition_names": len(definition_names),
             "twin_token_length_mismatches": twin_tok_mismatch,
             "variant_token_length_mismatches": variant_tok_mismatch,
         },
@@ -272,7 +284,8 @@ def main() -> int:
               f"gap {d['gap_min']}-{d['gap_max']} (median {d['gap_median']}) "
               f"code tokens {d['code_tokens_min']}-{d['code_tokens_max']}")
     print(f"shortcuts: fixed-rule gold hits {fixed_rule_hits}/{n}, "
-          f"first-4 gold hits {first4_hits}/{n}, letter-only names {letter_only}")
+          f"first-4 gold hits {first4_hits}/{n}, salted names {not scheme_bad}, "
+          f"name salts {len(salts)}, definition names {len(definition_names)}")
     print(f"twins: token-length mismatches {twin_tok_mismatch}, "
           f"variant token-length mismatches {variant_tok_mismatch}")
     for note in notes:

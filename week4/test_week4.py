@@ -95,19 +95,27 @@ class PairedDataTests(unittest.TestCase):
         for r in self.rows:
             self.assertIn(r["split"], split_of_base[r["base_program_id"]], r["id"])
 
-    def test_identifiers_are_letter_only(self):
+    def test_identifiers_follow_salted_scheme(self):
         import re
 
         ident = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
+        scheme = re.compile(r"^n\d{6}$")
         for r in self.rows:
             for name in ident.findall(r["code"]):
-                self.assertTrue(name.isalpha(), f"{r['id']}: {name}")
+                if name == "result":
+                    continue
+                self.assertRegex(name, scheme, f"{r['id']}: {name}")
+
+    def test_salt_is_shared_by_twins_and_varies_across_programs(self):
+        self.assertGreater(len({r["salt"] for r in self.rows}), 1)
+        for pid, pair in self.by_pair.items():
+            self.assertEqual(len({r["salt"] for r in pair}), 1, pid)
 
     def test_gold_span_is_the_definition_and_holds_the_digit(self):
         for r in self.rows:
             (s, e), = r["gold_static_spans"]
             line = r["code"][s:e]
-            self.assertRegex(line, r"^[A-Za-z]+ = \d$", r["id"])
+            self.assertRegex(line, r"^[A-Za-z_][A-Za-z_0-9]* = \d$", r["id"])
             ms, me = r["mutated_span"]
             self.assertTrue(s <= ms < me <= e, r["id"])
             self.assertEqual(r["code"][ms:me], str(r["d_value"]), r["id"])

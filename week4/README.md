@@ -12,9 +12,10 @@ trains a model.
 
 The data fix the two Week-3 shortcuts:
 
-1. **the naming leak** — identifiers are random letters only, generated from a
-   separate RNG stream from the values, so a name no longer encodes the seed,
-   the step or the answer;
+1. **the naming leak** — identifiers are structured but value-free:
+   n<3-digit salt><3-digit layout index>. The salt comes from a separate
+   *names* stream and the values from a *values* stream, so a name never
+   exposes the seed, the step or the digit;
 2. **the layout shortcut** — the remote definition is placed at a randomised
    line position, and the audit shows that "first line + last two lines" covers
    the remote gold in **0/720** programs.
@@ -27,11 +28,11 @@ must give the same answer to both twins, so it can be right on at most one; the
 
 ### Program shape (1 hop, 4 instances per base program)
 
-    vqkzb = 4            <- the only remote number; twins differ here (4 vs 3)
+    n482003 = 4            <- the only remote number; twins differ here (4 vs 3)
     <random filler lines>
-    vmhdx = vqkzb + 2    <- chain A, next to the query, visible in a 64-token window
-    vjwsq = vqkzb - 1    <- chain B, the other query's chain
-    result = vmhdx       <- query variant A (variant B: result = vjwsq)
+    n482009 = n482003 + 2  <- chain A, next to the query, visible in a 64-token window
+    n482010 = n482003 - 1  <- chain B, the other query's chain
+    result = n482009       <- query variant A (variant B: result = n482010)
 
 Each base program yields 2 twins x 2 query variants = 4 instances. Splits are
 by **base program**: both twins and both variants stay in the same split, so the
@@ -61,9 +62,10 @@ unused", the Week-3 finding this data is built to test.
 |---|---|
 | `w4_pair.py` | generator: twins, two query variants, layouts, splits |
 | `w4_audit.py` | independent audit of every design claim (runs without a GPU) |
+| `w4_gate.py` | readout gate on the new data: leak (must pass), full and pair accuracy |
 | `w4_run.py` | frozen Qwen runner, one row per (instance, mode) |
 | `w4_paired.py` | paired analysis: pair accuracy, flip rate, exact McNemar |
-| `test_week4.py` | 13 tests: data invariants, mask semantics, paired maths |
+| `test_week4.py` | 14 tests: data invariants, mask semantics, paired maths |
 | `run_w4.sh` | end-to-end: check -> data -> audit -> gate -> baseline -> analysis |
 | `LAB_SETUP_ZH.md` | step-by-step Linux lab procedure (detailed, in Chinese) |
 
@@ -79,6 +81,7 @@ or step by step (see `LAB_SETUP_ZH.md`):
 ```bash
 python ../week3/lab_check.py --model "$MODEL"
 python -m unittest -v test_week4
+python w4_gate.py --model "$MODEL" --limit 16 --distances 450 --out results/gate4.json
 python w4_audit.py --data data/paired_all.jsonl --out results/audit.json
 python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
     --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
@@ -108,8 +111,9 @@ gold oracle 下的基线。本目录**不训练任何模型**。
 
 ### 数据修掉了第 3 周的两条捷径
 
-1. **命名泄漏**：变量名只由随机字母组成，且名字与数值来自两个独立的随机流，
-   名字不再编码 seed / step / 答案；
+1. **命名泄漏**：变量名是结构化的、但不含数值信息的
+   n<3 位盐><3 位布局序号>；盐来自独立的 *names* 流，数值来自 *values* 流，
+   名字不再暴露 seed / step / 答案；
 2. **布局捷径**：远端定义的位置随机化，审计显示"第一行 + 最后两行"只命中
    远端 gold **0/720**；
 3. 补上第 3 周报告要求的反事实对：**同名、同干扰行、同布局，只改一个远端数字**，
@@ -120,11 +124,11 @@ gold oracle 下的基线。本目录**不训练任何模型**。
 
 ### 程序形状（1 跳，每个基础程序 4 个实例）
 
-    vqkzb = 4            <- 唯一的远端数字；twin 改这里（4 vs 3）
+    n482003 = 4            <- 唯一的远端数字；twin 改这里（4 vs 3）
     <随机填充行>
-    vmhdx = vqkzb + 2    <- 链 A，紧邻查询，64 token 窗口内可见
-    vjwsq = vqkzb - 1    <- 链 B，另一个查询变体用
-    result = vmhdx       <- 查询变体 A（变体 B：result = vjwsq）
+    n482009 = n482003 + 2  <- 链 A，紧邻查询，64 token 窗口内可见
+    n482010 = n482003 - 1  <- 链 B，另一个查询变体用
+    result = n482009       <- 查询变体 A（变体 B：result = n482010）
 
 每个基础程序 = 2 个 twin × 2 个查询变体 = 4 个实例；**按基础程序切分**，
 train/test 不共享任何基础程序。

@@ -222,8 +222,8 @@ python ../week3/lab_check.py --model "$MODEL"
 python -m unittest -v test_week4
 ```
 
-期望 `Ran 13 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
-标签可执行核对、按基础程序切分、名字只含字母、gold span 指向定义行、距离达标、
+期望 `Ran 14 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
+标签可执行核对、按基础程序切分、标识符符合 n<3 位盐><3 位序号> 方案、gold span 指向定义行、距离达标、
 固定位置捷径不存在、掩码因果性/窗口预算/gold_union 超集/块切断、配对统计。
 
 ---
@@ -242,17 +242,17 @@ python w4_audit.py --data data/paired_all.jsonl --out results/audit.json
 ```
 instances=720 bases=180 pairs=360
 splits: {'train': 360, 'test': 360} (bases {'train': 90, 'test': 90})
-  distance   450: n= 240 gap 444-454 (median 450) code tokens 449-749
-  distance  1646: n= 240 gap 1631-1659 (median 1646) ...
-  distance  4051: n= 240 gap 4013-4081 (median 4050) ...
-shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, letter-only names True
+  distance   450: n= 240 gap 450-450 (median 450) code tokens 455-884
+  distance  1646: n= 240 gap 1649-1649 (median 1649) code tokens 1654-2083
+  distance  4051: n= 240 gap 4047-4047 (median 4047) code tokens 4052-4481
+shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, salted names True, name salts 166, definition names 179
 twins: token-length mismatches 0, variant token-length mismatches 0
 PASS: all checks passed
 ```
 
 - `fixed-rule gold hits 0/720`：第 3 周的"第一行 + 最后两行"捷径已失效；
 - `first-4 gold hits 0/720`：`local_global=64:first:4` 的全局锚点不会意外暴露答案；
-- `letter-only names True`：变量名不再编码 seed/step/数值；
+- `salted names True`：标识符是 `n<3 位盐><3 位序号>`，盐来自 names 流、数值来自 values 流，名字不编码 seed/step/数值；
 - `twin / variant token-length mismatches 0`：twin 对与两个查询变体的 token
   长度都严格相等，"可用块与预算不变"成立。
 
@@ -267,30 +267,36 @@ python w4_pair.py --distances 450 1646 4051 --per-distance 60 --train-frac 0.5 -
 
 ---
 
-## 9. 第 3 步：读出门禁（约 2 分钟）
+## 9. 第 3 步：读出门禁 + 能力初检（约 2–4 分钟）
 
-先确认这套 prompt + 10 路数字读出在目标模型上工作：
+先在**新配对数据**上做两件事：确认模型能抄出可见的答案数字（leak），并看 full/pair 的初步成绩。
 
 ```bash
-python ../week3/w3_gate.py --model "$MODEL" --style completion --limit 40 \
-    --out results/gate.json
+python w4_gate.py --model "$MODEL" --limit 16 --distances 450 --out results/gate4.json
 ```
 
-期望 `trivial ≥ 0.8`、`leak ≥ 0.8`（`real` 可以低，它是难任务）。若不过：
-先修 prompt/readout，再做基线，否则后面所有数字都不可解释。
+期望（3B 量级）：
 
----
+```
+leak  n= 16 acc=1.000 ...        <- 关键：读口与 prompt 正常
+full  n= 16 acc=...              <- 450 token 上的初始能力
+pair  n=  8 both=...             <- 两个 twin 都对的比例（full 注意力）
+gate_pass=True
+```
 
-## 10. 第 4 步：快速 full 检查（约 2 分钟）
+- `leak` 必须 ≥ 0.8；不过就先修 prompt/readout，别往下跑。
+- `full` 是能力参考：第 3 周的 3B 在同类 1 跳任务上接近 100%，本数据多一条诱饵链，
+  预计低一些；若 `full` < 0.3，冻结基线会缺少天花板，先排查数据/模型再跑主实验。
+- 小模型（0.5B/1.5B）做这个任务偏弱是正常的：本地用 1.5B 测试时 full 在 450 token
+  约 0.44–0.63、pair 约 0.38；3B 才是目标。
+- 若只想快速看 full，也可以直接：
 
 ```bash
 python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
-    --modes full --limit 8 --no-reach --out results/quick_full
-cat results/quick_full/summary.csv
+    --distances 450 --modes full --limit 16 --no-reach --out results/quick_full
 ```
 
-8 条样本只作 sanity：full 的 accuracy 应明显高于 0.1（随机）。若 0/8，
-先怀疑 prompt/readout 或这条数据的难度，不要直接跑完整基线。
+（第 3 周的 `w3_gate.py` 在 week1 数据上测 trivial/leak/real，仍然可用，但不是必需。）
 
 ---
 
@@ -469,7 +475,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 - 程序：1 跳；远端定义 `v = d`，两条链 `a = v + p`、`b = v - q`；查询变体
   `result = a` 或 `result = b`；twin 把 `d` 换成 `d-1`。
 - 答案由 `week1/dataset.py` 的受限解释器重新计算，生成时做强断言。
-- 名字：`v` + 5 个随机字母；名字流与数值流是两个独立的 `random.Random`。
+- 名字：`n` + 3 位随机盐 + 3 位布局序号；盐来自 names 流、数值来自 values 流（两个独立的 `random.Random`），所以名字不含数值信息。早期用随机字母名做过对照：Qwen2.5-Coder-1.5B 在 450 token 上 0/8，改成这套名字后 7/8——随机字母名只是给模型增加了匹配负担，不是科学变量。
 - 距离：以 Qwen token 计的读出口到定义行首 token 的距离；生成时迭代校准到目标 ±2%。
 - 环境参考（第 3 周验证）：torch 2.6.0+cu124、transformers 4.57.1、
   tokenizers 0.22.1、Qwen2.5-Coder-3B-Instruct、bfloat16、sdpa。

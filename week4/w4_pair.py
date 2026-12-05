@@ -2,20 +2,27 @@
 
 Each base program is a one-hop arithmetic task with one remote definition:
 
-    vqkzb = 4            <- the only remote number (the gold evidence)
-    <filler lines>       <- random count before / after, identical bytes per twin
-    vmhdx = vqkzb + 2    <- chain A: used by query A, visible in a 64-token window
-    vjwsq = vqkzb - 1    <- chain B: decoy here, used by query B
-    result = vmhdx       <- query variant A (variant B: result = vjwsq)
+    n482003 = 4            <- the only remote number (the gold evidence)
+    <filler lines>         <- random count before / after, identical bytes per twin
+    n482009 = n482003 + 2  <- chain A: used by query A, visible in a 64-token window
+    n482010 = n482003 - 1  <- chain B: decoy here, used by query B
+    result = n482009       <- query variant A (variant B: result = n482010)
 
 A twin pair is byte-identical except for the single digit in the definition line.
 The two twins therefore have different answers while every visible name, every
 filler line and the whole layout stay the same. A model that cannot read the
 remote digit cannot answer both twins correctly.
 
-Names are random letters only: they do not carry the seed, the step or the
-value, so the Week-3 naming shortcut (name = seed % 100000 + step) is gone.
-Fillers are generated from a separate RNG stream from the values.
+Naming. Identifiers are structured but carry no value:
+    n<3-digit salt><3-digit layout index>
+The salt is drawn once per base program from the *names* stream; the index is
+the creation order (prefix fillers first), so the definition's index changes
+with where it is placed. Values are drawn from a separate *values* stream, so a
+name never exposes the seed, the step or the digit. This avoids the Week-3 leak
+(name = seed % 100000 + step with values from the same seed) while keeping names
+as easy to match as Week-3's n000000 pattern. Local check on Qwen2.5-Coder-1.5B
+at 450 tokens: 0/8 with random letter names, 7/8 with this scheme -- the letter
+names were a formatting burden, not a scientific variable.
 
 Splits are made by base program: both twins and both query variants of a base
 program always land in the same split (train or test).
@@ -39,23 +46,16 @@ PROJECT = W4.parent
 sys.path.insert(0, str(PROJECT / "week3"))
 import w3_core as core  # noqa: E402
 
-LETTERS = "abcdefghijklmnopqrstuvwxyz"
 DISTANCES_DEFAULT = [450, 1646, 4051]
+MAX_INDEX = 999
 
 
 # ---------------------------------------------------------------- program pieces
-def fresh_name(rng: random.Random, used: set[str]) -> str:
-    while True:
-        name = "v" + "".join(rng.choices(LETTERS, k=5))
-        if name not in used:
-            used.add(name)
-            return name
-
-
-def filler(rng: random.Random, used: set[str]) -> str:
-    """One irrelevant assignment. Its name is random letters, never a value."""
-    name = fresh_name(rng, used)
-    return f"{name} = {rng.randint(0, 9)}\n"
+def name_for(salt: int, idx: int) -> str:
+    """Structured, value-free identifier: n<3-digit salt><3-digit index>."""
+    if idx > MAX_INDEX:
+        raise AssertionError(f"identifier index {idx} does not fit the 3-digit scheme")
+    return f"n{int(salt):03d}{int(idx):03d}"
 
 
 def make_values(rng: random.Random) -> tuple[int, int, int, int]:
@@ -67,25 +67,38 @@ def make_values(rng: random.Random) -> tuple[int, int, int, int]:
     return d0, p, q, d1
 
 
-def assemble(seed: int, names: dict[str, str], values: tuple[int, ...],
+def assemble(seed: int, salt: int, values: tuple[int, ...],
              prefix_n: int, gap_n: int, variant: str) -> tuple[str, dict]:
     """Build one code string and the spans needed downstream.
 
     The layout is:
         prefix fillers | definition | gap fillers | chain A | chain B | query
+    Identifiers are assigned in layout order, so the definition's index depends
+    on prefix_n and carries no value information.
     """
     rng = random.Random(f"fillers-{seed}")
-    used: set[str] = set(names.values())
     d, p, q = values
-    nd, na, nb = names["nd"], names["na"], names["nb"]
+    idx = 0
     parts: list[str] = []
+
+    def filler_line() -> None:
+        nonlocal idx
+        parts.append(f"{name_for(salt, idx)} = {rng.randint(0, 9)}\n")
+        idx += 1
+
     for _ in range(prefix_n):
-        parts.append(filler(rng, used))
+        filler_line()
+    nd = name_for(salt, idx)
+    idx += 1
     d_line = f"{nd} = {d}\n"
     d_start = len("".join(parts).encode())
     parts.append(d_line)
     for _ in range(gap_n):
-        parts.append(filler(rng, used))
+        filler_line()
+    na = name_for(salt, idx)
+    idx += 1
+    nb = name_for(salt, idx)
+    idx += 1
     a_line = f"{na} = {nd} + {p}\n"
     b_line = f"{nb} = {nd} - {q}\n"
     a_start = len("".join(parts).encode())
@@ -120,36 +133,25 @@ def gold_gap(tok, code: str, span: list[int]) -> int:
     return len(ids) - 1 - min(hits)
 
 
-def tokens_per_filler(tok, seed: int, names: dict[str, str], a: tuple[int, ...],
+def tokens_per_filler(tok, seed: int, salt: int, values: tuple[int, ...],
                       prefix_n: int = 1) -> float:
-    """Average Qwen tokens added by one filler line, measured with 12 lines."""
+    """Average Qwen tokens added by one filler line, measured over 12 lines."""
     def code_with(k: int) -> str:
-        rng = random.Random(f"fillers-{seed}")
-        used = set(names.values())
-        parts = []
-        for _ in range(prefix_n):
-            parts.append(filler(rng, used))
-        parts.append(f"{names['nd']} = {a[0]}\n")
-        for _ in range(k):
-            parts.append(filler(rng, used))
-        parts += [f"{names['na']} = {names['nd']} + 1\n",
-                  f"{names['nb']} = {names['nd']} - 1\n",
-                  f"result = {names['na']}\n"]
-        return "".join(parts)
+        return assemble(seed, salt, values, prefix_n, k, "A")[0]
 
     n0 = len(tok.encode(code_with(0), add_special_tokens=False))
     n12 = len(tok.encode(code_with(12), add_special_tokens=False))
     return max(1.0, (n12 - n0) / 12.0)
 
 
-def fit_gap(tok, seed: int, names: dict[str, str], values: tuple[int, ...],
+def fit_gap(tok, seed: int, salt: int, values: tuple[int, ...],
             prefix_n: int, target: int, variant: str) -> tuple[int, int, str, dict]:
     """Choose the gap-line count whose measured token gap is closest to target."""
-    per = tokens_per_filler(tok, seed, names, values, prefix_n)
+    per = tokens_per_filler(tok, seed, salt, values, prefix_n)
     gap_n = max(1, round(target / per))
     best = None
     for _ in range(7):
-        code, spans = assemble(seed, names, values, prefix_n, gap_n, variant)
+        code, spans = assemble(seed, salt, values, prefix_n, gap_n, variant)
         got = gold_gap(tok, code, spans["d"])
         if best is None or abs(got - target) < abs(best[0] - target):
             best = (got, gap_n, code, spans)
@@ -164,36 +166,18 @@ def fit_gap(tok, seed: int, names: dict[str, str], values: tuple[int, ...],
 def build_base(seed: int, distance: int, tok) -> dict:
     rng_names = random.Random(f"names-{seed}")
     rng_vals = random.Random(f"values-{seed}")
-    used = {"result"}
-    nd = fresh_name(rng_names, used)
-
-    def same_shape(name_a: str, name_b: str) -> bool:
-        """The two query variants must tokenize to the same length in context."""
-        chain_a = len(tok.encode(f"{name_a} = q + 1"))
-        chain_b = len(tok.encode(f"{name_b} = q - 1"))
-        query_a = len(tok.encode(f"result = {name_a}"))
-        query_b = len(tok.encode(f"result = {name_b}"))
-        return chain_a == chain_b and query_a == query_b
-
-    for _ in range(200):  # names whose lines are the same token length keep A and B aligned
-        na = fresh_name(rng_names, used)
-        nb = fresh_name(rng_names, used)
-        if same_shape(na, nb):
-            break
-        used.discard(na)
-        used.discard(nb)
-    names = {"nd": nd, "na": na, "nb": nb}
+    salt = rng_names.randint(0, 999)
     d0, p, q, d1 = make_values(rng_vals)
     prefix_n = rng_vals.randint(1, 40)
 
     # Calibrate once on variant A, twin 0; the twin swaps one digit, so the
     # token geometry is identical.
-    gap_n, _, _, _ = fit_gap(tok, seed, names, (d0, p, q), prefix_n, distance, "A")
+    gap_n, _, _, _ = fit_gap(tok, seed, salt, (d0, p, q), prefix_n, distance, "A")
 
     instances = []
     for twin, d in enumerate((d0, d1)):
         for variant in ("A", "B"):
-            code, spans = assemble(seed, names, (d, p, q), prefix_n, gap_n, variant)
+            code, spans = assemble(seed, salt, (d, p, q), prefix_n, gap_n, variant)
             gap = gold_gap(tok, code, spans["d"])
             answer = (d + p) if variant == "A" else (d - q)
             instances.append({
@@ -203,6 +187,7 @@ def build_base(seed: int, distance: int, tok) -> dict:
                 "twin": twin,
                 "variant": variant,
                 "seed": seed,
+                "salt": salt,
                 "distance_target": distance,
                 "distance_tokens": gap,
                 "prefix_lines": prefix_n,
@@ -221,8 +206,8 @@ def build_base(seed: int, distance: int, tok) -> dict:
     return {
         "base_program_id": instances[0]["base_program_id"],
         "seed": seed,
+        "salt": salt,
         "distance_target": distance,
-        "names": names,
         "values": [d0, p, q, d1],
         "instances": instances,
     }
@@ -251,7 +236,7 @@ def generate_rows(distances: list[int], per_distance: int, train_frac: float, to
     return bases, rows
 
 
-def validate(rows: list[dict]) -> None:
+def validate(rows: list[dict], tok=None) -> None:
     """Hard invariants: twins differ in exactly one digit; answers differ; splits disjoint."""
     by_pair: dict[str, list[dict]] = {}
     for r in rows:
@@ -274,6 +259,14 @@ def validate(rows: list[dict]) -> None:
     bad = {b: s for b, s in split_of_base.items() if len(s) != 1}
     if bad:
         raise AssertionError(f"base programs straddle splits: {list(bad)[:3]}")
+    if tok is not None:  # twins and query variants must be the same sequence length
+        by_base: dict[str, list[dict]] = {}
+        for r in rows:
+            by_base.setdefault(r["base_program_id"], []).append(r)
+        for bid, inst in by_base.items():
+            lens = {len(tok.encode(r["code"], add_special_tokens=False)) for r in inst}
+            if len(lens) != 1:
+                raise AssertionError(f"{bid}: instances tokenize to different lengths {sorted(lens)}")
 
 
 def main() -> int:
@@ -291,7 +284,7 @@ def main() -> int:
     core.digit_ids(tok)  # fail early if the readout surface is broken
 
     bases, rows = generate_rows(a.distances, a.per_distance, a.train_frac, tok)
-    validate(rows)
+    validate(rows, tok)
     split_of_base: dict[str, set[str]] = {}
     for r in rows:
         split_of_base.setdefault(r["base_program_id"], set()).add(r["split"])
@@ -312,6 +305,8 @@ def main() -> int:
         "bases_per_split": {s: len({r["base_program_id"] for r in rows if r["split"] == s})
                             for s in ("train", "test")},
         "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
+        "naming": "n<3-digit salt from the names stream><3-digit layout index>; "
+                  "values come from a separate stream",
         "tokenizer": "week3/_ref/tokenizer",
     }
     with (a.out / "manifest.json").open("w", encoding="utf-8", newline="\n") as fh:
@@ -321,9 +316,10 @@ def main() -> int:
         sel = [r for r in rows if r["distance_target"] == distance]
         gaps = sorted(r["distance_tokens"] for r in sel)
         toks = sorted(len(tok.encode(r["code"], add_special_tokens=False)) for r in sel)
+        salts = len({r["salt"] for r in sel})
         print(f"distance={distance:5d} bases={a.per_distance:3d} instances={len(sel):4d} "
               f"gap={gaps[0]}-{gaps[-1]} (median {gaps[len(gaps) // 2]}) "
-              f"code_tokens={toks[0]}-{toks[-1]}")
+              f"code_tokens={toks[0]}-{toks[-1]} salts={salts}")
     print(f"wrote {a.out}/paired_{{train,test,all}}.jsonl  "
           f"bases={manifest['bases_per_split']} instances={manifest['instances']}")
     return 0
