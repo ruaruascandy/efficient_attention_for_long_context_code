@@ -1,3 +1,8 @@
+### HISTORICAL SNAPSHOT (first Week-4 run)
+# The mcnemar_p column below was printed with 4 decimals at capture time, so
+# small p-values show as 0.0000. Cite results/compare_nd/compare_summary.csv
+# for exact values (e.g. full,all = 8.636e-78).
+
 ### compare_nd
 mode,distance,n_instances,base_acc,contrast_acc,n_pairs,base_pair_acc,contrast_pair_acc,base_only,contrast_only,mcnemar_p
 full,all,360,0.2111,0.9250,180,0.1444,0.8944,0,257,0.0000

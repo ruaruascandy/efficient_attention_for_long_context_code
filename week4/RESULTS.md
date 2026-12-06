@@ -17,7 +17,7 @@ metadata paths and the per-item/program-level reporting were fixed in later comm
 | `results/audit_main_uniform.json` | `data/` | audit (all PASS) |
 | `results/audit_nd_contrast.json` | `data_fillers_d/` | audit (all PASS) |
 | `results/bind_xy.json` | `data/`, train split | x/y contrast: only the two candidate chains renamed |
-| `results/week4_step1_tables.txt` | — | the three tables pasted from the lab |
+| `results/week4_step1_tables.txt` | — | historical terminal snapshot of the first run; its compare `mcnemar_p` was printed with 4 decimals — cite `compare_summary.csv` for exact p |
 
 ## Headline: uniform vs filler-marked naming
 
@@ -103,6 +103,11 @@ python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_
 - `compare_summary.csv` writes `mcnemar_p` in scientific notation; the exact
   full/all value is 8.636e-78 (base-only 0, contrast-only 257). `program_level.csv`
   aggregates the four instances of each base program.
+- The per-run `mcnemar.csv` files also print `p_exact` in scientific notation
+  (e.g. main full vs gold_union = 9.089e-10). Earlier six-decimal entries such as
+  `0.000000` were display rounding. The historical snapshot
+  `week4_step1_tables.txt` keeps its original 4-decimal rendering and is marked
+  as such; do not cite its p-values.
 - `main_uniform_frozen_3b/pair_meta.json` records `results/main_uniform_frozen_3b/per_item.csv`
   (the directory was renamed after the run).
 - The main baseline was produced on the byte-identical `data/` that was already

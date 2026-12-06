@@ -122,7 +122,7 @@ def main() -> int:
         wr = csv.DictWriter(fh, fieldnames=["mode_a", "mode_b", "n", "a_only", "b_only", "p_exact"])
         wr.writeheader()
         for r in mcn:
-            wr.writerow({**r, "p_exact": f"{r['p_exact']:.6f}"})
+            wr.writerow({**r, "p_exact": f"{r['p_exact']:.3e}"})
 
     with (out / "pairs.csv").open("w", newline="", encoding="utf-8") as fh:
         wr = csv.DictWriter(fh, fieldnames=list(pair_rows[0].keys()))
@@ -164,7 +164,7 @@ def main() -> int:
             "same_pred_rate": "fraction of twins where the prediction is identical",
         },
     }
-    (out / "pair_meta.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (out / "pair_meta.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print("\nwrote", out / "pair_summary.csv", ", mcnemar.csv , pairs.csv")
     return 0
 
