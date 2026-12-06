@@ -3,7 +3,7 @@
 Each base program is a one-hop arithmetic task with one remote definition:
 
     n482003 = 4            <- the only remote number (the gold evidence)
-    d000001 = 6            <- filler lines: d-prefix, random values, same bytes per twin
+    n482004 = 6            <- filler line; d-prefixed only in the n/d contrast
     n482009 = n482003 + 2  <- chain A: used by query A, visible in a 64-token window
     n482010 = n482003 - 1  <- chain B: decoy here, used by query B
     result = n482009       <- query variant A (variant B: result = n482010)
@@ -13,16 +13,27 @@ The two twins therefore have different answers while every visible name, every
 filler line and the whole layout stay the same. A model that cannot read the
 remote digit cannot answer both twins correctly.
 
-Naming. Evidence identifiers are n<3-digit salt><3-digit index>; filler
-identifiers are d<6-digit counter>. The salt is drawn once per base program from
-the *names* stream and the values from a separate *values* stream, so a name
-never exposes the seed, the step or the digit. The n/d split follows Week-3
-(evidence vs noise) and is deliberate: with uniform identifiers, name resolution
-instead of evidence reading becomes the bottleneck. Evidence for the change: on
-the 3B, renaming only the two candidate variables lifted pair accuracy from
-12.5% to 31.3% (450), 6.3% to 40.6% (1646) and 18.8% to 28.1% (4051); on a 1.5B,
-renaming only the filler lines lifted single accuracy from 62.5% to 100% (450)
-and 31% to 94% (4051). The definition's line position stays random.
+Naming. Every identifier is n<3-digit salt><3-digit index>, and the index is
+shared: each generated assignment increments it once, filler or evidence. This
+is the original uniform naming and the main baseline data (data/).
+
+Two controlled naming contrasts are kept separate from that baseline:
+
+  x/y  rename ONLY the two candidate chains (w4_bind.py). Answers "does
+       separating the two candidates help?"
+  n/d  run the generator with --filler-prefix d. Only the first character of
+       filler identifiers changes and the numbering is untouched, so replacing
+       that d with n reproduces the baseline code byte for byte (asserted in
+       test_week4). Answers "does marking filler lines help locate the remote
+       definition?"
+
+Both contrasts are compared against the same original data, never against each
+other. The salt comes from the *names* stream and the values from a separate
+*values* stream, so a name never exposes the seed, the step or the digit.
+Motivation: on 1.5B, marking fillers lifted single accuracy from 62.5% to 100%
+(450-token gap) and 31% to 94% (4,051); the x/y contrast on 3B lifted twin-pair
+accuracy from 12.5% to 31.3% (450), 6.3% to 40.6% (1646) and 18.8% to 28.1%
+(4051). The definition's line position stays random.
 
 Splits are made by base program: both twins and both query variants of a base
 program always land in the same split (train or test).
@@ -68,31 +79,27 @@ def make_values(rng: random.Random) -> tuple[int, int, int, int]:
 
 
 def assemble(seed: int, salt: int, values: tuple[int, ...],
-             prefix_n: int, gap_n: int, variant: str) -> tuple[str, dict]:
+             prefix_n: int, gap_n: int, variant: str, filler_prefix: str = "n") -> tuple[str, dict]:
     """Build one code string and the spans needed downstream.
 
     The layout is:
         prefix fillers | definition | gap fillers | chain A | chain B | query
-    Evidence identifiers are n<salt><idx>; filler identifiers are d<idx>, the
-    Week-3 convention. The definition sits at a random position among the
-    fillers, and its index depends on prefix_n, so no position or value
-    information is carried by the names.
+    Every identifier is <filler_prefix><3-digit salt><3-digit index>, and the
+    index is shared: each generated assignment increments it once, filler or
+    evidence. With filler_prefix="n" (default) this is exactly the original
+    uniform naming. With filler_prefix="d" the fillers change only their first
+    character; replacing that d back with n reproduces the original code byte
+    for byte (asserted in test_week4). The definition's position stays random.
     """
     rng = random.Random(f"fillers-{seed}")
     d, p, q = values
     idx = 0
-    fidx = 0
     parts: list[str] = []
 
     def filler_line() -> None:
-        # Fillers use a different prefix from the evidence names. With uniform
-        # n<salt><idx> identifiers, name resolution instead of evidence reading
-        # becomes the bottleneck: a 1.5B probe on the same items went from
-        # 62.5% to 100% at a 450-token gap and from 31% to 94% at 4,051 when
-        # the fillers were renamed. The definition's position stays random.
-        nonlocal fidx
-        parts.append(f"d{fidx:06d} = {rng.randint(0, 9)}\n")
-        fidx += 1
+        nonlocal idx
+        parts.append(f"{filler_prefix}{int(salt):03d}{idx:03d} = {rng.randint(0, 9)}\n")
+        idx += 1
 
     for _ in range(prefix_n):
         filler_line()
@@ -142,10 +149,10 @@ def gold_gap(tok, code: str, span: list[int]) -> int:
 
 
 def tokens_per_filler(tok, seed: int, salt: int, values: tuple[int, ...],
-                      prefix_n: int = 1) -> float:
+                      prefix_n: int = 1, filler_prefix: str = "n") -> float:
     """Average Qwen tokens added by one filler line, measured over 12 lines."""
     def code_with(k: int) -> str:
-        return assemble(seed, salt, values, prefix_n, k, "A")[0]
+        return assemble(seed, salt, values, prefix_n, k, "A", filler_prefix=filler_prefix)[0]
 
     n0 = len(tok.encode(code_with(0), add_special_tokens=False))
     n12 = len(tok.encode(code_with(12), add_special_tokens=False))
@@ -153,13 +160,14 @@ def tokens_per_filler(tok, seed: int, salt: int, values: tuple[int, ...],
 
 
 def fit_gap(tok, seed: int, salt: int, values: tuple[int, ...],
-            prefix_n: int, target: int, variant: str) -> tuple[int, int, str, dict]:
+            prefix_n: int, target: int, variant: str, filler_prefix: str = "n") -> tuple[int, int, str, dict]:
     """Choose the gap-line count whose measured token gap is closest to target."""
-    per = tokens_per_filler(tok, seed, salt, values, prefix_n)
+    per = tokens_per_filler(tok, seed, salt, values, prefix_n, filler_prefix)
     gap_n = max(1, round(target / per))
     best = None
     for _ in range(7):
-        code, spans = assemble(seed, salt, values, prefix_n, gap_n, variant)
+        code, spans = assemble(seed, salt, values, prefix_n, gap_n, variant,
+                               filler_prefix=filler_prefix)
         got = gold_gap(tok, code, spans["d"])
         if best is None or abs(got - target) < abs(best[0] - target):
             best = (got, gap_n, code, spans)
@@ -171,7 +179,7 @@ def fit_gap(tok, seed: int, salt: int, values: tuple[int, ...],
 
 
 # ------------------------------------------------------------------------- one base
-def build_base(seed: int, distance: int, tok) -> dict:
+def build_base(seed: int, distance: int, tok, filler_prefix: str = "n") -> dict:
     rng_names = random.Random(f"names-{seed}")
     rng_vals = random.Random(f"values-{seed}")
     salt = rng_names.randint(0, 999)
@@ -180,12 +188,17 @@ def build_base(seed: int, distance: int, tok) -> dict:
 
     # Calibrate once on variant A, twin 0; the twin swaps one digit, so the
     # token geometry is identical.
+    # Calibrate the layout with the uniform names so both variants keep exactly
+    # the same filler lines; the n/d contrast changes only the first character.
     gap_n, _, _, _ = fit_gap(tok, seed, salt, (d0, p, q), prefix_n, distance, "A")
+    if filler_prefix not in ("n", "d"):
+        raise ValueError(f"unsupported filler prefix: {filler_prefix!r}")
 
     instances = []
     for twin, d in enumerate((d0, d1)):
         for variant in ("A", "B"):
-            code, spans = assemble(seed, salt, (d, p, q), prefix_n, gap_n, variant)
+            code, spans = assemble(seed, salt, (d, p, q), prefix_n, gap_n, variant,
+                                   filler_prefix=filler_prefix)
             gap = gold_gap(tok, code, spans["d"])
             answer = (d + p) if variant == "A" else (d - q)
             instances.append({
@@ -229,13 +242,14 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
 
 
 # --------------------------------------------------------------------------- driver
-def generate_rows(distances: list[int], per_distance: int, train_frac: float, tok) -> tuple[list[dict], list[dict]]:
+def generate_rows(distances: list[int], per_distance: int, train_frac: float, tok,
+                  filler_prefix: str = "n") -> tuple[list[dict], list[dict]]:
     """Build every base program and instance, assigning splits by base program."""
     bases, rows = [], []
     for distance in distances:
         for i in range(per_distance):
             seed = distance * 1_000_000 + i
-            base = build_base(seed, distance, tok)
+            base = build_base(seed, distance, tok, filler_prefix=filler_prefix)
             split = "train" if i < round(per_distance * train_frac) else "test"
             for inst in base["instances"]:
                 inst["split"] = split
@@ -283,6 +297,9 @@ def main() -> int:
     ap.add_argument("--per-distance", type=int, default=60,
                     help="base programs per distance; 4 instances each (2 twins x 2 queries)")
     ap.add_argument("--train-frac", type=float, default=0.5)
+    ap.add_argument("--filler-prefix", default="n", choices=["n", "d"],
+                    help="n = uniform naming (main baseline); d = fillers marked, "
+                         "same numbering (the n/d contrast)")
     ap.add_argument("--out", type=Path, default=W4 / "data")
     a = ap.parse_args()
 
@@ -291,7 +308,8 @@ def main() -> int:
     tok = core.load_tokenizer()
     core.digit_ids(tok)  # fail early if the readout surface is broken
 
-    bases, rows = generate_rows(a.distances, a.per_distance, a.train_frac, tok)
+    bases, rows = generate_rows(a.distances, a.per_distance, a.train_frac, tok,
+                                filler_prefix=a.filler_prefix)
     validate(rows, tok)
     split_of_base: dict[str, set[str]] = {}
     for r in rows:
@@ -313,8 +331,9 @@ def main() -> int:
         "bases_per_split": {s: len({r["base_program_id"] for r in rows if r["split"] == s})
                             for s in ("train", "test")},
         "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
-        "naming": "evidence n<3-digit salt><3-digit index>, fillers d<6-digit counter>; "
-                  "values come from a separate stream",
+        "filler_prefix": a.filler_prefix,
+        "naming": "n<3-digit salt><3-digit index> with a shared counter; "
+                  "filler_prefix=d marks filler lines only",
         "tokenizer": "week3/_ref/tokenizer",
     }
     with (a.out / "manifest.json").open("w", encoding="utf-8", newline="\n") as fh:

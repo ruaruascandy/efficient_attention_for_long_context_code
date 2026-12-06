@@ -222,7 +222,7 @@ python ../week3/lab_check.py --model "$MODEL"
 python -m unittest -v test_week4
 ```
 
-期望 `Ran 17 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
+期望 `Ran 19 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
 标签可执行核对、按基础程序切分、标识符符合证据 n…/填充 d… 方案、gold span 指向定义行、距离达标、
 固定位置捷径不存在、掩码因果性/窗口预算/gold_union 超集/块切断、配对统计。
 
@@ -245,14 +245,14 @@ splits: {'train': 360, 'test': 360} (bases {'train': 90, 'test': 90})
   distance   450: n= 240 gap 450-450 (median 450) code tokens 455-884
   distance  1646: n= 240 gap 1649-1649 (median 1649) code tokens 1654-2083
   distance  4051: n= 240 gap 4047-4047 (median 4047) code tokens 4052-4481
-shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, names n<6>/d<6> True, name salts 166, definition names 166
+shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, names n<6>/d<6> True, prefix n ok True, name salts 166, definition names 179
 twins: token-length mismatches 0, variant token-length mismatches 0
 PASS: all checks passed
 ```
 
 - `fixed-rule gold hits 0/720`：第 3 周的"第一行 + 最后两行"捷径已失效；
 - `first-4 gold hits 0/720`：`local_global=64:first:4` 的全局锚点不会意外暴露答案；
-- `names n<6>/d<6> True`：证据行是 `n<3 位盐><3 位序号>`，填充行是 `d<6 位序号>`；盐来自 names 流、数值来自 values 流，名字不编码 seed/step/数值；
+- `names n<6>/d<6> True`、`prefix n ok True`：主基线所有标识符都是 `n<3 位盐><3 位序号>`，填充行与证据行共用同一个递增计数器；盐来自 names 流、数值来自 values 流，名字不编码 seed/step/数值；
 - `twin / variant token-length mismatches 0`：twin 对与两个查询变体的 token
   长度都严格相等，"可用块与预算不变"成立。
 
@@ -362,6 +362,23 @@ done
 （分块跑的结果不能直接跨距离合并做 McNemar，但每个距离内部的配对检验是完整的。）
 
 ---
+
+### n/d 对照（可选但推荐，约 10 分钟）
+
+主基线跑完后，用同一套命令在 `data_fillers_d/` 上再跑一遍。它只有填充行前缀不同
+（编号完全一致，d 换回 n 就逐字等于主基线数据）：
+
+```bash
+python w4_run.py --model "$MODEL" --data-dir data_fillers_d --split paired_test \
+  --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
+  --out results/frozen_3b_fillersd
+python w4_compare.py --base results/frozen_3b/per_item.csv \
+  --contrast results/frozen_3b_fillersd/per_item.csv --out results/compare_nd
+```
+
+`compare_summary.csv` 给出每个模式/距离的 base acc、contrast acc、双题全对和配对
+McNemar。这个对照回答"把填充行标出来，远端定义是否更容易定位"；x/y 对照
+（`w4_bind.py`）回答"把两个候选区分开有没有帮助"。两者都与主基线比较，彼此不比较。
 
 ## 11. 第 5 步：配对分析（10 秒）
 
@@ -491,7 +508,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 - 程序：1 跳；远端定义 `v = d`，两条链 `a = v + p`、`b = v - q`；查询变体
   `result = a` 或 `result = b`；twin 把 `d` 换成 `d-1`。
 - 答案由 `week1/dataset.py` 的受限解释器重新计算，生成时做强断言。
-- 名字：证据行 `n` + 3 位随机盐 + 3 位序号，填充行 `d` + 6 位序号；盐来自 names 流、数值来自 values 流（两个独立的 `random.Random`），所以名字不含数值信息。n/d 前缀沿用第 3 周约定：统一命名下模型会在几百个同款名字里找不回定义（3B 绑定诊断：仅区分两个候选名就让双题全对从 12.5% 升到 31.3%；1.5B 上仅改填充行前缀可从 62.5% 升到 100%）。随机字母名也试过，反而更差（1.5B 450 token 上 0/8），所以最终采用 n/d。
+- 名字：主基线统一为 `n` + 3 位随机盐 + 3 位序号，填充行与证据行**共用同一个递增计数器**；盐来自 names 流、数值来自 values 流（两个独立的 `random.Random`），名字不含数值信息。n/d 对照只把填充行首字符改成 `d`、编号不动，`--filler-prefix d` 生成到 `data_fillers_d/`；把 `d` 换回 `n` 后与主基线逐字相同（单测断言，覆盖全部实例）。随机字母名试过更差（1.5B 450 token 上 0/8），不采用。
 - 距离：以 Qwen token 计的读出口到定义行首 token 的距离；生成时迭代校准到目标 ±2%。
 - 环境参考（第 3 周验证）：torch 2.6.0+cu124、transformers 4.57.1、
   tokenizers 0.22.1、Qwen2.5-Coder-3B-Instruct、bfloat16、sdpa。

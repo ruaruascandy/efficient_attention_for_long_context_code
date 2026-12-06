@@ -107,6 +107,42 @@ class PairedDataTests(unittest.TestCase):
                     continue
                 self.assertRegex(name, scheme, f"{r['id']}: {name}")
 
+    def test_n_d_contrast_changes_only_the_filler_prefix(self):
+        import re
+
+        _, rows_n = w4_pair.generate_rows([450], 2, 0.5, self.tok, filler_prefix="n")
+        _, rows_d = w4_pair.generate_rows([450], 2, 0.5, self.tok, filler_prefix="d")
+        by_id_n = {r["id"]: r for r in rows_n}
+        by_id_d = {r["id"]: r for r in rows_d}
+        self.assertEqual(set(by_id_n), set(by_id_d))
+        for rid, rn in by_id_n.items():
+            rd = by_id_d[rid]
+            self.assertEqual(rd["answer"], rn["answer"], rid)
+            # same numbering, only the filler lines changed their first character
+            restored = re.sub(r"(?m)^d(?=\d{6} = )", "n", rd["code"])
+            self.assertEqual(restored, rn["code"], rid)
+            # identical token ids after restoring the prefix
+            self.assertEqual(self.tok.encode(restored), self.tok.encode(rn["code"]), rid)
+
+    def test_n_d_contrast_marks_exactly_the_filler_lines(self):
+        import re
+
+        _, rows_n = w4_pair.generate_rows([450], 2, 0.5, self.tok, filler_prefix="n")
+        _, rows_d = w4_pair.generate_rows([450], 2, 0.5, self.tok, filler_prefix="d")
+        for rn, rd in zip(rows_n, rows_d):
+            lines_n = rn["code"].splitlines()
+            lines_d = rd["code"].splitlines()
+            diff_lines = [i for i, (x, y) in enumerate(zip(lines_n, lines_d)) if x != y]
+            n = len(lines_n)
+            evidence = {n - 3, n - 2, n - 1}
+            definition = rn["code"].count("\n", 0, rn["gold_static_spans"][0][0])
+            evidence.add(definition)
+            for i in diff_lines:
+                self.assertNotIn(i, evidence, rn["id"])
+                self.assertTrue(lines_d[i].startswith("d"), rn["id"])
+                self.assertEqual("n" + lines_d[i][1:], lines_n[i], rn["id"])
+            self.assertTrue(diff_lines, rn["id"])
+
     def test_salt_is_shared_by_twins_and_varies_across_programs(self):
         self.assertGreater(len({r["salt"] for r in self.rows}), 1)
         for pid, pair in self.by_pair.items():

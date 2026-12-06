@@ -44,8 +44,10 @@
     "fixed_rule_remote_gold_hits": 0,
     "first_four_token_gold_hits": 0,
     "identifiers_follow_salted_scheme": true,
+    "expected_filler_prefix": "n",
+    "identifier_prefix_violations": 0,
     "distinct_name_salts": 166,
-    "distinct_definition_names": 166,
+    "distinct_definition_names": 179,
     "twin_token_length_mismatches": 0,
     "variant_token_length_mismatches": 0
   },

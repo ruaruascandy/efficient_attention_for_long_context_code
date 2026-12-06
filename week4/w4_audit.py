@@ -16,8 +16,9 @@ Checks
        - "first line + last two lines" must not cover the remote gold
        - the first four tokens (the local_global anchors) must not contain a
          gold token
-       - identifiers must follow the salted n<6 digits> scheme and the definition
-         must not always have the same name (no fixed-position naming cue)
+       - identifiers must follow the salted n<6 digits> scheme; in the n/d
+         contrast filler identifiers start with d; the definition must not
+         always have the same name (no fixed-position naming cue)
   9. overlap: the two query variants share exactly the definition statement
 """
 from __future__ import annotations
@@ -50,6 +51,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--expect-gap-tol", type=float, default=0.02,
                     help="accepted relative gap error (default 0.02)")
+    ap.add_argument("--filler-prefix", default="n", choices=["n", "d"],
+                    help="expected first character of filler identifiers")
     a = ap.parse_args()
 
     rows = [json.loads(line) for line in a.data.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -192,6 +195,7 @@ def main() -> int:
     fixed_rule_hits = 0
     first4_hits = 0
     scheme_bad: set[str] = set()
+    prefix_bad: set[str] = set()
     salts: set[int] = set()
     definition_names: set[str] = set()
     for r in rows:
@@ -212,6 +216,19 @@ def main() -> int:
                 scheme_bad.add(name)
         salts.add(int(r.get("salt", -1)))
         definition_names.add(lines[li].split(" = ")[0])
+        evidence_lines = {li, len(lines) - 3, len(lines) - 2}
+        for i, line in enumerate(lines):
+            mm = re.match(r"^([A-Za-z_][A-Za-z_0-9]*) = ", line)
+            if not mm:
+                continue
+            lhs = mm.group(1)
+            if i == len(lines) - 1:
+                if lhs != "result":
+                    prefix_bad.add(lhs)
+                continue
+            want = "n" if i in evidence_lines else a.filler_prefix
+            if not re.fullmatch(want + r"\d{6}", lhs):
+                prefix_bad.add(f"{want}:{lhs}")
     n = max(1, len(rows))
     if fixed_rule_hits:
         bad(f"{fixed_rule_hits}/{n} programs have the remote gold in the first line or last two lines")
@@ -219,6 +236,9 @@ def main() -> int:
         bad(f"{first4_hits}/{n} programs expose a gold token in the first four tokens")
     if scheme_bad:
         bad(f"identifiers outside the n<6>/d<6> scheme: {sorted(scheme_bad)[:5]}")
+    if prefix_bad:
+        bad(f"{len(prefix_bad)} identifiers outside the expected prefix "
+            f"(evidence n, fillers {a.filler_prefix}): {sorted(prefix_bad)[:5]}")
     if len(salts) < 2:
         bad("all programs share one name salt; the naming scheme is fixed")
     if len(definition_names) < 2:
@@ -265,6 +285,8 @@ def main() -> int:
             "fixed_rule_remote_gold_hits": fixed_rule_hits,
             "first_four_token_gold_hits": first4_hits,
             "identifiers_follow_salted_scheme": not scheme_bad,
+            "expected_filler_prefix": a.filler_prefix,
+            "identifier_prefix_violations": len(prefix_bad),
             "distinct_name_salts": len(salts),
             "distinct_definition_names": len(definition_names),
             "twin_token_length_mismatches": twin_tok_mismatch,
@@ -285,6 +307,7 @@ def main() -> int:
               f"code tokens {d['code_tokens_min']}-{d['code_tokens_max']}")
     print(f"shortcuts: fixed-rule gold hits {fixed_rule_hits}/{n}, "
           f"first-4 gold hits {first4_hits}/{n}, names n<6>/d<6> {not scheme_bad}, "
+          f"prefix {a.filler_prefix} ok {not prefix_bad}, "
           f"name salts {len(salts)}, definition names {len(definition_names)}")
     print(f"twins: token-length mismatches {twin_tok_mismatch}, "
           f"variant token-length mismatches {variant_tok_mismatch}")

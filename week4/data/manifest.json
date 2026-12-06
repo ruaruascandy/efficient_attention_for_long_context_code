@@ -18,6 +18,7 @@
     "test": 90
   },
   "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
-  "naming": "evidence n<3-digit salt><3-digit index>, fillers d<6-digit counter>; values come from a separate stream",
+  "filler_prefix": "n",
+  "naming": "n<3-digit salt><3-digit index> with a shared counter; filler_prefix=d marks filler lines only",
   "tokenizer": "week3/_ref/tokenizer"
 }

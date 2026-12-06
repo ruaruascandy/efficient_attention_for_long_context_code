@@ -12,11 +12,11 @@ trains a model.
 
 The data fix the two Week-3 shortcuts:
 
-1. **the naming leak** — evidence identifiers are n<3-digit salt><3-digit index>
-   and filler identifiers are d<6-digit counter>. The salt comes from a separate
-   *names* stream and the values from a *values* stream, so a name never exposes
-   the seed, the step or the digit; the n/d split follows Week-3 and stops name
-   resolution from replacing evidence reading as the bottleneck;
+1. **the naming leak** — every identifier is n<3-digit salt><3-digit index> with
+   one shared counter (fillers and evidence alike). The salt comes from a
+   separate *names* stream and the values from a *values* stream, so a name never
+   exposes the seed, the step or the digit. The main baseline keeps this uniform
+   numbering; the two separate naming contrasts are described below;
 2. **the layout shortcut** — the remote definition is placed at a randomised
    line position, and the audit shows that "first line + last two lines" covers
    the remote gold in **0/720** programs.
@@ -27,10 +27,23 @@ one remote digit**, with different answers. A model that cannot read that digit
 must give the same answer to both twins, so it can be right on at most one; the
 "pair accuracy" (both twins correct) is therefore a clean evidence test.
 
+### Two naming contrasts (both against the same original data)
+
+The main baseline keeps the uniform numbering. Two manipulations are measured
+separately, each compared with the original data, never with each other:
+
+| contrast | what changes | what it answers | tool |
+|---|---|---|---|
+| x/y | only the two candidate chains are renamed x…/y… (half of the bases swapped) | does separating the two candidates help? | w4_bind.py |
+| n/d | only the first character of filler identifiers becomes d; the numbering is untouched | does marking filler lines help locate the remote definition? | w4_pair.py --filler-prefix d |
+
+The n/d contrast is byte-controlled: replacing that leading d with n reproduces
+the baseline program exactly, which test_week4.py asserts on every instance.
+
 ### Program shape (1 hop, 4 instances per base program)
 
     n482003 = 4            <- the only remote number; twins differ here (4 vs 3)
-    d000001 = 6            <- filler lines: d-prefix, random values
+    n482004 = 6            <- filler line (d-prefixed only in the n/d contrast)
     n482009 = n482003 + 2  <- chain A, next to the query, visible in a 64-token window
     n482010 = n482003 - 1  <- chain B, the other query's chain
     result = n482009       <- query variant A (variant B: result = n482010)
@@ -39,7 +52,7 @@ Each base program yields 2 twins x 2 query variants = 4 instances. Splits are
 by **base program**: both twins and both variants stay in the same split, so the
 test split never shares a base program (or a template) with train.
 
-Committed data: `data/` — 180 base programs (90 train / 90 test), 720 instances,
+Committed data: `data/` (uniform naming, the main baseline) and `data_fillers_d/` (same programs, filler-prefix contrast) — 180 base programs (90 train / 90 test), 720 instances,
 distances 450 / 1646 / 4051 Qwen tokens.
 
 ### Controls measured
@@ -67,7 +80,8 @@ unused", the Week-3 finding this data is built to test.
 | `w4_bind.py` | binding diagnostic: rename only the two candidate variables and compare |
 | `w4_run.py` | frozen Qwen runner, one row per (instance, mode) |
 | `w4_paired.py` | paired analysis: pair accuracy, flip rate, exact McNemar |
-| `test_week4.py` | 17 tests: data invariants, mask semantics, rename, paired maths |
+| `w4_compare.py` | paired comparison between two runs (e.g. uniform vs n/d contrast) |
+| `test_week4.py` | 19 tests: data invariants, naming contrasts, mask semantics, paired maths |
 | `run_w4.sh` | end-to-end: check -> data -> audit -> gate -> baseline -> analysis |
 | `LAB_SETUP_ZH.md` | step-by-step Linux lab procedure (detailed, in Chinese) |
 
@@ -102,6 +116,13 @@ python w4_audit.py --data data/paired_all.jsonl --out results/audit.json
 python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
     --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
     --out results/frozen_3b
+
+# n/d contrast: same runner, filler-prefixed data, then a paired comparison
+python w4_run.py --model "$MODEL" --data-dir data_fillers_d --split paired_test \
+    --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
+    --out results/frozen_3b_fillersd
+python w4_compare.py --base results/frozen_3b/per_item.csv \
+    --contrast results/frozen_3b_fillersd/per_item.csv --out results/compare_nd
 python w4_paired.py --per-item results/frozen_3b/per_item.csv
 ```
 
@@ -127,9 +148,9 @@ gold oracle 下的基线。本目录**不训练任何模型**。
 
 ### 数据修掉了第 3 周的两条捷径
 
-1. **命名泄漏**：证据行是 n<3 位盐><3 位序号>，填充行是 d<6 位序号>；
-   盐来自独立的 *names* 流，数值来自 *values* 流，名字不再暴露 seed / step / 答案；
-   n/d 前缀沿用第 3 周约定，避免"名字解析"取代"读远端数字"成为瓶颈；
+1. **命名泄漏**：所有变量名统一为 n<3 位盐><3 位序号>，填充行和证据行共用同一个
+   递增计数器；盐来自独立的 *names* 流，数值来自 *values* 流，名字不再暴露
+   seed / step / 答案。主基线保持这套统一编号，两个命名对照见下文；
 2. **布局捷径**：远端定义的位置随机化，审计显示"第一行 + 最后两行"只命中
    远端 gold **0/720**；
 3. 补上第 3 周报告要求的反事实对：**同名、同干扰行、同布局，只改一个远端数字**，
@@ -138,10 +159,22 @@ gold oracle 下的基线。本目录**不训练任何模型**。
 模型若读不到那个数字，两个 twin 的输入在可见范围内完全相同，只能给出同一个
 答案，最多对一半；因此"**pair accuracy**（两个 twin 都对）"是干净的证据检验。
 
+### 两个命名对照（都对照同一份原版数据）
+
+主基线保持统一编号。两个操作分开度量，各自与原版比较，彼此不比较：
+
+| 对照 | 改什么 | 回答什么 | 工具 |
+|---|---|---|---|
+| x/y | 只把两条候选链改名 x…/y…（一半基础程序交换） | 把两个候选区分开有没有帮助？ | w4_bind.py |
+| n/d | 只把填充行标识符首字符改成 d，编号完全不动 | 把填充行标出来，远端定义是否更容易定位？ | w4_pair.py --filler-prefix d |
+
+n/d 对照是逐字节受控的：把首字母 d 换回 n 就逐字等于主基线程序，
+test_week4.py 对每个实例都有断言。
+
 ### 程序形状（1 跳，每个基础程序 4 个实例）
 
     n482003 = 4            <- 唯一的远端数字；twin 改这里（4 vs 3）
-    d000001 = 6            <- 填充行：d 前缀、随机数值
+    n482004 = 6            <- 填充行（只在 n/d 对照里把首字母改成 d）
     n482009 = n482003 + 2  <- 链 A，紧邻查询，64 token 窗口内可见
     n482010 = n482003 - 1  <- 链 B，另一个查询变体用
     result = n482009       <- 查询变体 A（变体 B：result = n482010）
