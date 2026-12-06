@@ -303,7 +303,7 @@ python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
 如果 `full` 的准确率偏低，先别改数据。用这个判断失败来自"候选绑定"还是"找定义"：
 
 ```bash
-python w4_bind.py --model "$MODEL" --out results/bind.json
+python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_xy.json
 ```
 
 它只把两个候选变量的名字改成 x/y（一半程序交换），定义、填充行、远端数字、
@@ -312,7 +312,7 @@ token 位置全都不动。读法：
 - 改名后单题、双题全对明显上升，且"答成另一候选"下降 → **候选绑定**问题；
 - 三项基本不变 → 是"在几百个同款填充名里找回定义"的问题（该改填充行命名）。
 
-默认用 `paired_train`、450 token、16 个基础程序（seed 42），不影响冻结基线。
+默认用 `paired_train`、450 token、每个距离 16 个基础程序（seed 42），不影响冻结基线；结果 JSON 里带 `by_distance` 分档汇总。
 
 ---
 

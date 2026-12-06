@@ -101,7 +101,8 @@ def main() -> int:
             wr.writerow({k: (f"{v:.4f}" if isinstance(v, float) else v) for k, v in r.items()})
     with (out_dir / "compare_meta.json").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps({"base": str(a.base), "contrast": str(a.contrast),
-                             "instances_compared": len(b_index)}, indent=2) + "\n")
+                             "cells_compared": len(b_index),
+                             "note": "cells = (mode, instance) pairs; instances = 360"}, indent=2) + "\n")
 
     print(f"{'mode':26s} {'dist':5s} {'n':>4s} {'base':>6s} {'contrast':>8s} "
           f"{'pairB':>6s} {'pairC':>6s} {'B-only':>6s} {'C-only':>6s} {'p':>9s}")

@@ -17,6 +17,9 @@ become a positional cue.
     python w4_bind.py --model /data/models/Qwen2.5-Coder-3B-Instruct
     python w4_bind.py --model ... --distances 450 1646 --bases 16 --seed 42
 
+--bases is sampled PER DISTANCE (fresh Random(seed) for each), so the per-distance
+numbers are directly comparable to the earlier one-distance runs.
+
 Metrics per condition (original / renamed), on full attention:
 
     single correct /N          ordinary accuracy
@@ -113,12 +116,24 @@ def main() -> int:
 
     rows_all = [r for r in core.load_split(a.split, a.data_dir)
                 if r["distance_target"] in a.distances]
-    bases = sorted({r["base_program_id"] for r in rows_all})
-    k = min(a.bases, len(bases))
-    picked = random.Random(a.seed).sample(bases, k)
-    rows = [r for r in rows_all if r["base_program_id"] in picked]
-    if len(rows) != 4 * k:
-        raise AssertionError(f"expected {4 * k} instances, got {len(rows)}")
+    by_distance: dict[int, list[str]] = {}
+    for r in rows_all:
+        by_distance.setdefault(int(r["distance_target"]), [])
+        if r["base_program_id"] not in by_distance[int(r["distance_target"])]:
+            by_distance[int(r["distance_target"])].append(r["base_program_id"])
+    picked_by_distance: dict[int, list[str]] = {}
+    for dist in a.distances:
+        bases = sorted(by_distance.get(dist, []))
+        if not bases:
+            raise SystemExit(f"no base programs at distance {dist}")
+        k = min(a.bases, len(bases))
+        # a fresh Random(seed) per distance reproduces the earlier one-distance runs
+        picked_by_distance[dist] = random.Random(a.seed).sample(bases, k)
+    picked_set = {b for v in picked_by_distance.values() for b in v}
+    rows = [r for r in rows_all if r["base_program_id"] in picked_set]
+    expected = 4 * len(picked_set)
+    if len(rows) != expected:
+        raise AssertionError(f"expected {expected} instances, got {len(rows)}")
     answers = {(r["base_program_id"], r["twin"], r["variant"]): int(r["answer"]) for r in rows}
 
     tok = core.load_tokenizer()
@@ -126,8 +141,10 @@ def main() -> int:
     cases = []
     for r in rows:
         cand_a, cand_b = parse_candidates(r["code"])
-        # half the base programs get x for candidate A, half get y first
-        letters = ("x", "y") if picked.index(r["base_program_id"]) < k // 2 else ("y", "x")
+        # half the base programs (within each distance) get x first, half y first
+        dist = int(r["distance_target"])
+        order = picked_by_distance[dist]
+        letters = ("x", "y") if order.index(r["base_program_id"]) < len(order) // 2 else ("y", "x")
         renamed = rename_candidates(r["code"], cand_a, cand_b, letters[0], letters[1])
         old, new, _ = check_rename(r, r["code"], renamed, tok)
         other_variant = "B" if r["variant"] == "A" else "A"
@@ -143,12 +160,12 @@ def main() -> int:
           f"{len(cases) // 2} twin pairs, distances {a.distances}", flush=True)
 
     pairs: dict[str, dict[str, list[bool]]] = {s: defaultdict(list) for s in ("original", "renamed")}
-    other_hits = {"original": 0, "renamed": 0}
     per_case = []
     with torch.inference_mode():
         for r, old, new, other_answer in cases:
             mask = core.mask_full(len(old), device)
             rec = {"id": r["id"], "base_program_id": r["base_program_id"],
+                   "distance": int(r["distance_target"]),
                    "pair_id": r["pair_id"], "twin": int(r["twin"]), "variant": r["variant"],
                    "gold": int(r["answer"]), "other_candidate": int(other_answer)}
             for label, ids in (("original", old), ("renamed", new)):
@@ -157,30 +174,48 @@ def main() -> int:
                 key = label + "_pred"
                 rec[key] = pred
                 pairs[label][r["pair_id"]].append(pred == int(r["answer"]))
-                other_hits[label] += int(pred == other_answer)
             per_case.append(rec)
 
     both = {}
     for label, groups in pairs.items():
         both[label] = {pid for pid, ok in groups.items() if all(ok)}
+
+    def summarize(cases_d: list[dict]) -> dict:
+        out = {}
+        for label in ("original", "renamed"):
+            groups: dict[str, list[bool]] = defaultdict(list)
+            correct = 0
+            other = 0
+            for c in cases_d:
+                ok = c[f"{label}_pred"] == c["gold"]
+                groups[c["pair_id"]].append(ok)
+                correct += int(ok)
+                other += int(c[f"{label}_pred"] == c["other_candidate"])
+            out[label] = {
+                "instances": len(cases_d),
+                "single_correct": correct,
+                "pair_both_correct": sum(1 for v in groups.values() if all(v)),
+                "pair_total": len(groups),
+                "other_candidate_hits": other,
+            }
+        return out
+
+    by_distance = {}
+    for dist in sorted({int(c["distance"]) for c in per_case}):
+        cases_d = [c for c in per_case if int(c["distance"]) == dist]
+        by_distance[str(dist)] = summarize(cases_d)
+
     report = {
         "model": a.model, "device": device, "split": a.split, "distances": a.distances,
-        "bases": k, "seed": a.seed, "instances": len(cases), "pairs": len(pairs["original"]),
-        "conditions": {},
+        "bases_per_distance": {str(d): len(v) for d, v in picked_by_distance.items()},
+        "seed": a.seed, "instances": len(cases), "pairs": len(pairs["original"]),
+        "conditions": summarize(per_case),
+        "by_distance": by_distance,
         "both_newly_correct": sorted(both["renamed"] - both["original"]),
         "both_lost": sorted(both["original"] - both["renamed"]),
         "other_candidate_chance": round(len(cases) / 10.0, 1),
         "per_case": per_case,
     }
-    for label, groups in pairs.items():
-        correct = sum(sum(v) for v in groups.values())
-        report["conditions"][label] = {
-            "instances": len(cases),
-            "single_correct": correct,
-            "pair_both_correct": len(both[label]),
-            "pair_total": len(groups),
-            "other_candidate_hits": other_hits[label],
-        }
 
     for label in ("original", "renamed"):
         c = report["conditions"][label]
@@ -190,6 +225,12 @@ def main() -> int:
     print(f"other-candidate chance ~{report['other_candidate_chance']}/{len(cases)}")
     print("both newly correct:", len(report["both_newly_correct"]),
           " both lost:", len(report["both_lost"]))
+    for dist, entry in report["by_distance"].items():
+        o, rn = entry["original"], entry["renamed"]
+        print(f"  distance {dist}: original single {o['single_correct']}/{o['instances']} "
+              f"pairs {o['pair_both_correct']}/{o['pair_total']}  ->  renamed "
+              f"single {rn['single_correct']}/{rn['instances']} "
+              f"pairs {rn['pair_both_correct']}/{rn['pair_total']}")
     if report["both_newly_correct"]:
         print("  e.g.", ", ".join(report["both_newly_correct"][:5]))
 

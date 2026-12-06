@@ -83,6 +83,7 @@ unused", the Week-3 finding this data is built to test.
 | `w4_compare.py` | paired comparison between two runs (e.g. uniform vs n/d contrast) |
 | `test_week4.py` | 19 tests: data invariants, naming contrasts, mask semantics, paired maths |
 | `run_w4.sh` | end-to-end: check -> data -> audit -> gate -> baseline -> analysis |
+| `RESULTS.md` | index of the committed results, the reproduced numbers and how to rerun |
 | `LAB_SETUP_ZH.md` | step-by-step Linux lab procedure (detailed, in Chinese) |
 
 ### Diagnostics
@@ -92,11 +93,11 @@ fillers, the remote digit and every token position, and renames only the two
 candidate variables (half the programs x/y, half swapped). If the renamed
 condition is much better and answers-to-the-other-candidate drop, the failure is
 binding; if nothing changes, the failure is finding the definition among filler
-names. It runs on `paired_train` at 450 tokens by default, so the frozen test
-numbers are untouched:
+names. It runs on `paired_train`, samples base programs per distance, and
+writes a per-distance breakdown to the JSON:
 
 ```bash
-python w4_bind.py --model "$MODEL" --out results/bind.json
+python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_xy.json
 ```
 
 ### Run
@@ -215,7 +216,7 @@ train/test 不共享任何基础程序。
 的 450 token 上跑，不碰冻结基线：
 
 ```bash
-python w4_bind.py --model "$MODEL" --out results/bind.json
+python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_xy.json
 ```
 
 ### 常见坑
