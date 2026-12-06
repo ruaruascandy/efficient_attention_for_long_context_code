@@ -1,0 +1,91 @@
+{
+  "data": "paired_all.jsonl",
+  "instances": 720,
+  "base_programs": 180,
+  "pairs": 360,
+  "instances_per_split": {
+    "train": 360,
+    "test": 360
+  },
+  "bases_per_split": {
+    "train": 90,
+    "test": 90
+  },
+  "distance_stats": [
+    {
+      "distance_target": 450,
+      "n_instances": 240,
+      "gap_min": 450,
+      "gap_median": 450,
+      "gap_max": 450,
+      "code_tokens_min": 455,
+      "code_tokens_max": 884
+    },
+    {
+      "distance_target": 1646,
+      "n_instances": 240,
+      "gap_min": 1649,
+      "gap_median": 1649,
+      "gap_max": 1649,
+      "code_tokens_min": 1654,
+      "code_tokens_max": 2083
+    },
+    {
+      "distance_target": 4051,
+      "n_instances": 240,
+      "gap_min": 4047,
+      "gap_median": 4047,
+      "gap_max": 4047,
+      "code_tokens_min": 4052,
+      "code_tokens_max": 4481
+    }
+  ],
+  "shortcuts": {
+    "fixed_rule_remote_gold_hits": 0,
+    "first_four_token_gold_hits": 0,
+    "identifiers_follow_salted_scheme": true,
+    "expected_filler_prefix": "n",
+    "identifier_prefix_violations": 0,
+    "distinct_name_salts": 166,
+    "distinct_definition_names": 179,
+    "twin_token_length_mismatches": 0,
+    "variant_token_length_mismatches": 0
+  },
+  "overlap": {
+    "shared_definition": 360,
+    "statement_overlap_fraction": 0.3333333333333333,
+    "note": "chain A and chain B each use the definition statement; one of three evidence statements is shared"
+  },
+  "twin_examples": [
+    {
+      "pair_id": "w4_d1646_b00000_qA",
+      "diff_pos": 262,
+      "d0": 5,
+      "d1": 4,
+      "answer0": 7,
+      "answer1": 6,
+      "same_names": true
+    },
+    {
+      "pair_id": "w4_d1646_b00000_qB",
+      "diff_pos": 262,
+      "d0": 5,
+      "d1": 4,
+      "answer0": 4,
+      "answer1": 3,
+      "same_names": true
+    },
+    {
+      "pair_id": "w4_d1646_b00001_qA",
+      "diff_pos": 94,
+      "d0": 5,
+      "d1": 4,
+      "answer0": 7,
+      "answer1": 6,
+      "same_names": true
+    }
+  ],
+  "notes": [],
+  "failures": [],
+  "pass": true
+}

@@ -1,0 +1,11 @@
+mode_a,mode_b,n,a_only,b_only,p_exact
+full,window=64,303,303,0,0.000000
+full,local_global=64:first:4,309,308,1,0.000000
+full,block=4,307,307,0,0.000000
+full,gold_union=64,224,222,2,0.000000
+window=64,local_global=64:first:4,24,14,10,0.541256
+window=64,block=4,30,17,13,0.584665
+window=64,gold_union=64,123,20,103,0.000000
+local_global=64:first:4,block=4,18,9,9,1.000000
+local_global=64:first:4,gold_union=64,121,17,104,0.000000
+block=4,gold_union=64,123,18,105,0.000000

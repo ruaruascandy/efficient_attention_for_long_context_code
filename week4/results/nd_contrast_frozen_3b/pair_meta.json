@@ -1,0 +1,23 @@
+{
+  "per_item": "results/nd_contrast_frozen_3b/per_item.csv",
+  "modes": [
+    "full",
+    "window=64",
+    "local_global=64:first:4",
+    "block=4",
+    "gold_union=64"
+  ],
+  "incomplete_pairs_skipped": 0,
+  "distances": [
+    450,
+    1646,
+    4051
+  ],
+  "pairs": 180,
+  "definitions": {
+    "accuracy": "fraction of single instances correct",
+    "pair_accuracy": "fraction of twin pairs where BOTH are correct; a model blind to the remote digit gives the same answer to both twins and scores at most 0.5 on single accuracy but 0 on pair accuracy",
+    "pred_flip_rate": "fraction of twins where the predicted digit differs",
+    "same_pred_rate": "fraction of twins where the prediction is identical"
+  }
+}

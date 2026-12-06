@@ -1,0 +1,5 @@
+{
+  "base": "results/main_uniform_frozen_3b/per_item.csv",
+  "contrast": "results/nd_contrast_frozen_3b/per_item.csv",
+  "instances_compared": 1800
+}
