@@ -569,3 +569,29 @@ python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
 
 主表要回答：gold_union 下 LoRA 的双题全对 vs 冻结基线 7/180；以及 window 下 LoRA
 vs 冻结 window 0/180、vs gold_union+LoRA。
+
+### 训练后的必做对照（防止"结果太好"）
+
+`w4_lora_eval.py` 可以在同一套评估路径下换 mask / 换 adapter，先跑这三个：
+
+```bash
+# 1) 冻结模型 + gold_union：应复现冻结基线（main, 450: 9/120 单题，1/60 双题）
+python w4_lora_eval.py --model "$MODEL" --mask gold_union --distances 450 \
+  --out results/eval_frozen_gu_450
+
+# 2) 训练后的 adapter + window：远端数字不可见，双题全对必须为 0/60
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450/adapter \
+  --mask window --distances 450 --out results/eval_lora_win_450
+
+# 3) 标签打乱重训（同样的 450 档、同样的预算）：测试集应回到随机
+python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 \
+  --epochs 2 --label-shuffle --out results/lora_gu_450_shuffled
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450_shuffled/adapter \
+  --mask gold_union --distances 450 --out results/eval_shuffled_450
+```
+
+三个对照的预期：① 接近冻结基线；② 双题全对 0；③ 单题约 10%、双题约 0。
+任一明显偏离，就说明 mask 或评估路径有问题，先别解释训练效果。
+
+另外：450 档的验证集在 epoch 1 就饱和（24/24），所以"按验证选轮次"实际没有区分度；
+主表建议固定 epoch（例如 1 和 2 各报一次），不要只报最好那轮。

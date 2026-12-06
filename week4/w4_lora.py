@@ -141,6 +141,8 @@ def main() -> int:
     ap.add_argument("--attn", default="sdpa", choices=["sdpa", "eager"])
     ap.add_argument("--grad-checkpoint", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--label-shuffle", action="store_true",
+                    help="control: shuffle the training targets (evaluation uses true labels)")
     ap.add_argument("--smoke", action="store_true", help="one-item one-step update check")
     ap.add_argument("--dry-run", action="store_true", help="data split check, no model")
     a = ap.parse_args()
@@ -194,6 +196,11 @@ def main() -> int:
 
     train_data = encode_all(train_rows)
     val_data = encode_all(val_rows)
+    if a.label_shuffle:
+        shuffled = [it["answer"] for it in train_data]
+        random.Random(a.seed + 1).shuffle(shuffled)
+        for it, y in zip(train_data, shuffled):
+            it["train_answer"] = y
 
     def run_eval(data):
         model.eval()
@@ -257,7 +264,8 @@ def main() -> int:
             item = train_data[k]
             mask = build_mask(a.mask, item["n"], item["gold"], device, a.window)
             scores = logits_for(model, item["ids"], mask, digits_t, device)
-            loss = F.cross_entropy(scores, torch.tensor([item["answer"]], device=device))
+            target = item.get("train_answer", item["answer"])
+            loss = F.cross_entropy(scores, torch.tensor([target], device=device))
             (loss / a.grad_accum).backward()
             losses.append(loss.item())
             if step % a.grad_accum == 0 or step == len(order):
