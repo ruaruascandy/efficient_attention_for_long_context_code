@@ -33,8 +33,13 @@ Single accuracy / twin-pair accuracy, 360 test instances (180 pairs):
 
 The mask geometry is identical in the two runs (mean connections: full 3,675,971;
 gold_union 164,625; window 143,164; local_global 151,976; block 51,205), so the
-change is purely the naming of filler lines. Only the two modes that can see the
-definition (full, gold_union) move; the three cutoff modes are unchanged.
+change is purely the naming of filler lines. After renaming, full and
+gold_union accuracy improves; window, local_global and block all have 0%
+twin-pair accuracy under both naming conditions. At the instance level the
+changed modes still move slightly (window 32 -> 30 and local_global 29 -> 26
+correct out of 360): with a window of 64 at 450 and 1646 tokens the definition
+is still reachable through stacked layers even though the readout has no direct
+connection to it.
 
 The McNemar p-values above are **per-item** exact tests: the four instances of a
 base program (2 twins x 2 query variants) are correlated, so they are not 360
@@ -67,13 +72,14 @@ data, never with the other.
 - **n/d** (`data_fillers_d/`): only the first character of filler identifiers is
   `d`; the numbering is untouched. Replacing that `d` with `n` reproduces the
   original program byte for byte (asserted in `test_week4.py`). Result: full
-  attention 0.211 -> 0.925 single, 0.144 -> 0.894 pair; cutoff modes unchanged.
+  attention 0.211 -> 0.925 single, 0.144 -> 0.894 pair; the other three modes keep
+  0% twin-pair accuracy in both conditions.
 - **x/y** (`results/bind_xy.json`; `w4_bind.py`): only the two candidate chains
   are renamed; the definition, fillers, remote digit and token positions stay the
-  same (exactly three token ids differ). Runs on `paired_train`, per distance.
-  Earlier one-distance runs gave pair accuracy 4/32 -> 10/32 at 450, 2/32 -> 13/32
-  at 1646, 6/32 -> 9/32 at 4051. The committed JSON was produced before the tool
-  sampled per distance; regenerate it with the command below.
+  same (exactly three token ids differ). Runs on `paired_train`, 16 base programs
+  per distance (192 instances / 96 twin pairs in total). Pair accuracy rises
+  4/32 -> 10/32 at 450, 2/32 -> 13/32 at 1646 and 6/32 -> 9/32 at 4051; single
+  accuracy 42/192 -> 84/192, with 21 twin pairs newly both-correct and 1 lost.
 
 ## Reproduce
 
