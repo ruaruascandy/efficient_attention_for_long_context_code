@@ -2,5 +2,5 @@
   "base": "results/main_uniform_frozen_3b/per_item.csv",
   "contrast": "results/nd_contrast_frozen_3b/per_item.csv",
   "cells_compared": 1800,
-  "note": "cells = (mode, instance) pairs; instances = 360"
+  "note": "cells = (mode, instance) pairs; mcnemar_p is a per-item exact test; program_level.csv aggregates the 4 instances of each base program"
 }

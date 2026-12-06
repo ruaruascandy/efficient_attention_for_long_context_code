@@ -153,7 +153,7 @@ def main() -> int:
     if incomplete:
         print(f"note: skipped {incomplete} incomplete twin pairs (use no --limit for the full run)")
     manifest = {
-        "per_item": str(a.per_item), "modes": modes, "incomplete_pairs_skipped": incomplete,
+        "per_item": a.per_item.as_posix(), "modes": modes, "incomplete_pairs_skipped": incomplete,
         "distances": distances, "pairs": len(pairs) // max(1, len(modes)),
         "definitions": {
             "accuracy": "fraction of single instances correct",

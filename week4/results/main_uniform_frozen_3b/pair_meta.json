@@ -1,5 +1,5 @@
 {
-  "per_item": "results/frozen_3b/per_item.csv",
+  "per_item": "results/main_uniform_frozen_3b/per_item.csv",
   "modes": [
     "full",
     "window=64",

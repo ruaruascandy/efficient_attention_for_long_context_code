@@ -2,7 +2,8 @@
 
 Frozen Qwen2.5-Coder-3B-Instruct (bf16, sdpa, 36 layers, RTX 4000 Ada).
 360 test instances = 180 twin pairs, three distances (450 / 1649 / 4047 tokens).
-Code: `week4` at `f3214c4`. These result files were committed at `54014b7`
+Code: `week4` at `f3214c4`. The result files were first committed at `54014b7`;
+metadata paths and the per-item/program-level reporting were fixed in later commits
 (results are in `.gitignore`, so they are added with `git add -f`).
 
 ## Conditions
@@ -11,7 +12,7 @@ Code: `week4` at `f3214c4`. These result files were committed at `54014b7`
 |---|---|---|
 | `results/main_uniform_frozen_3b/` | `data/` (uniform `n<salt><idx>`) | main baseline, full run, 360 instances x 5 modes |
 | `results/nd_contrast_frozen_3b/` | `data_fillers_d/` (fillers marked `d...`, same numbering) | n/d contrast, full run |
-| `results/compare_nd/` | both of the above | paired comparison, exact McNemar |
+| `results/compare_nd/` | both of the above | paired comparison; `compare_summary.csv` (per-item exact McNemar) and `program_level.csv` |
 | `results/gate_main_uniform.json` | `data/`, 450 tokens, 16 items | readout gate of the main condition |
 | `results/audit_main_uniform.json` | `data/` | audit (all PASS) |
 | `results/audit_nd_contrast.json` | `data_fillers_d/` | audit (all PASS) |
@@ -22,18 +23,33 @@ Code: `week4` at `f3214c4`. These result files were committed at `54014b7`
 
 Single accuracy / twin-pair accuracy, 360 test instances (180 pairs):
 
-| mode | main uniform | n/d contrast | McNemar (base-only : contrast-only) |
+| mode | main uniform | n/d contrast | McNemar (base-only : contrast-only, per-item exact) |
 |---|---|---|---|
-| full | 0.211 / 0.144 | **0.925 / 0.894** | 0 : 257, p < 0.001 |
-| window=64 | 0.089 / 0.000 | 0.083 / 0.000 | 9 : 7, p = 0.80 |
-| local_global=64:first:4 | 0.081 / 0.000 | 0.072 / 0.000 | 4 : 1, p = 0.38 |
-| block=4 | 0.072 / 0.000 | 0.072 / 0.000 | 0 : 0, p = 1.00 |
-| gold_union=64 | 0.069 / 0.039 | 0.314 / 0.206 | 5 : 93, p < 0.001 |
+| full | 0.211 / 0.144 | **0.925 / 0.894** | 0 : 257, p = 8.64e-78 |
+| window=64 | 0.089 / 0.000 | 0.083 / 0.000 | 9 : 7, p = 8.04e-01 |
+| local_global=64:first:4 | 0.081 / 0.000 | 0.072 / 0.000 | 4 : 1, p = 3.75e-01 |
+| block=4 | 0.072 / 0.000 | 0.072 / 0.000 | 0 : 0, p = 1.00e+00 |
+| gold_union=64 | 0.069 / 0.039 | 0.314 / 0.206 | 5 : 93, p = 4.52e-22 |
 
 The mask geometry is identical in the two runs (mean connections: full 3,675,971;
 gold_union 164,625; window 143,164; local_global 151,976; block 51,205), so the
 change is purely the naming of filler lines. Only the two modes that can see the
 definition (full, gold_union) move; the three cutoff modes are unchanged.
+
+The McNemar p-values above are **per-item** exact tests: the four instances of a
+base program (2 twins x 2 query variants) are correlated, so they are not 360
+independent tests. The program-level view is the relevant descriptive summary:
+
+| mode | base programs | improved | unchanged | worse |
+|---|---|---|---|---|
+| full | 90 | 84 | 6 | 0 |
+| gold_union=64 | 90 | 49 | 39 | 2 |
+| window=64 | 90 | 5 | 77 | 8 |
+| local_global=64:first:4 | 90 | 1 | 85 | 4 |
+| block=4 | 90 | 0 | 90 | 0 |
+
+For full attention, 84 of 90 test programs improve and none get worse, so the
+effect is not concentrated in a few programs.
 
 ## Per distance (pair accuracy)
 
@@ -78,6 +94,11 @@ python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_
 ## Notes
 
 - `results/` is ignored by git; add or update files with `git add -f`.
+- `compare_summary.csv` writes `mcnemar_p` in scientific notation; the exact
+  full/all value is 8.636e-78 (base-only 0, contrast-only 257). `program_level.csv`
+  aggregates the four instances of each base program.
+- `main_uniform_frozen_3b/pair_meta.json` records `results/main_uniform_frozen_3b/per_item.csv`
+  (the directory was renamed after the run).
 - The main baseline was produced on the byte-identical `data/` that was already
   committed at `ab3c78a`; the n/d contrast uses `data_fillers_d/` from `f3214c4`.
   `w4_run.py` did not change between the two commits.
