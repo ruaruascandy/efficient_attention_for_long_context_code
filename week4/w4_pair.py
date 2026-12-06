@@ -3,7 +3,7 @@
 Each base program is a one-hop arithmetic task with one remote definition:
 
     n482003 = 4            <- the only remote number (the gold evidence)
-    <filler lines>         <- random count before / after, identical bytes per twin
+    d000001 = 6            <- filler lines: d-prefix, random values, same bytes per twin
     n482009 = n482003 + 2  <- chain A: used by query A, visible in a 64-token window
     n482010 = n482003 - 1  <- chain B: decoy here, used by query B
     result = n482009       <- query variant A (variant B: result = n482010)
@@ -13,16 +13,16 @@ The two twins therefore have different answers while every visible name, every
 filler line and the whole layout stay the same. A model that cannot read the
 remote digit cannot answer both twins correctly.
 
-Naming. Identifiers are structured but carry no value:
-    n<3-digit salt><3-digit layout index>
-The salt is drawn once per base program from the *names* stream; the index is
-the creation order (prefix fillers first), so the definition's index changes
-with where it is placed. Values are drawn from a separate *values* stream, so a
-name never exposes the seed, the step or the digit. This avoids the Week-3 leak
-(name = seed % 100000 + step with values from the same seed) while keeping names
-as easy to match as Week-3's n000000 pattern. Local check on Qwen2.5-Coder-1.5B
-at 450 tokens: 0/8 with random letter names, 7/8 with this scheme -- the letter
-names were a formatting burden, not a scientific variable.
+Naming. Evidence identifiers are n<3-digit salt><3-digit index>; filler
+identifiers are d<6-digit counter>. The salt is drawn once per base program from
+the *names* stream and the values from a separate *values* stream, so a name
+never exposes the seed, the step or the digit. The n/d split follows Week-3
+(evidence vs noise) and is deliberate: with uniform identifiers, name resolution
+instead of evidence reading becomes the bottleneck. Evidence for the change: on
+the 3B, renaming only the two candidate variables lifted pair accuracy from
+12.5% to 31.3% (450), 6.3% to 40.6% (1646) and 18.8% to 28.1% (4051); on a 1.5B,
+renaming only the filler lines lifted single accuracy from 62.5% to 100% (450)
+and 31% to 94% (4051). The definition's line position stays random.
 
 Splits are made by base program: both twins and both query variants of a base
 program always land in the same split (train or test).
@@ -73,18 +73,26 @@ def assemble(seed: int, salt: int, values: tuple[int, ...],
 
     The layout is:
         prefix fillers | definition | gap fillers | chain A | chain B | query
-    Identifiers are assigned in layout order, so the definition's index depends
-    on prefix_n and carries no value information.
+    Evidence identifiers are n<salt><idx>; filler identifiers are d<idx>, the
+    Week-3 convention. The definition sits at a random position among the
+    fillers, and its index depends on prefix_n, so no position or value
+    information is carried by the names.
     """
     rng = random.Random(f"fillers-{seed}")
     d, p, q = values
     idx = 0
+    fidx = 0
     parts: list[str] = []
 
     def filler_line() -> None:
-        nonlocal idx
-        parts.append(f"{name_for(salt, idx)} = {rng.randint(0, 9)}\n")
-        idx += 1
+        # Fillers use a different prefix from the evidence names. With uniform
+        # n<salt><idx> identifiers, name resolution instead of evidence reading
+        # becomes the bottleneck: a 1.5B probe on the same items went from
+        # 62.5% to 100% at a 450-token gap and from 31% to 94% at 4,051 when
+        # the fillers were renamed. The definition's position stays random.
+        nonlocal fidx
+        parts.append(f"d{fidx:06d} = {rng.randint(0, 9)}\n")
+        fidx += 1
 
     for _ in range(prefix_n):
         filler_line()
@@ -305,7 +313,7 @@ def main() -> int:
         "bases_per_split": {s: len({r["base_program_id"] for r in rows if r["split"] == s})
                             for s in ("train", "test")},
         "design": "1-hop; remote definition; twins differ by one digit; 2 query variants",
-        "naming": "n<3-digit salt from the names stream><3-digit layout index>; "
+        "naming": "evidence n<3-digit salt><3-digit index>, fillers d<6-digit counter>; "
                   "values come from a separate stream",
         "tokenizer": "week3/_ref/tokenizer",
     }

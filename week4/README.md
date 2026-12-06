@@ -12,10 +12,11 @@ trains a model.
 
 The data fix the two Week-3 shortcuts:
 
-1. **the naming leak** — identifiers are structured but value-free:
-   n<3-digit salt><3-digit layout index>. The salt comes from a separate
-   *names* stream and the values from a *values* stream, so a name never
-   exposes the seed, the step or the digit;
+1. **the naming leak** — evidence identifiers are n<3-digit salt><3-digit index>
+   and filler identifiers are d<6-digit counter>. The salt comes from a separate
+   *names* stream and the values from a *values* stream, so a name never exposes
+   the seed, the step or the digit; the n/d split follows Week-3 and stops name
+   resolution from replacing evidence reading as the bottleneck;
 2. **the layout shortcut** — the remote definition is placed at a randomised
    line position, and the audit shows that "first line + last two lines" covers
    the remote gold in **0/720** programs.
@@ -29,7 +30,7 @@ must give the same answer to both twins, so it can be right on at most one; the
 ### Program shape (1 hop, 4 instances per base program)
 
     n482003 = 4            <- the only remote number; twins differ here (4 vs 3)
-    <random filler lines>
+    d000001 = 6            <- filler lines: d-prefix, random values
     n482009 = n482003 + 2  <- chain A, next to the query, visible in a 64-token window
     n482010 = n482003 - 1  <- chain B, the other query's chain
     result = n482009       <- query variant A (variant B: result = n482010)
@@ -63,11 +64,26 @@ unused", the Week-3 finding this data is built to test.
 | `w4_pair.py` | generator: twins, two query variants, layouts, splits |
 | `w4_audit.py` | independent audit of every design claim (runs without a GPU) |
 | `w4_gate.py` | readout gate on the new data: leak (must pass), full and pair accuracy |
+| `w4_bind.py` | binding diagnostic: rename only the two candidate variables and compare |
 | `w4_run.py` | frozen Qwen runner, one row per (instance, mode) |
 | `w4_paired.py` | paired analysis: pair accuracy, flip rate, exact McNemar |
-| `test_week4.py` | 14 tests: data invariants, mask semantics, paired maths |
+| `test_week4.py` | 17 tests: data invariants, mask semantics, rename, paired maths |
 | `run_w4.sh` | end-to-end: check -> data -> audit -> gate -> baseline -> analysis |
 | `LAB_SETUP_ZH.md` | step-by-step Linux lab procedure (detailed, in Chinese) |
+
+### Diagnostics
+
+`w4_bind.py` answers "why is full attention wrong?": it keeps the definition, the
+fillers, the remote digit and every token position, and renames only the two
+candidate variables (half the programs x/y, half swapped). If the renamed
+condition is much better and answers-to-the-other-candidate drop, the failure is
+binding; if nothing changes, the failure is finding the definition among filler
+names. It runs on `paired_train` at 450 tokens by default, so the frozen test
+numbers are untouched:
+
+```bash
+python w4_bind.py --model "$MODEL" --out results/bind.json
+```
 
 ### Run
 
@@ -111,9 +127,9 @@ gold oracle 下的基线。本目录**不训练任何模型**。
 
 ### 数据修掉了第 3 周的两条捷径
 
-1. **命名泄漏**：变量名是结构化的、但不含数值信息的
-   n<3 位盐><3 位布局序号>；盐来自独立的 *names* 流，数值来自 *values* 流，
-   名字不再暴露 seed / step / 答案；
+1. **命名泄漏**：证据行是 n<3 位盐><3 位序号>，填充行是 d<6 位序号>；
+   盐来自独立的 *names* 流，数值来自 *values* 流，名字不再暴露 seed / step / 答案；
+   n/d 前缀沿用第 3 周约定，避免"名字解析"取代"读远端数字"成为瓶颈；
 2. **布局捷径**：远端定义的位置随机化，审计显示"第一行 + 最后两行"只命中
    远端 gold **0/720**；
 3. 补上第 3 周报告要求的反事实对：**同名、同干扰行、同布局，只改一个远端数字**，
@@ -125,7 +141,7 @@ gold oracle 下的基线。本目录**不训练任何模型**。
 ### 程序形状（1 跳，每个基础程序 4 个实例）
 
     n482003 = 4            <- 唯一的远端数字；twin 改这里（4 vs 3）
-    <随机填充行>
+    d000001 = 6            <- 填充行：d 前缀、随机数值
     n482009 = n482003 + 2  <- 链 A，紧邻查询，64 token 窗口内可见
     n482010 = n482003 - 1  <- 链 B，另一个查询变体用
     result = n482009       <- 查询变体 A（变体 B：result = n482010）
@@ -157,6 +173,17 @@ train/test 不共享任何基础程序。
 - **pred flip rate**：只改远端数字时预测发生翻转的配对占比；
 - **same prediction rate**：翻转率的补；
 - **exact McNemar**：两个模式在同一批实例上的配对检验。
+
+### 诊断：full 为什么错
+
+`w4_bind.py` 只改两个候选变量的名字（一半程序 x/y、一半交换），定义、填充行、
+远端数字、所有 token 位置全部不动。改名后明显变好、且"答成另一候选"变少 → 是
+候选绑定问题；改名后没变化 → 是"在填充行里找定义"的问题。默认在 `paired_train`
+的 450 token 上跑，不碰冻结基线：
+
+```bash
+python w4_bind.py --model "$MODEL" --out results/bind.json
+```
 
 ### 常见坑
 

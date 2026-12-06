@@ -19,6 +19,7 @@ sys.path.insert(0, str(W4))
 sys.path.insert(0, str(PROJECT / "week3"))
 sys.path.insert(0, str(PROJECT / "week1"))
 
+import w4_bind  # noqa: E402
 import w4_pair  # noqa: E402
 
 TOKENIZER_DIR = PROJECT / "week3" / "_ref" / "tokenizer"
@@ -99,7 +100,7 @@ class PairedDataTests(unittest.TestCase):
         import re
 
         ident = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
-        scheme = re.compile(r"^n\d{6}$")
+        scheme = re.compile(r"^(?:n\d{6}|d\d{6})$")
         for r in self.rows:
             for name in ident.findall(r["code"]):
                 if name == "result":
@@ -137,6 +138,51 @@ class PairedDataTests(unittest.TestCase):
         for pid, pair in self.by_pair.items():
             t0, t1 = sorted(pair, key=lambda r: r["twin"])
             self.assertEqual(len(self.tok.encode(t0["code"])), len(self.tok.encode(t1["code"])), pid)
+
+
+class BindingRenameTests(unittest.TestCase):
+    """The rename used by w4_bind must be a pure 3-token change."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not tokenizer_available():
+            raise unittest.SkipTest("transformers or the bundled tokenizer is missing")
+        import w3_core as core
+
+        cls.core = core
+        cls.tok = core.load_tokenizer()
+        _, cls.rows = w4_pair.generate_rows([450], 2, 0.5, cls.tok)
+
+    def test_rename_preserves_answer_offsets_and_remote_digit(self):
+        from dataset import interpret
+
+        for r in self.rows:
+            a, b = w4_bind.parse_candidates(r["code"])
+            renamed = w4_bind.rename_candidates(r["code"], a, b, "x", "y")
+            self.assertEqual(interpret(renamed), int(r["answer"]), r["id"])
+            old, pos = self.core.encode_prompt(
+                self.tok, self.core.build_prompt(self.tok, r["code"], "completion"))
+            new, new_pos = self.core.encode_prompt(
+                self.tok, self.core.build_prompt(self.tok, renamed, "completion"))
+            self.assertEqual(pos, new_pos, r["id"])
+            self.assertEqual(sum(i != j for i, j in zip(old, new)), 3, r["id"])
+            remote, = self.core.span_token_positions(pos, 0, [r["mutated_span"]])[0]
+            self.assertEqual(old[remote], new[remote], r["id"])
+
+    def test_rename_keeps_definition_and_fillers(self):
+        for r in self.rows:
+            a, b = w4_bind.parse_candidates(r["code"])
+            renamed = w4_bind.rename_candidates(r["code"], a, b, "x", "y")
+            definition = r["code"][r["gold_static_spans"][0][0]:
+                                   r["gold_static_spans"][0][1]].split(" = ")[0]
+            self.assertIn(definition + " = ", renamed, r["id"])
+            self.assertIn("x" + a[1:] + " = ", renamed, r["id"])
+            self.assertIn("y" + b[1:] + " = ", renamed, r["id"])
+
+    def test_non_n_prefixed_candidate_is_rejected(self):
+        with self.assertRaises(ValueError):
+            w4_bind.rename_candidates("x000001 = 1\ny000002 = 2\nresult = x000001\n",
+                                      "x000001", "y000002", "a", "b")
 
 
 class MaskTests(unittest.TestCase):

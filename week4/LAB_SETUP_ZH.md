@@ -222,8 +222,8 @@ python ../week3/lab_check.py --model "$MODEL"
 python -m unittest -v test_week4
 ```
 
-期望 `Ran 14 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
-标签可执行核对、按基础程序切分、标识符符合 n<3 位盐><3 位序号> 方案、gold span 指向定义行、距离达标、
+期望 `Ran 17 tests ... OK`。覆盖：twin 只差一个数字、查询变体只差最后一行、
+标签可执行核对、按基础程序切分、标识符符合证据 n…/填充 d… 方案、gold span 指向定义行、距离达标、
 固定位置捷径不存在、掩码因果性/窗口预算/gold_union 超集/块切断、配对统计。
 
 ---
@@ -245,14 +245,14 @@ splits: {'train': 360, 'test': 360} (bases {'train': 90, 'test': 90})
   distance   450: n= 240 gap 450-450 (median 450) code tokens 455-884
   distance  1646: n= 240 gap 1649-1649 (median 1649) code tokens 1654-2083
   distance  4051: n= 240 gap 4047-4047 (median 4047) code tokens 4052-4481
-shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, salted names True, name salts 166, definition names 179
+shortcuts: fixed-rule gold hits 0/720, first-4 gold hits 0/720, names n<6>/d<6> True, name salts 166, definition names 166
 twins: token-length mismatches 0, variant token-length mismatches 0
 PASS: all checks passed
 ```
 
 - `fixed-rule gold hits 0/720`：第 3 周的"第一行 + 最后两行"捷径已失效；
 - `first-4 gold hits 0/720`：`local_global=64:first:4` 的全局锚点不会意外暴露答案；
-- `salted names True`：标识符是 `n<3 位盐><3 位序号>`，盐来自 names 流、数值来自 values 流，名字不编码 seed/step/数值；
+- `names n<6>/d<6> True`：证据行是 `n<3 位盐><3 位序号>`，填充行是 `d<6 位序号>`；盐来自 names 流、数值来自 values 流，名字不编码 seed/step/数值；
 - `twin / variant token-length mismatches 0`：twin 对与两个查询变体的 token
   长度都严格相等，"可用块与预算不变"成立。
 
@@ -297,6 +297,22 @@ python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
 ```
 
 （第 3 周的 `w3_gate.py` 在 week1 数据上测 trivial/leak/real，仍然可用，但不是必需。）
+
+### 可选：候选绑定诊断（约 2 分钟）
+
+如果 `full` 的准确率偏低，先别改数据。用这个判断失败来自"候选绑定"还是"找定义"：
+
+```bash
+python w4_bind.py --model "$MODEL" --out results/bind.json
+```
+
+它只把两个候选变量的名字改成 x/y（一半程序交换），定义、填充行、远端数字、
+token 位置全都不动。读法：
+
+- 改名后单题、双题全对明显上升，且"答成另一候选"下降 → **候选绑定**问题；
+- 三项基本不变 → 是"在几百个同款填充名里找回定义"的问题（该改填充行命名）。
+
+默认用 `paired_train`、450 token、16 个基础程序（seed 42），不影响冻结基线。
 
 ---
 
@@ -475,7 +491,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 - 程序：1 跳；远端定义 `v = d`，两条链 `a = v + p`、`b = v - q`；查询变体
   `result = a` 或 `result = b`；twin 把 `d` 换成 `d-1`。
 - 答案由 `week1/dataset.py` 的受限解释器重新计算，生成时做强断言。
-- 名字：`n` + 3 位随机盐 + 3 位布局序号；盐来自 names 流、数值来自 values 流（两个独立的 `random.Random`），所以名字不含数值信息。早期用随机字母名做过对照：Qwen2.5-Coder-1.5B 在 450 token 上 0/8，改成这套名字后 7/8——随机字母名只是给模型增加了匹配负担，不是科学变量。
+- 名字：证据行 `n` + 3 位随机盐 + 3 位序号，填充行 `d` + 6 位序号；盐来自 names 流、数值来自 values 流（两个独立的 `random.Random`），所以名字不含数值信息。n/d 前缀沿用第 3 周约定：统一命名下模型会在几百个同款名字里找不回定义（3B 绑定诊断：仅区分两个候选名就让双题全对从 12.5% 升到 31.3%；1.5B 上仅改填充行前缀可从 62.5% 升到 100%）。随机字母名也试过，反而更差（1.5B 450 token 上 0/8），所以最终采用 n/d。
 - 距离：以 Qwen token 计的读出口到定义行首 token 的距离；生成时迭代校准到目标 ±2%。
 - 环境参考（第 3 周验证）：torch 2.6.0+cu124、transformers 4.57.1、
   tokenizers 0.22.1、Qwen2.5-Coder-3B-Instruct、bfloat16、sdpa。

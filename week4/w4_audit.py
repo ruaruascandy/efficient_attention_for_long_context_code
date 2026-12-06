@@ -37,7 +37,7 @@ import w3_core as core  # noqa: E402
 from dataset import interpret  # noqa: E402
 
 IDENT = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
-NAME_SCHEME = re.compile(r"^n\d{6}$")
+NAME_SCHEME = re.compile(r"^(?:n\d{6}|d\d{6})$")
 
 
 def line_index(code: str, char: int) -> int:
@@ -218,7 +218,7 @@ def main() -> int:
     if first4_hits:
         bad(f"{first4_hits}/{n} programs expose a gold token in the first four tokens")
     if scheme_bad:
-        bad(f"identifiers outside the salted scheme: {sorted(scheme_bad)[:5]}")
+        bad(f"identifiers outside the n<6>/d<6> scheme: {sorted(scheme_bad)[:5]}")
     if len(salts) < 2:
         bad("all programs share one name salt; the naming scheme is fixed")
     if len(definition_names) < 2:
@@ -284,7 +284,7 @@ def main() -> int:
               f"gap {d['gap_min']}-{d['gap_max']} (median {d['gap_median']}) "
               f"code tokens {d['code_tokens_min']}-{d['code_tokens_max']}")
     print(f"shortcuts: fixed-rule gold hits {fixed_rule_hits}/{n}, "
-          f"first-4 gold hits {first4_hits}/{n}, salted names {not scheme_bad}, "
+          f"first-4 gold hits {first4_hits}/{n}, names n<6>/d<6> {not scheme_bad}, "
           f"name salts {len(salts)}, definition names {len(definition_names)}")
     print(f"twins: token-length mismatches {twin_tok_mismatch}, "
           f"variant token-length mismatches {variant_tok_mismatch}")
