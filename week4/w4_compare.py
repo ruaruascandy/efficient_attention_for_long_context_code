@@ -58,11 +58,16 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", type=Path, required=True)
     ap.add_argument("--contrast", type=Path, required=True)
+    ap.add_argument("--modes", nargs="+", default=None,
+                    help="restrict both runs to these mode labels (e.g. gold_union=64)")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
 
     base = read_rows(a.base)
     contrast = read_rows(a.contrast)
+    if a.modes:
+        base = [r for r in base if r["mode"] in a.modes]
+        contrast = [r for r in contrast if r["mode"] in a.modes]
     b_index = {(r["mode"], r["id"]): r for r in base}
     c_index = {(r["mode"], r["id"]): r for r in contrast}
     if set(b_index) != set(c_index):

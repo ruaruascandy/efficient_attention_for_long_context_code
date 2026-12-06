@@ -81,6 +81,7 @@ unused", the Week-3 finding this data is built to test.
 | `w4_run.py` | frozen Qwen runner, one row per (instance, mode) |
 | `w4_paired.py` | paired analysis: pair accuracy, flip rate, exact McNemar |
 | `w4_compare.py` | paired comparison between two runs (e.g. uniform vs n/d contrast) |
+| `w4_lora.py` | O2: LoRA training under a fixed mask (gold_union / window), with validation and test evaluation |
 | `test_week4.py` | 19 tests: data invariants, naming contrasts, mask semantics, paired maths |
 | `run_w4.sh` | end-to-end: check -> data -> audit -> gate -> baseline -> analysis |
 | `RESULTS.md` | index of the committed results, the reproduced numbers and how to rerun |

@@ -20,6 +20,7 @@ sys.path.insert(0, str(PROJECT / "week3"))
 sys.path.insert(0, str(PROJECT / "week1"))
 
 import w4_bind  # noqa: E402
+import w4_lora  # noqa: E402
 import w4_pair  # noqa: E402
 
 TOKENIZER_DIR = PROJECT / "week3" / "_ref" / "tokenizer"
@@ -174,6 +175,25 @@ class PairedDataTests(unittest.TestCase):
         for pid, pair in self.by_pair.items():
             t0, t1 = sorted(pair, key=lambda r: r["twin"])
             self.assertEqual(len(self.tok.encode(t0["code"])), len(self.tok.encode(t1["code"])), pid)
+
+
+class LoraSplitTests(unittest.TestCase):
+    """The train/validation split must be deterministic and keep base groups intact."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not tokenizer_available():
+            raise unittest.SkipTest("transformers or the bundled tokenizer is missing")
+        cls.tok = __import__("w3_core").load_tokenizer()
+        _, cls.rows = w4_pair.generate_rows([450], 2, 0.5, cls.tok)
+
+    def test_split_is_deterministic_and_grouped(self):
+        train, val = w4_lora.split_bases(self.rows, [450], 1, 1)
+        self.assertEqual(len(train), 1)
+        self.assertEqual(len(val), 1)
+        self.assertFalse(train & val)
+        self.assertEqual(len(w4_lora.select_rows(self.rows, train, [450])), 4)
+        self.assertEqual(len(w4_lora.select_rows(self.rows, val, [450])), 4)
 
 
 class BindingRenameTests(unittest.TestCase):

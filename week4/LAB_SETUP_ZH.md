@@ -520,6 +520,52 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 做了：配对反事实数据（修掉两条捷径、按基础程序切分）、独立审计、五种可见性的
 冻结基线、配对统计（pair accuracy / flip / McNemar）。
 
-没做（属于 O2/O3）：LoRA 训练、学习型组选择器、matched block control、
+没做（属于 O2/O3）：学习型组选择器、matched block control、
 analyzer_union 测量、LCC 真实代码评估。不要在本周顺手把 mask 参数调一遍——
 第 3 周已经证明那没有信息量。
+
+---
+
+## 19. 下一阶段：O2 的 LoRA 训练（在 GPU 上）
+
+先做一次单样本更新自检（约 1 分钟），确认反向传播和 LoRA 权重真的变化：
+
+```bash
+python w4_lora.py --model "$MODEL" --smoke
+```
+
+预期最后两行 `PASS ...` 与 `max_weight_change > 0`。然后先跑 450 档（每档前 24 个
+基础程序训练、后 6 个验证；paired_test 只做最终评估）：
+
+```bash
+python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 \
+  --epochs 5 --out results/lora_gu_450
+```
+
+确认 loss 下降、验证不崩，再扩展到三档（288 训练 / 72 验证）：
+
+```bash
+python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 1646 4051 \
+  --epochs 5 --out results/lora_gu
+python w4_lora.py --model "$MODEL" --mask window --distances 450 1646 4051 \
+  --epochs 5 --out results/lora_win
+```
+
+- 默认 LoRA r=8、q_proj/v_proj、lr=1e-4、梯度累计 4、最多 5 轮；每轮在验证集上
+  记录单题与双题全对，按验证双题全对选轮次；
+- 显存不够加 `--grad-checkpoint`；学习率可用 `--lr` 调整；
+- 训练与评估使用同一个 mask（gold_union 或 window）；
+- 输出：`per_item_test.csv`（mode 标签与冻结实验一致）、`val_history.csv`、
+  `metrics.json`、`adapter/`。
+
+评估与对照：
+
+```bash
+python w4_paired.py --per-item results/lora_gu/per_item_test.csv --out results/lora_gu
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/lora_gu/per_item_test.csv --modes gold_union=64 \
+  --out results/compare_lora_gu
+```
+
+主表要回答：gold_union 下 LoRA 的双题全对 vs 冻结基线 7/180；以及 window 下 LoRA
+vs 冻结 window 0/180、vs gold_union+LoRA。
