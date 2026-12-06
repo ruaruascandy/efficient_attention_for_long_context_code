@@ -5,7 +5,9 @@ mask stays the same in training and evaluation. This asks whether training-time
 adaptation lets the model use evidence that is *already visible* under the mask:
 
     mask gold_union: window 64 plus the gold definition tokens global (oracle)
-    mask window:     only the last 64 tokens are visible
+    mask window:     only the last 64 keys per row are directly visible (36
+                     layers give an effective receptive field of 2269 tokens, so
+                     450 and 1646 are not true cutoffs; 4051 is)
 
 Data: the four instances of a base program stay together. For each distance the
 base programs of paired_train are sorted and the first --train-per-distance go to

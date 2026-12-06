@@ -3,8 +3,11 @@
 Used for the O2 controls:
   * frozen base, gold_union: should reproduce the frozen baseline (main, 450:
     9/120 single, 1/60 pairs);
-  * trained adapter, window: the remote digit is invisible, so pair accuracy
-    should be 0 -- if it is not, the mask or the evaluation is broken;
+  * trained adapter, window: direct keys are capped at 64 per row, but 36
+    layers give an effective receptive field of 1 + 36 x 63 = 2269 tokens. At
+    450 and 1646 the definition is still reachable indirectly, so window is not
+    a true cutoff there; only at 4051 should pair accuracy be near 0. Use 4051
+    for the strict cutoff check and compare 450/1646 against gold_union;
   * trained adapter, gold_union: the training condition, sanity check.
 
     python w4_lora_eval.py --model /data/models/Qwen2.5-Coder-3B-Instruct \

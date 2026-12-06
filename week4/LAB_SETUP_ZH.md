@@ -579,19 +579,31 @@ vs 冻结 window 0/180、vs gold_union+LoRA。
 python w4_lora_eval.py --model "$MODEL" --mask gold_union --distances 450 \
   --out results/eval_frozen_gu_450
 
-# 2) 训练后的 adapter + window：远端数字不可见，双题全对必须为 0/60
+# 2) 训练后的 adapter + window
 python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450/adapter \
   --mask window --distances 450 --out results/eval_lora_win_450
+#    严格版在 4051 上做：超出感受野，才是真正的切断
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450/adapter \
+  --mask window --distances 4051 --out results/eval_lora_win_4051
 
-# 3) 标签打乱重训（同样的 450 档、同样的预算）：测试集应回到随机
+# 3) 标签打乱重训（同样的 450 档、同样的预算：5 轮）
 python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 \
-  --epochs 2 --label-shuffle --out results/lora_gu_450_shuffled
+  --epochs 5 --label-shuffle --out results/lora_gu_450_shuffled
 python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450_shuffled/adapter \
   --mask gold_union --distances 450 --out results/eval_shuffled_450
 ```
 
-三个对照的预期：① 接近冻结基线；② 双题全对 0；③ 单题约 10%、双题约 0。
+**关于第 2 项的预期**：window=64 只是"每行最多 64 个 key"，但 36 层堆叠后的有效感受野是
+1 + 36 × 63 = **2,269 token**。所以 450 和 1646 档的定义**仍可能经多层间接到达**，
+**不能要求 450 档双题全对为 0**。正确判据是：
+
+- 450 / 1646：window + LoRA 应**明显低于** gold_union + LoRA（比值/配对差），不要求为零；
+- **4051：超出 2,269 感受野，远端定义不可达，双题全对应接近 0**——这才是严格的切断对照
+  （冻结 window 在三个距离上本来就是 pair=0，可作参照）。
+
+三个对照的预期：① 接近冻结基线（9/120、1/60）；② 450/1646 明显低于 gold_union，
+4051 接近 0；③ 单题约 10%、双题约 0（5 轮后仍高则说明有泄漏）。
 任一明显偏离，就说明 mask 或评估路径有问题，先别解释训练效果。
 
 另外：450 档的验证集在 epoch 1 就饱和（24/24），所以"按验证选轮次"实际没有区分度；
-主表建议固定 epoch（例如 1 和 2 各报一次），不要只报最好那轮。
+主表建议固定 epoch（例如 1 和 5 各报一次），不要只报最好那轮。
