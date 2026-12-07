@@ -622,6 +622,8 @@ cp -r results/lora_gu_test450_1646/adapter ~/lora_adapters_backup/lora_gu_test45
 ```
 
 pull 之后如需再用，把它们复制回原目录即可（已被忽略，不会再被跟踪）。
+以后提交结果时用**具体文件路径**（例如 `git add -f results/lora_gu/metrics.json`），
+不要 `git add -f results/<run>` 整个目录，否则 adapter 会再次被强制加入。
 
 **打乱标签 run 的训练记录**也要提交，而不只是评估输出：`results/lora_gu_450_shuffled/`
 下的 `val_history.csv`、`metrics.json`（旧脚本没有记录 `label_shuffle`，需补一个
