@@ -1,0 +1,5 @@
+mode,distance,n_programs,instances_per_program,improved,unchanged,worse,base_correct_total,contrast_correct_total
+gold_union=64,all,90,4,90,0,0,25,360
+gold_union=64,1646,30,4,30,0,0,10,120
+gold_union=64,4051,30,4,30,0,0,6,120
+gold_union=64,450,30,4,30,0,0,9,120
