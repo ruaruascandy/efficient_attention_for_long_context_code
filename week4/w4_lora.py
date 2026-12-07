@@ -45,13 +45,17 @@ W4 = Path(__file__).resolve().parent
 PROJECT = W4.parent
 sys.path.insert(0, str(PROJECT / "week3"))
 import w3_core as core  # noqa: E402
+import w4_analyzer  # noqa: E402
 
-MODE_LABEL = {"gold_union": "gold_union=64", "window": "window=64"}
+MODE_LABEL = {"gold_union": "gold_union=64", "window": "window=64",
+              "analyzer_union": "analyzer_union=64"}
 
 
-def build_mask(kind: str, n: int, gold_tokens, device, window: int = 64):
+def build_mask(kind: str, n: int, gold_tokens, analyzer_tokens, device, window: int = 64):
     if kind == "gold_union":
         return core.mask_local_global(n, window, gold_tokens, device)
+    if kind == "analyzer_union":
+        return core.mask_local_global(n, window, analyzer_tokens, device)
     if kind == "window":
         return core.mask_window(n, window, device)
     raise ValueError(f"unknown mask: {kind}")
@@ -64,10 +68,14 @@ def encode_instance(tok, row: dict):
                                                          row["gold_static_spans"]) for t in ts})
     n_code = sum(1 for s, e in offsets
                  if e > s and s >= prompt.code_start and e <= prompt.code_end)
+    analyzer_spans = w4_analyzer.analyzer_spans(row["code"])
+    analyzer = sorted({t for ts in core.span_token_positions(offsets, prompt.code_start,
+                                                              analyzer_spans) for t in ts})
     return {
         "row": row,
         "ids": ids,
         "gold": gold,
+        "analyzer": analyzer,
         "n": len(ids),
         "n_code": n_code,
         "answer": int(row["answer"]),
@@ -131,7 +139,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--data-dir", type=Path, default=W4 / "data")
-    ap.add_argument("--mask", default="gold_union", choices=["gold_union", "window"])
+    ap.add_argument("--mask", default="gold_union",
+                    choices=["gold_union", "window", "analyzer_union"])
     ap.add_argument("--window", type=int, default=64)
     ap.add_argument("--distances", type=int, nargs="+", default=[450, 1646, 4051])
     ap.add_argument("--train-per-distance", type=int, default=24)
@@ -216,7 +225,8 @@ def main() -> int:
         preds = []
         with torch.inference_mode():
             for item in data:
-                mask = build_mask(a.mask, item["n"], item["gold"], device, a.window)
+                mask = build_mask(a.mask, item["n"], item["gold"], item["analyzer"],
+                                  device, a.window)
                 scores = logits_for(model, item["ids"], mask, digits_t, device)
                 probs = torch.softmax(scores[0], dim=-1)
                 pred = int(probs.argmax())
@@ -237,7 +247,8 @@ def main() -> int:
         item = next(x for x in train_data if x["row"]["id"] == "w4_d450_b00001_qA_t0") \
             if any(x["row"]["id"] == "w4_d450_b00001_qA_t0" for x in train_data) \
             else train_data[0]
-        mask = build_mask(a.mask, item["n"], item["gold"], device, a.window)
+        mask = build_mask(a.mask, item["n"], item["gold"], item["analyzer"],
+                          device, a.window)
         scores = logits_for(model, item["ids"], mask, digits_t, device)
         loss = F.cross_entropy(scores, torch.tensor([item["answer"]], device=device))
         if not torch.isfinite(loss):
@@ -271,7 +282,8 @@ def main() -> int:
         losses = []
         for step, k in enumerate(order, 1):
             item = train_data[k]
-            mask = build_mask(a.mask, item["n"], item["gold"], device, a.window)
+            mask = build_mask(a.mask, item["n"], item["gold"], item["analyzer"],
+                              device, a.window)
             scores = logits_for(model, item["ids"], mask, digits_t, device)
             target = item.get("train_answer", item["answer"])
             loss = F.cross_entropy(scores, torch.tensor([target], device=device))

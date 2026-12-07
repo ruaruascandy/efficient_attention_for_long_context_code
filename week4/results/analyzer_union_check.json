@@ -1,0 +1,20 @@
+{
+  "analyzer": "week2_mvp.analyze; deepest dependency-cone leaves",
+  "splits": {
+    "paired_train": {
+      "n": 360,
+      "failures": 0,
+      "span_exact": 360,
+      "token_equal": 360,
+      "mismatches": []
+    },
+    "paired_test": {
+      "n": 360,
+      "failures": 0,
+      "span_exact": 360,
+      "token_equal": 360,
+      "mismatches": []
+    }
+  },
+  "passed": true
+}

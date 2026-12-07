@@ -19,6 +19,7 @@ sys.path.insert(0, str(W4))
 sys.path.insert(0, str(PROJECT / "week3"))
 sys.path.insert(0, str(PROJECT / "week1"))
 
+import w4_analyzer  # noqa: E402
 import w4_bind  # noqa: E402
 import w4_lora  # noqa: E402
 import w4_pair  # noqa: E402
@@ -175,6 +176,27 @@ class PairedDataTests(unittest.TestCase):
         for pid, pair in self.by_pair.items():
             t0, t1 = sorted(pair, key=lambda r: r["twin"])
             self.assertEqual(len(self.tok.encode(t0["code"])), len(self.tok.encode(t1["code"])), pid)
+
+
+class AnalyzerTests(unittest.TestCase):
+    """The deployable analyzer must select the same evidence as the gold spans."""
+
+    @classmethod
+    def setUpClass(cls):
+        if not tokenizer_available():
+            raise unittest.SkipTest("transformers or the bundled tokenizer is missing")
+        cls.tok = __import__("w3_core").load_tokenizer()
+        _, cls.rows = w4_pair.generate_rows([450], 2, 0.5, cls.tok)
+
+    def test_analyzer_spans_match_gold(self):
+        for row in self.rows:
+            gold = [(int(a), int(b)) for a, b in row["gold_static_spans"]]
+            self.assertEqual(w4_analyzer.analyzer_spans(row["code"]), gold)
+
+    def test_analyzer_tokens_match_gold(self):
+        for row in self.rows:
+            item = w4_lora.encode_instance(self.tok, row)
+            self.assertEqual(item["analyzer"], item["gold"])
 
 
 class LoraSplitTests(unittest.TestCase):

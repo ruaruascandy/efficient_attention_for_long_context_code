@@ -39,7 +39,8 @@ def main() -> int:
     ap.add_argument("--adapter", default="", help="saved LoRA adapter directory; empty = frozen base")
     ap.add_argument("--data-dir", type=Path, default=W4 / "data")
     ap.add_argument("--split", default="paired_test")
-    ap.add_argument("--mask", default="gold_union", choices=["gold_union", "window"])
+    ap.add_argument("--mask", default="gold_union",
+                    choices=["gold_union", "window", "analyzer_union"])
     ap.add_argument("--window", type=int, default=64)
     ap.add_argument("--distances", type=int, nargs="+", default=[450])
     ap.add_argument("--limit", type=int, default=0)
@@ -80,7 +81,8 @@ def main() -> int:
     with torch.inference_mode():
         for r in rows:
             item = L.encode_instance(tok, r)
-            mask = L.build_mask(a.mask, item["n"], item["gold"], device, a.window)
+            mask = L.build_mask(a.mask, item["n"], item["gold"], item["analyzer"],
+                                device, a.window)
             scores = L.logits_for(model, item["ids"], mask, digits, device)
             probs = torch.softmax(scores[0], dim=-1)
             pred = int(probs.argmax())

@@ -788,3 +788,56 @@ git add -f results/eval_lora_win_450_1646_on4051 \
 git commit -m "results: window+LoRA trained on 450+1646 (within receptive field)"
 git push
 ```
+
+### O2 补充：analyzer_union 评估（可部署选择器）
+
+`w4_analyzer.py` 用第 2 周的 `week2_mvp.analyze()` 从源码构建依赖图，取依赖锥最深
+节点（定义）的字符 span，替代 `gold_static_spans`；掩码规则与 `gold_union` 相同
+（window ∪ 定义 token 全局）。这一步量化"分析器不完美"的代价。
+
+先在实验室复算一致性检查（CPU，几秒）：
+
+```bash
+python w4_analyzer.py --out results/analyzer_union_check.json
+```
+
+预期：`paired_train 360/360`、`paired_test 360/360`，span 与 token 全部等于 gold，
+`passed: true`。然后冻结评估与 adapter 评估：
+
+```bash
+python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
+  --modes analyzer_union=64 --out results/analyzer_union_frozen_3b --no-reach
+
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu/adapter \
+  --mask analyzer_union --distances 450 1646 4051 \
+  --out results/eval_lora_analyzer
+```
+
+预期：冻结 25/360 单题、7/180 双题（与 gold_union 相同）；主 adapter 360/360、
+180/180。逐题核对：
+
+```bash
+python - <<'PY'
+import csv
+gold = {r["id"]: r["pred"] for r in csv.DictReader(
+    open("results/main_uniform_frozen_3b/per_item.csv", encoding="utf-8"))
+        if r["mode"] == "gold_union=64"}
+ana = {r["id"]: r["pred"] for r in csv.DictReader(
+    open("results/analyzer_union_frozen_3b/per_item.csv", encoding="utf-8"))
+       if r["mode"] == "analyzer_union=64"}
+print("ids", len(gold), len(ana), "differ", sum(1 for k in gold if gold[k] != ana[k]))
+PY
+```
+
+提交：
+
+```bash
+git add -f results/analyzer_union_check.json results/analyzer_union_frozen_3b \
+  results/eval_lora_analyzer
+git commit -m "results: analyzer_union check, frozen run, gold-adapter evaluation"
+git push
+```
+
+注意：本数据上 analyzer span 与 gold 逐 token 相同，因此 `analyzer_union` 的掩码与
+`gold_union` 完全相同；已有的 gold adapter 结果直接适用，不需要重新训练。只有换成
+真实代码或更弱的选择器时，才需要重新训练并报告 analyzer 与 gold 的差距。

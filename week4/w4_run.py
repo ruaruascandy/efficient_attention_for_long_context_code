@@ -11,7 +11,10 @@ digit, so a model that cannot read that digit cannot get both twins right.
 
 Modes are Week-3's recipe language (see week3/w3_run.py):
     full | window=W | local_global=W:first:K | local_global=W:linestart:S |
-    block=L | gold_union=W | random=W
+    block=L | gold_union=W | analyzer_union=W | random=W
+
+analyzer_union=W uses the Week-2 analyzer (deepest dependency-cone nodes) instead
+of gold annotations; w4_analyzer.py checks that it matches the gold spans.
 """
 from __future__ import annotations
 
@@ -31,6 +34,7 @@ sys.path.insert(0, str(PROJECT / "week3"))
 sys.path.insert(0, str(W4))
 import w3_core as core  # noqa: E402
 import w3_run as w3  # noqa: E402
+import w4_analyzer  # noqa: E402
 
 DEFAULT_MODES = "full,window=64,local_global=64:first:4,block=4,gold_union=64"
 
@@ -90,7 +94,14 @@ def main() -> int:
         layers = int(model.config.num_hidden_layers)
     model.eval()
 
-    recipes = [w3.parse_mode(s) for s in a.modes.split(",")]
+    recipes = []
+    for spec in a.modes.split(","):
+        if spec.startswith("analyzer_union="):
+            recipes.append(("analyzer_union", {"w": int(spec.split("=", 1)[1])}))
+        else:
+            recipes.append(w3.parse_mode(spec))
+    labels = [f"analyzer_union={r[1]['w']}" if r[0] == "analyzer_union"
+              else w3.mode_label(r) for r in recipes]
     a.out.mkdir(parents=True, exist_ok=True)
     per_item = a.out / "per_item.csv"
     fields = ["id", "base_program_id", "pair_id", "twin", "variant",
@@ -117,15 +128,22 @@ def main() -> int:
             if not gold_tokens:
                 skipped += 1
                 continue
+            analyzer_tokens = []
+            if any(r[0] == "analyzer_union" for r in recipes):
+                analyzer_tokens = w4_analyzer.analyzer_tokens(tok, row, prompt, offsets)
             line_chars = core.line_starts(prompt.text)
             tok_lines = core.char_to_token_starts(line_chars, offsets, 0)
 
-            for recipe in recipes:
+            for ri, recipe in enumerate(recipes):
                 # Seed from the program's own seed and the mask width, never from
                 # the id string (Week-3 reproducibility fix).
                 rand_key = f"{row.get('seed', row['id'])}|{recipe[1].get('w', 0)}"
-                mask = w3.build_mask(recipe, n, tok_lines, gold_tokens, device,
-                                     seed=zlib_crc32(rand_key))
+                if recipe[0] == "analyzer_union":
+                    mask = core.mask_local_global(n, recipe[1]["w"], analyzer_tokens, device)
+                else:
+                    mask = w3.build_mask(recipe, n, tok_lines, gold_tokens, device,
+                                         seed=zlib_crc32(rand_key))
+                mode_label = labels[ri]
                 t1 = time.time()
                 probs, margin, ent = w3.digit_scores(model, ids, mask, device, dids)
                 sec = time.time() - t1
@@ -143,7 +161,7 @@ def main() -> int:
                     "split": row["split"], "distance_target": row["distance_target"],
                     "distance_tokens": row["distance_tokens"], "family": row["family"],
                     "group": str(row["distance_target"]), "style": a.style,
-                    "mode": w3.mode_label(recipe), "n_tokens": n,
+                    "mode": mode_label, "n_tokens": n,
                     "n_code_tokens": sum(1 for s, e in offsets if e > s and s >= prompt.code_start
                                          and e <= prompt.code_end),
                     "connections": core.connection_count(mask),
@@ -190,7 +208,7 @@ def main() -> int:
     meta = {
         "model": a.model, "random_model": a.random_model, "split": a.split,
         "data_dir": str(a.data_dir), "distances": a.distances, "style": a.style,
-        "modes": [w3.mode_label(r) for r in recipes], "layers": layers,
+        "modes": labels, "layers": layers,
         "dtype": a.dtype, "attn": a.attn, "device": device,
         "torch": torch.__version__, "items": len(rows), "skipped": skipped,
         "seconds": round(time.time() - t0, 1),
