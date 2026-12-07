@@ -30,6 +30,9 @@ Narrative results: [O2_Results_EN.md](O2_Results_EN.md) · [O2_Results_ZH.md](O2
 | `results/compare_lora_gu/`, `compare_lora_win/`, `compare_lora_win_4051/`, `compare_shuffled_450/` | paired | O2 paired comparisons (McNemar, program-level) |
 | `results/lora_gu_seed1/`, `results/lora_gu_seed2/` | same | replication seeds 1 and 2, 1 epoch each |
 | `results/compare_lora_gu_seed1/`, `results/compare_lora_gu_seed2/` | paired | seed comparisons vs the frozen baseline |
+| `results/analyzer_union_check.json` | `data/` | analyzer spans vs gold (720/720 exact, token-equal) |
+| `results/analyzer_union_frozen_3b/` | `paired_test` | frozen `analyzer_union=64` (25/360 single, 7/180 pairs) |
+| `results/eval_lora_analyzer/` | `paired_test` | gold adapter under `analyzer_union=64` (360/360, 180/180) |
 | `results/lora_win_450_1646/` | `data/`, paired_train 450+1646 | window+LoRA supplementary run (within the 2,269-token receptive field) |
 | `results/eval_lora_win_450_1646_on4051/` | paired_test 4051 | that adapter evaluated at an unseen distance; strict cutoff |
 | `results/compare_lora_win_450_1646/`, `compare_lora_win_450_1646_on4051/` | paired | supplementary comparisons vs frozen window |
@@ -116,8 +119,10 @@ already saturates at epoch 1 (72/72). The only tracked weights are
 | Condition | Single | Twin pairs |
 |---|---|---|
 | frozen, `gold_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
+| frozen, `analyzer_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
 | LoRA, `gold_union=64`, all distances (seed 42) | **360/360 (100%)** | **180/180 (100%)** |
 | LoRA, `gold_union=64`, seeds 1 and 2 (1 epoch each) | **360/360** | **180/180** |
+| gold adapter, `analyzer_union=64` | **360/360 (100%)** | **180/180 (100%)** |
 | LoRA, `window=64`, all distances | 89/360 (24.7%) | 2/180 (1.1%) |
 | gold adapter, window at 4051 (cutoff) | 5/120 (4.2%) | 0/60 |
 | label-shuffle, `gold_union=64`, 450 | 19/120 (15.8%) | 1/60 (1.7%) |
@@ -173,9 +178,18 @@ has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
    readout of the remote digit; the twin-pair metric stays at chance. This
    strengthens the evidence-specific reading of the gold_union result.
 
+6. **The deployable analyzer selects the same evidence.** `w4_analyzer.py` replaces the
+   gold spans with the Week-2 analyzer's deepest dependency-cone nodes; on 720/720
+   instances the spans and token sets equal the gold ones. Frozen `analyzer_union=64`
+   gives 25/360 single and 7/180 pairs (450 9/120, 1646 10/120, 4051 6/120) with
+   per-item predictions identical to the `gold_union` run; the gold adapter under
+   `analyzer_union=64` gives 360/360 and 180/180, also prediction-identical. The
+   analyzer gap is zero on this controlled data; real-code generalization is not tested.
+
 Caveats: three seeds (42, 1, 2) all reach 360/360, but this is still one model
-and one synthetic template task; `gold_union` is an oracle visibility condition,
-not a deployable selector; 100% means the task is saturated at 3B, so the result
+and one synthetic template task; `gold_union` is an oracle visibility condition
+(`analyzer_union` matches it on this data, but is not tested on real code); 100% means
+the task is saturated at 3B, so the result
 is qualitative (adaptation can make visible evidence usable) rather than a
 calibrated estimate. No multiplicity correction is applied.
 

@@ -22,8 +22,10 @@ adapter is epoch 1; two replication seeds (1 and 2) use 1 epoch each.
 | Condition | Single | Twin pairs |
 |---|---|---|
 | Frozen, `gold_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
+| Frozen, `analyzer_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
 | LoRA, `gold_union=64`, seed 42 | **360/360 (100%)** | **180/180 (100%)** |
 | LoRA, `gold_union=64`, seeds 1 and 2 | **360/360** | **180/180** |
+| Gold adapter, `analyzer_union=64` | **360/360 (100%)** | **180/180 (100%)** |
 | LoRA, `window=64`, all distances | 89/360 (24.7%) | 2/180 (1.1%) |
 | Gold adapter under `window` at 4051 | 5/120 (4.2%) | 0/60 |
 | Label-shuffle, `gold_union=64`, 450 | 19/120 (15.8%) | 1/60 (1.7%) |
@@ -80,6 +82,10 @@ By distance, `gold_union`: 450 9/120 -> 120/120 (p = 7.704e-34), 1646 10/120 ->
 4. **The task is saturated at 3B under `gold_union`.** 100% means there is no
    distance gradient; the result is qualitative (adaptation can make visible evidence
    usable), not a calibrated estimate.
+5. **The deployable analyzer selects the same evidence.** On this dataset the Week-2
+   analyzer's definition spans equal the gold spans on 720/720 instances; frozen and
+   adapter results under `analyzer_union` are identical to `gold_union`. The zero gap is a
+   property of this template task, not evidence for real code.
 
 ## 6. Caveats
 
@@ -89,7 +95,7 @@ selector; per-item McNemar treats four instances of a program as correlated, hen
 program-level counts; no multiplicity correction. The window and shuffle controls are
 single-seed and should be read as directional.
 
-## 7. Analyzer_union (source-level check; model run pending)
+## 7. Analyzer_union (source-level and model check)
 
 `w4_analyzer.py` replaces the gold spans with the Week-2 analyzer's output: it builds the
 dependency graph from source only and takes the deepest dependency-cone nodes (the
@@ -102,11 +108,11 @@ paired_test:  n=360 failures=0 span_exact=360 token_equal=360 pass=True
 ```
 
 The `analyzer_union=64` mask is therefore token-identical to `gold_union=64` (verified
-with `torch.equal`); the existing gold adapter result carries over and no retraining is
-needed. A model-side verification on the lab is pending: frozen `analyzer_union` should
-give 25/360 single and 7/180 pairs; the gold adapter under `analyzer_union` should give
-360/360 and 180/180. The analyzer gap is zero on this controlled data; real-code
-generalization is not tested here.
+with `torch.equal`). The lab run confirms it: frozen `analyzer_union` gives 25/360 single
+and 7/180 pairs (450 9/120, 1646 10/120, 4051 6/120), with every per-item prediction
+identical to the `gold_union` run; the gold adapter under `analyzer_union` gives 360/360
+and 180/180, again with identical predictions. The analyzer gap is zero on this controlled
+data; real-code generalization is not tested here.
 
 ## 8. Reproduce
 
