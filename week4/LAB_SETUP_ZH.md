@@ -695,3 +695,43 @@ git add -f results/compare_lora_gu results/compare_lora_win \
 git commit -m "results: O2 paired comparisons (gold_union, window, cutoff, shuffled)"
 git push
 ```
+
+### O2 复制种子（确认 360/360 不是单 seed 的幸运）
+
+主结果用 `seed=42`；再补 `seed=1` 和 `seed=2`，各 1 轮（验证集在 epoch 1 已饱和），
+每轮约 6–7 分钟（带 checkpoint）：
+
+```bash
+for S in 1 2; do
+  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python w4_lora.py \
+    --model "$MODEL" --mask gold_union --distances 450 1646 4051 \
+    --epochs 1 --grad-checkpoint --seed $S --out results/lora_gu_seed$S
+done
+```
+
+评估并与冻结基线比较：
+
+```bash
+for S in 1 2; do
+  python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+    --contrast results/lora_gu_seed$S/per_item_test.csv --modes gold_union=64 \
+    --out results/compare_lora_gu_seed$S
+done
+```
+
+预期：两个 seed 都接近 360/360 单题、180/180 双题。若个别题错，报告精确数，
+不要为了"整齐"换 seed。adapter 留在实验室，不提交。
+
+提交（只提交文本/CSV，不含 adapter）：
+
+```bash
+for S in 1 2; do
+  git add -f results/lora_gu_seed$S/per_item_test.csv \
+    results/lora_gu_seed$S/metrics.json \
+    results/lora_gu_seed$S/val_history.csv \
+    results/lora_gu_seed$S/command.txt
+  git add -f results/compare_lora_gu_seed$S
+done
+git commit -m "results: two replication seeds for O2 gold_union"
+git push
+```
