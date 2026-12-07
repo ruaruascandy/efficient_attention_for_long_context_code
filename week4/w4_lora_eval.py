@@ -47,6 +47,8 @@ def main() -> int:
     ap.add_argument("--attn", default="sdpa", choices=["sdpa", "eager"])
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
+    if not a.model or not a.model.strip():
+        raise SystemExit("--model is empty; run: export MODEL=/path/to/Qwen2.5-Coder-3B-Instruct")
 
     import torch
     from transformers import AutoModelForCausalLM

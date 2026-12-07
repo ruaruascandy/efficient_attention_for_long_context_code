@@ -153,6 +153,8 @@ def main() -> int:
     ap.add_argument("--smoke", action="store_true", help="one-item one-step update check")
     ap.add_argument("--dry-run", action="store_true", help="data split check, no model")
     a = ap.parse_args()
+    if not a.model or not a.model.strip():
+        raise SystemExit("--model is empty; run: export MODEL=/path/to/Qwen2.5-Coder-3B-Instruct")
 
     tok = core.load_tokenizer()
     train_rows_all = core.load_split("paired_train", a.data_dir)

@@ -699,9 +699,12 @@ git push
 ### O2 复制种子（确认 360/360 不是单 seed 的幸运）
 
 主结果用 `seed=42`；再补 `seed=1` 和 `seed=2`，各 1 轮（验证集在 epoch 1 已饱和），
-每轮约 6–7 分钟（带 checkpoint）：
+每轮约 6–7 分钟（带 checkpoint）。先确认 `MODEL` 非空：
 
 ```bash
+export MODEL="${MODEL:-$HOME/models/qwen25coder3b}"
+echo "MODEL=[$MODEL]"; ls "$MODEL" | head -3
+
 for S in 1 2; do
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python w4_lora.py \
     --model "$MODEL" --mask gold_union --distances 450 1646 4051 \
