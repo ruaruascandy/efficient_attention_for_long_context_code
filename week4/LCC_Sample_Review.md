@@ -17,10 +17,11 @@ Structural checks (30/30 fetched):
 
 Analyzer applicability (Week-2 `analyze()`):
 
-- 0/30 parse. 17/30 fail Python parsing (9 SyntaxError, 8 IndentationError, mostly
-  because LCC contexts are truncated mid-block); 13/30 parse but contain
-  unsupported top-level statements (8 imports, 5 expression/assignment forms), and
-  none has the required final `result` assignment.
+- 0/30 can be analyzed by the Week-2 analyzer. 17/30 fail Python parsing
+  (9 SyntaxError, 8 IndentationError, mostly because LCC contexts are truncated
+  mid-block); 13/30 parse as Python but contain unsupported top-level statements
+  (8 imports, 5 expression/assignment forms), and none has the required final
+  `result` assignment.
 - Therefore the Week-2 analyzer cannot be applied to LCC as-is, and LCC does not
   annotate "correct evidence" either.
 
