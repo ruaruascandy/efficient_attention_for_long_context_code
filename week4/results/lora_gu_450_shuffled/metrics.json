@@ -1,0 +1,36 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "mask": "gold_union",
+  "mode": "gold_union=64",
+  "window": 64,
+  "distances": [
+    450
+  ],
+  "train_instances": 96,
+  "val_instances": 24,
+  "test_instances": 120,
+  "epochs": 5,
+  "lr": 0.0001,
+  "r": 8,
+  "alpha": 16,
+  "selected_epoch": 3,
+  "val_pair_acc": 0.08333333333333333,
+  "test": {
+    "n": 120,
+    "single_correct": 19,
+    "single_acc": 0.15833333333333333,
+    "pairs": 60,
+    "pair_both": 1,
+    "pair_acc": 0.016666666666666666,
+    "by_distance": {
+      "450": {
+        "n": 120,
+        "single_correct": 19,
+        "single_acc": 0.15833333333333333
+      }
+    }
+  },
+  "out": "results/lora_gu_450_shuffled",
+  "label_shuffle": true,
+  "command": "python w4_lora.py --model \"$MODEL\" --mask gold_union --distances 450 --epochs 5 --label-shuffle --out results/lora_gu_450_shuffled"
+}
