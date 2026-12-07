@@ -738,3 +738,53 @@ done
 git commit -m "results: two replication seeds for O2 gold_union"
 git push
 ```
+
+### O2 补充：window+LoRA 只在 450+1646（感受野内）
+
+window=64 的直接连接只有 64 个 key，但 36 层的有效感受野是 2,269 token；450 和 1646
+仍在范围内。这个 run 检验"多层间接路径能否被训练利用"，与 4051 的严格切断互补。
+训练 5 轮（约 8 分钟；1646 不需要 `--grad-checkpoint`）：
+
+```bash
+export MODEL="${MODEL:-$HOME/models/qwen25coder3b}"
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python w4_lora.py \
+  --model "$MODEL" --mask window --distances 450 1646 \
+  --epochs 5 --out results/lora_win_450_1646
+```
+
+评估 4051（该 adapter 没见过的距离；window 下应接近随机、双题约 0）：
+
+```bash
+python w4_lora_eval.py --model "$MODEL" \
+  --adapter results/lora_win_450_1646/adapter \
+  --mask window --distances 4051 \
+  --out results/eval_lora_win_450_1646_on4051
+```
+
+与冻结基线比较（`--intersect` 会丢掉冻结多出来的距离）：
+
+```bash
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/lora_win_450_1646/per_item_test.csv \
+  --modes window=64 --intersect \
+  --out results/compare_lora_win_450_1646
+
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/eval_lora_win_450_1646_on4051/per_item_test.csv \
+  --modes window=64 --intersect \
+  --out results/compare_lora_win_450_1646_on4051
+```
+
+提交（adapter 留在实验室）：
+
+```bash
+git add -f results/lora_win_450_1646/per_item_test.csv \
+  results/lora_win_450_1646/metrics.json \
+  results/lora_win_450_1646/val_history.csv \
+  results/lora_win_450_1646/command.txt
+git add -f results/eval_lora_win_450_1646_on4051 \
+  results/compare_lora_win_450_1646 \
+  results/compare_lora_win_450_1646_on4051
+git commit -m "results: window+LoRA trained on 450+1646 (within receptive field)"
+git push
+```
