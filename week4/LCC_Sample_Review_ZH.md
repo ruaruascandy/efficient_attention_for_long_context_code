@@ -8,6 +8,9 @@
 > 完整 context 的逐条确认、target 的证据行标注尚未完成；3/30“可复制”和
 > 2/30“docstring 续行”是启发式判断，需要人工确认。
 
+**人工核验结果请填在** [LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv)，
+列说明见 [LCC_Sample_Verification_README_ZH.md](LCC_Sample_Verification_README_ZH.md)。
+
 ## 自动预检结论（待人工核验）
 
 结构检查（30/30 抓取成功）：

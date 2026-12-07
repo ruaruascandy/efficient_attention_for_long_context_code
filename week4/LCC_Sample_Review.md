@@ -9,6 +9,9 @@
 > annotation of the evidence lines are still pending; 3/30 "copyable" and 2/30
 > "docstring continuation" are heuristic flags that need human confirmation.
 
+**Write the human verdicts in** [LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv);
+column definitions are in [LCC_Sample_Verification_README_ZH.md](LCC_Sample_Verification_README_ZH.md).
+
 Dataset: microsoft/LCC_python, split validation, seed 20261207, n_rows 10000, n = 30.
 
 Full contexts: sample.jsonl (local; not committed). Indices and hashes: manifest.json.
