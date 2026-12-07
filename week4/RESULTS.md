@@ -2,9 +2,9 @@
 
 Frozen Qwen2.5-Coder-3B-Instruct (bf16, sdpa, 36 layers, RTX 4000 Ada).
 360 test instances = 180 twin pairs, three distances (450 / 1649 / 4047 tokens).
-Code: `week4` at `ebe824b`; results committed through `55b6795`. The frozen result
+Code: `week4` at `ebe824b`; results committed through `1955ec9`. The frozen result
 files were first committed at `54014b7`; O2 (LoRA) was added in
-`cb3e9bc`–`55b6795`. Results are in `.gitignore`, so they are added with
+`cb3e9bc`–`1955ec9`. Results are in `.gitignore`, so they are added with
 `git add -f`; the main LoRA adapter is the one tracked binary (its SHA-256 is in
 `metrics.json`).
 
@@ -28,6 +28,9 @@ files were first committed at `54014b7`; O2 (LoRA) was added in
 | `results/compare_lora_gu/`, `compare_lora_win/`, `compare_lora_win_4051/`, `compare_shuffled_450/` | paired | O2 paired comparisons (McNemar, program-level) |
 | `results/lora_gu_seed1/`, `results/lora_gu_seed2/` | same | replication seeds 1 and 2, 1 epoch each |
 | `results/compare_lora_gu_seed1/`, `results/compare_lora_gu_seed2/` | paired | seed comparisons vs the frozen baseline |
+| `results/lora_win_450_1646/` | `data/`, paired_train 450+1646 | window+LoRA supplementary run (within the 2,269-token receptive field) |
+| `results/eval_lora_win_450_1646_on4051/` | paired_test 4051 | that adapter evaluated at an unseen distance; strict cutoff |
+| `results/compare_lora_win_450_1646/`, `compare_lora_win_450_1646_on4051/` | paired | supplementary comparisons vs frozen window |
 
 ## Headline: uniform vs filler-marked naming
 
@@ -153,6 +156,20 @@ has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
    pairs; the 450 gold adapter under window gives 8/120 and 0/60. Supplementary
    runs agree: 450-only (5 epochs) 118/120 and 58/60; 450+1646 (1 epoch) 240/240
    and 120/120; 4051-only (1 epoch, gradient checkpointing) 113/120 and 54/60.
+
+5. **Window training within the receptive field is a negative control.**
+   With 36 layers and window 64 the effective receptive field is 2,269 tokens, so
+   450 and 1646 are indirectly reachable even without a direct connection. An
+   adapter trained only on those two distances (5 epochs; selected epoch 2;
+   validation pair accuracy 0 at every epoch) reaches 53/240 single (450 23/120,
+   1646 30/120) but only 1/120 twin pairs; against frozen window the paired
+   comparison is 19:46, p = 1.089e-03, program level 24 / 27 / 9. At 4051, which
+   this adapter never saw and which is beyond the receptive field, it gives 28/120
+   single and 0/60 pairs (vs frozen 5:27, p = 1.131e-04, program 19 / 8 / 3). Thus
+   training under window raises single accuracy through the answer prior and local
+   cues even at 4051, but never converts indirect reachability into a usable
+   readout of the remote digit; the twin-pair metric stays at chance. This
+   strengthens the evidence-specific reading of the gold_union result.
 
 Caveats: three seeds (42, 1, 2) all reach 360/360, but this is still one model
 and one synthetic template task; `gold_union` is an oracle visibility condition,
