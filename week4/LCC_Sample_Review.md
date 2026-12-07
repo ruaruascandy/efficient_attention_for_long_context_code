@@ -9,6 +9,8 @@
 > annotation of the evidence lines are still pending; 3/30 "copyable" and 2/30
 > "docstring continuation" are heuristic flags that need human confirmation.
 
+**For human review, use the readable bundle**: run `python lcc_export_readable.py` and open `results/lcc_readable/README.md` (one folder per item with `context.py`, numbered context, `target.txt` and `review.md`). Do not read `sample.jsonl` by hand.
+
 **Write the human verdicts in** [LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv);
 column definitions are in [LCC_Sample_Verification_README_ZH.md](LCC_Sample_Verification_README_ZH.md).
 

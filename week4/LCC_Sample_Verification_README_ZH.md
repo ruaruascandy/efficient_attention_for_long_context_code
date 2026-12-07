@@ -1,5 +1,23 @@
 # LCC 人工核验结果填写说明
 
+## 先看可读版（不要直接读 sample.jsonl）
+
+`sample.jsonl` 是机器格式（一行一个 JSON，换行都是转义的），不适合人读。先生成每条一文件夹的可读版：
+
+```bash
+cd ~/proj/efficient_attention_for_long_context_code/week4
+python lcc_export_readable.py
+```
+
+然后打开 `results/lcc_readable/README.md`，点进 `item_XX_index_NNNN/`：
+
+- `context.py`：完整 context，真实换行，可直接用编辑器看行号；
+- `context_numbered.txt`：同样的内容，每行前带 1-based 行号；
+- `target.txt`：下一行 target；
+- `review.md`：本条的填写模板。
+
+证据行号用 `context.py` / `context_numbered.txt` 的 1-based 行号。
+
 核验对象：`LCC_Sample_Review_ZH.md` 中的 30 条 LCC-Python 验证集样本
 （seed `20261207`，indices 见 `LCC_Sample_Manifest.json`）。
 

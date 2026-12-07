@@ -852,7 +852,9 @@ python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
 ```
 
 产出：`sample.jsonl`（完整 context，本地不提交）、`manifest.json`（indices + 哈希）、
-`review.md`（汇总、逐项 flags、短摘录）。人工核验结论已写入
+`review.md`（汇总、逐项 flags、短摘录）。`sample.jsonl` 是机器格式，人工核验前先运行
+`python lcc_export_readable.py`，打开 `results/lcc_readable/README.md` 按条查看
+（每条含 `context.py`、带行号版本、`target.txt`、`review.md`）。人工核验结论已写入
 `LCC_Sample_Review.md`：30/30 可抓取、0 空 target、3/30 可从 context 复制、
 2/30 是 docstring 续行；week2 analyzer 在 30/30 上无法解析（17 个语法/缩进错误，
 13 个超出受限子集），因此 analyzer_union 不能直接套到 LCC，需要先定义 target

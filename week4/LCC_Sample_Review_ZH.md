@@ -8,6 +8,8 @@
 > 完整 context 的逐条确认、target 的证据行标注尚未完成；3/30“可复制”和
 > 2/30“docstring 续行”是启发式判断，需要人工确认。
 
+**人工核验请先看可读版**：运行 `python lcc_export_readable.py`，打开 `results/lcc_readable/README.md`（每条一个文件夹，含 `context.py`、带行号的 `context_numbered.txt`、`target.txt`、`review.md`）。不要直接读 `sample.jsonl`。
+
 **人工核验结果请填在** [LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv)，
 列说明见 [LCC_Sample_Verification_README_ZH.md](LCC_Sample_Verification_README_ZH.md)。
 
