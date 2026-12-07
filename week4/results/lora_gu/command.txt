@@ -1,0 +1,1 @@
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 1646 4051 --epochs 5 --grad-checkpoint --out results/lora_gu

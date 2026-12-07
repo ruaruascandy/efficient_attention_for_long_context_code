@@ -42,5 +42,7 @@
       }
     }
   },
-  "out": "results/lora_gu"
+  "out": "results/lora_gu",
+  "adapter": "results/lora_gu/adapter",
+  "adapter_sha256": "7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e"
 }
