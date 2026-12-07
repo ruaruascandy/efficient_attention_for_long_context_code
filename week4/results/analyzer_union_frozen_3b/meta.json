@@ -1,0 +1,20 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "random_model": false,
+  "split": "paired_test",
+  "data_dir": "data",
+  "distances": null,
+  "style": "completion",
+  "modes": [
+    "analyzer_union=64"
+  ],
+  "layers": 36,
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "items": 360,
+  "skipped": 0,
+  "seconds": 114.4,
+  "item_seconds": 0.318
+}

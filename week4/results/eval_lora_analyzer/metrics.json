@@ -1,0 +1,38 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "adapter": "results/lora_gu/adapter",
+  "mask": "analyzer_union",
+  "mode": "analyzer_union=64",
+  "distances": [
+    450,
+    1646,
+    4051
+  ],
+  "instances": 360,
+  "seconds": 121.5,
+  "test": {
+    "n": 360,
+    "single_correct": 360,
+    "single_acc": 1.0,
+    "pairs": 180,
+    "pair_both": 180,
+    "pair_acc": 1.0,
+    "by_distance": {
+      "1646": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      },
+      "4051": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      },
+      "450": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      }
+    }
+  }
+}
