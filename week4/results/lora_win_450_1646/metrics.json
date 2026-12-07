@@ -1,0 +1,48 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "data_dir": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week4/data",
+  "adapter": "results/lora_win_450_1646/adapter",
+  "adapter_sha256": "d464e2dd4549c59df529bc1ea1df9fd6914d1e2e0bf4cc5acbd4a35e8c099198",
+  "mask": "window",
+  "mode": "window=64",
+  "window": 64,
+  "distances": [
+    450,
+    1646
+  ],
+  "train_instances": 192,
+  "val_instances": 48,
+  "test_instances": 240,
+  "epochs": 5,
+  "lr": 0.0001,
+  "r": 8,
+  "alpha": 16,
+  "seed": 42,
+  "grad_accum": 4,
+  "grad_checkpoint": false,
+  "label_shuffle": false,
+  "command": "w4_lora.py --model /user/HS400/yc01972/models/qwen25coder3b --mask window --distances 450 1646 --epochs 5 --out results/lora_win_450_1646",
+  "selected_epoch": 2,
+  "val_pair_acc": 0.0,
+  "test": {
+    "n": 240,
+    "single_correct": 53,
+    "single_acc": 0.22083333333333333,
+    "pairs": 120,
+    "pair_both": 1,
+    "pair_acc": 0.008333333333333333,
+    "by_distance": {
+      "1646": {
+        "n": 120,
+        "single_correct": 30,
+        "single_acc": 0.25
+      },
+      "450": {
+        "n": 120,
+        "single_correct": 23,
+        "single_acc": 0.19166666666666668
+      }
+    }
+  },
+  "out": "results/lora_win_450_1646"
+}
