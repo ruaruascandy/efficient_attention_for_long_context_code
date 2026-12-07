@@ -17,7 +17,8 @@ Both runs must cover the same instances and modes; the script joins on
         --out results/compare_nd
 
 Outputs: compare_summary.csv (p in scientific notation), program_level.csv,
-compare_meta.json.
+compare_meta.json. Use --intersect when the contrast run covers fewer distances
+(e.g. a 4051-only evaluation against the full frozen per_item file).
 
 The two runs must use the same data seeds; the n/d contrast only changes the
 first character of filler identifiers, so instance ids and answers are equal.
@@ -60,6 +61,8 @@ def main() -> int:
     ap.add_argument("--contrast", type=Path, required=True)
     ap.add_argument("--modes", nargs="+", default=None,
                     help="restrict both runs to these mode labels (e.g. gold_union=64)")
+    ap.add_argument("--intersect", action="store_true",
+                    help="compare the common (mode, id) cells when one run covers fewer distances")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
 
@@ -70,9 +73,17 @@ def main() -> int:
         contrast = [r for r in contrast if r["mode"] in a.modes]
     b_index = {(r["mode"], r["id"]): r for r in base}
     c_index = {(r["mode"], r["id"]): r for r in contrast}
+    dropped = 0
     if set(b_index) != set(c_index):
-        missing = len(set(b_index) ^ set(c_index))
-        raise SystemExit(f"the two runs do not cover the same (mode, id) cells: {missing} differ")
+        if not a.intersect:
+            missing = len(set(b_index) ^ set(c_index))
+            raise SystemExit(f"the two runs do not cover the same (mode, id) cells: {missing} differ")
+        common = set(b_index) & set(c_index)
+        dropped = len(set(b_index) ^ set(c_index))
+        b_index = {k: b_index[k] for k in common}
+        c_index = {k: c_index[k] for k in common}
+        if not b_index:
+            raise SystemExit("no common (mode, id) cells")
 
     modes = list(dict.fromkeys(r["mode"] for r in base))
     distances = sorted({r["distance_target"] for r in base})
@@ -152,10 +163,13 @@ def main() -> int:
     with (out_dir / "compare_meta.json").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps({"base": a.base.as_posix(), "contrast": a.contrast.as_posix(),
                              "cells_compared": len(b_index),
+                             "intersected": a.intersect, "cells_dropped": dropped,
                              "note": "cells = (mode, instance) pairs; mcnemar_p is a "
                                      "per-item exact test; program_level.csv aggregates "
                                      "the 4 instances of each base program"}, indent=2) + "\n")
 
+    if a.intersect:
+        print(f"intersected on {len(b_index)} common cells ({dropped} dropped)")
     print(f"{'mode':26s} {'dist':5s} {'n':>4s} {'base':>6s} {'contrast':>8s} "
           f"{'pairB':>6s} {'pairC':>6s} {'B-only':>6s} {'C-only':>6s} {'p':>10s}")
     for r in rows_out:

@@ -655,3 +655,43 @@ git push
 
 另外：450 档的验证集在 epoch 1 就饱和（24/24），所以"按验证选轮次"实际没有区分度；
 主表建议固定 epoch（例如 1 和 5 各报一次），不要只报最好那轮。
+
+### O2 配对比较（在实验室运行，结果入库）
+
+`w4_compare.py` 的 `--modes` 用来对齐模式标签，`--intersect` 用于对比只覆盖部分距离的
+run（例如 4051-only 的评估）。全部是 CPU 统计，不需要 GPU：
+
+```bash
+cd ~/proj/efficient_attention_for_long_context_code/week4
+
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/lora_gu/per_item_test.csv --modes gold_union=64 \
+  --out results/compare_lora_gu
+
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/lora_win/per_item_test.csv --modes window=64 \
+  --out results/compare_lora_win
+
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/eval_lora_win_4051/per_item_test.csv --modes window=64 --intersect \
+  --out results/compare_lora_win_4051
+
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/lora_gu_450_shuffled/per_item_test.csv --modes gold_union=64 --intersect \
+  --out results/compare_shuffled_450
+```
+
+预期（用于核对，不是预先写死的结果）：
+- gold_union：0 : 335，p ≈ 2.86e-101，程序级 90/0/0；
+- window：27 : 84，p ≈ 5.46e-08，程序级 47/26/17；
+- window 4051 切断：6 : 5，p = 1.00，程序级 4/21/5；
+- 打乱标签 450：6 : 16，p ≈ 0.0525，程序级 13/8/4。
+
+提交（`compare_*` 目录里只有 csv/json，可以整目录加）：
+
+```bash
+git add -f results/compare_lora_gu results/compare_lora_win \
+  results/compare_lora_win_4051 results/compare_shuffled_450
+git commit -m "results: O2 paired comparisons (gold_union, window, cutoff, shuffled)"
+git push
+```
