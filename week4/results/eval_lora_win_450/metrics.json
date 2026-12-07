@@ -1,0 +1,26 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "adapter": "results/lora_gu_450/adapter",
+  "mask": "window",
+  "mode": "window=64",
+  "distances": [
+    450
+  ],
+  "instances": 120,
+  "seconds": 10.9,
+  "test": {
+    "n": 120,
+    "single_correct": 8,
+    "single_acc": 0.06666666666666667,
+    "pairs": 60,
+    "pair_both": 0,
+    "pair_acc": 0.0,
+    "by_distance": {
+      "450": {
+        "n": 120,
+        "single_correct": 8,
+        "single_acc": 0.06666666666666667
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+epoch,train_loss,seconds,val_single_correct,val_n,val_pair_both,val_pairs,val_pair_acc
+1,0.7000531859393769,87.3,48,48,24,24,1.0

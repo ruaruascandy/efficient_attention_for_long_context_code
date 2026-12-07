@@ -1,0 +1,26 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "adapter": "",
+  "mask": "gold_union",
+  "mode": "gold_union=64",
+  "distances": [
+    450
+  ],
+  "instances": 120,
+  "seconds": 10.3,
+  "test": {
+    "n": 120,
+    "single_correct": 9,
+    "single_acc": 0.075,
+    "pairs": 60,
+    "pair_both": 1,
+    "pair_acc": 0.016666666666666666,
+    "by_distance": {
+      "450": {
+        "n": 120,
+        "single_correct": 9,
+        "single_acc": 0.075
+      }
+    }
+  }
+}
