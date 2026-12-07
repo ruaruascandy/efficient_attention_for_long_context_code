@@ -1,10 +1,14 @@
-# LCC-Python 验证集抽样 —— 中文人工核验表
+# LCC-Python 验证集抽样 —— 自动预检表（待人工核验）
 
 数据集：`microsoft/LCC_python`，split `validation`（共 10000 条），固定 seed `20261207`，抽取 30 条。
 
 完整 context 在本地 `results/lcc_sample_30/sample.jsonl`（未提交）；indices 与哈希在 `LCC_Sample_Manifest.json`；由 `lcc_sample.py` 生成。
 
-## 第一轮核验结论
+> **说明**：下面是脚本自动检查 + 30 条摘录的初审，不等同于完整人工核验。
+> 完整 context 的逐条确认、target 的证据行标注尚未完成；3/30“可复制”和
+> 2/30“docstring 续行”是启发式判断，需要人工确认。
+
+## 自动预检结论（待人工核验）
 
 结构检查（30/30 抓取成功）：
 
