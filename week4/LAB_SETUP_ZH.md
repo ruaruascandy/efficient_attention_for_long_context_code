@@ -841,3 +841,19 @@ git push
 注意：本数据上 analyzer span 与 gold 逐 token 相同，因此 `analyzer_union` 的掩码与
 `gold_union` 完全相同；已有的 gold adapter 结果直接适用，不需要重新训练。只有换成
 真实代码或更弱的选择器时，才需要重新训练并报告 analyzer 与 gold 的差距。
+
+### LCC-Python 验证集抽样（人工核验）
+
+`lcc_sample.py` 从公开的 `microsoft/LCC_python` 验证集按固定 seed 抽 30 条，抓取
+context 与下一行 target，并生成人工核验表：
+
+```bash
+python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
+```
+
+产出：`sample.jsonl`（完整 context，本地不提交）、`manifest.json`（indices + 哈希）、
+`review.md`（汇总、逐项 flags、短摘录）。人工核验结论已写入
+`LCC_Sample_Review.md`：30/30 可抓取、0 空 target、3/30 可从 context 复制、
+2/30 是 docstring 续行；week2 analyzer 在 30/30 上无法解析（17 个语法/缩进错误，
+13 个超出受限子集），因此 analyzer_union 不能直接套到 LCC，需要先定义 target
+证据并做人工标注。

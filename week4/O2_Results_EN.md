@@ -104,7 +104,9 @@ instances the analyzer spans and token sets are exactly equal to the gold ones. 
 check confirms that the correct evidence is in the candidate set at every level: the
 gold definition is in the dependency cone on 720/720 instances, is the unique deepest
 node, and its blocks are a subset of the cone's blocks. The zero gap is therefore not a
-final-step coincidence.
+final-step coincidence. The audit JSON records `failures`, `in_cone`, `deepest`,
+`unique_gold_node`, `block_subset`, `span_exact` and `token_equal` per split, so one
+script run reproduces all counts.
 
 ```
 paired_train: n=360 failures=0 span_exact=360 token_equal=360 pass=True

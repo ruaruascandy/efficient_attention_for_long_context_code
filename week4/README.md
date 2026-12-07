@@ -83,6 +83,8 @@ unused", the Week-3 finding this data is built to test.
 | `w4_compare.py` | paired comparison between two runs (e.g. uniform vs n/d contrast) |
 | `w4_lora.py` | O2: LoRA training under a fixed mask (gold_union / window), with validation and test evaluation |
 | `w4_lora_eval.py` | O2 controls: evaluate the frozen base or a saved adapter under a chosen mask |
+| `w4_analyzer.py` | analyzer_union: Week-2 analyzer spans as deployable evidence, plus the span/token audit |
+| `lcc_sample.py` | fixed-seed LCC-Python validation sample and manual-review sheet |
 | `test_week4.py` | 19 tests: data invariants, naming contrasts, mask semantics, paired maths |
 | `run_w4.sh` | end-to-end: check -> data -> audit -> gate -> baseline -> analysis |
 | `RESULTS.md` | index of the committed results, the reproduced numbers and how to rerun |
@@ -118,15 +120,15 @@ python w4_gate.py --model "$MODEL" --limit 16 --distances 450 --out results/gate
 python w4_audit.py --data data/paired_all.jsonl --out results/audit.json
 python w4_run.py --model "$MODEL" --data-dir data --split paired_test \
     --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
-    --out results/frozen_3b
+    --out results/main_uniform_frozen_3b
 
 # n/d contrast: same runner, filler-prefixed data, then a paired comparison
 python w4_run.py --model "$MODEL" --data-dir data_fillers_d --split paired_test \
     --modes full,window=64,local_global=64:first:4,block=4,gold_union=64 \
-    --out results/frozen_3b_fillersd
-python w4_compare.py --base results/frozen_3b/per_item.csv \
-    --contrast results/frozen_3b_fillersd/per_item.csv --out results/compare_nd
-python w4_paired.py --per-item results/frozen_3b/per_item.csv
+    --out results/nd_contrast_frozen_3b
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+    --contrast results/nd_contrast_frozen_3b/per_item.csv --out results/compare_nd
+python w4_paired.py --per-item results/main_uniform_frozen_3b/per_item.csv
 ```
 
 ### Metrics

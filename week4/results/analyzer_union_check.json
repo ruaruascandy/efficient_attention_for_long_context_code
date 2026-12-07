@@ -4,6 +4,10 @@
     "paired_train": {
       "n": 360,
       "failures": 0,
+      "in_cone": 360,
+      "deepest": 360,
+      "unique_gold_node": 360,
+      "block_subset": 360,
       "span_exact": 360,
       "token_equal": 360,
       "mismatches": []
@@ -11,6 +15,10 @@
     "paired_test": {
       "n": 360,
       "failures": 0,
+      "in_cone": 360,
+      "deepest": 360,
+      "unique_gold_node": 360,
+      "block_subset": 360,
       "span_exact": 360,
       "token_equal": 360,
       "mismatches": []

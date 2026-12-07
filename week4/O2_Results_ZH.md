@@ -89,7 +89,9 @@ p = 2.857e-101，90/0/0）。
 （定义）的字符 span，替代 gold span，掩码规则与 `gold_union` 相同。720 个实例上
 analyzer 的 span 与 token 集合都与 gold 完全一致。进一步检查确认正确证据在每一层
 候选集中都出现：gold 定义在 720/720 个实例的依赖锥内、是唯一的最深节点，且其 block
-是依赖锥 block 的子集。因此零差距不是最后一步的巧合。
+是依赖锥 block 的子集。因此零差距不是最后一步的巧合。审计 JSON 按 split 记录
+`failures`、`in_cone`、`deepest`、`unique_gold_node`、`block_subset`、`span_exact` 和
+`token_equal`，跑一次脚本即可复现全部计数。
 
 ```
 paired_train: n=360 failures=0 span_exact=360 token_equal=360 pass=True

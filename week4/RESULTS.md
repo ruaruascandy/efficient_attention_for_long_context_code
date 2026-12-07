@@ -187,7 +187,8 @@ has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
    analyzer gap is zero on this controlled data; real-code generalization is not tested.
    The correct evidence is in the candidate set at every level: the gold definition is in
    the dependency cone on 720/720 instances, is the unique deepest node, and its blocks
-   are a subset of the cone's blocks.
+   are a subset of the cone's blocks. The audit records `failures`, `in_cone`,
+   `deepest`, `unique_gold_node`, `block_subset`, `span_exact` and `token_equal` per split.
 
 Caveats: three seeds (42, 1, 2) all reach 360/360, but this is still one model
 and one synthetic template task; `gold_union` is an oracle visibility condition
