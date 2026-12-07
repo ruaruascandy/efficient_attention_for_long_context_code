@@ -2,10 +2,11 @@
 
 Frozen Qwen2.5-Coder-3B-Instruct (bf16, sdpa, 36 layers, RTX 4000 Ada).
 360 test instances = 180 twin pairs, three distances (450 / 1649 / 4047 tokens).
-Code: `week4` at `92f301f`. The frozen result files were first committed at
-`54014b7`; O2 (LoRA) was added in `cb3e9bc`–`92f301f`. Results are in `.gitignore`,
-so they are added with `git add -f`; the main LoRA adapter is the one tracked
-binary (its SHA-256 is in `metrics.json`).
+Code: `week4` at `ebe824b`; results committed through `55b6795`. The frozen result
+files were first committed at `54014b7`; O2 (LoRA) was added in
+`cb3e9bc`–`55b6795`. Results are in `.gitignore`, so they are added with
+`git add -f`; the main LoRA adapter is the one tracked binary (its SHA-256 is in
+`metrics.json`).
 
 ## Conditions
 
@@ -25,6 +26,8 @@ binary (its SHA-256 is in `metrics.json`).
 | `results/lora_gu_450_shuffled/` | same | label-shuffle control, 5 epochs |
 | `results/eval_frozen_gu_450/`, `eval_lora_win_450/`, `eval_lora_win_4051/`, `eval_shuffled_450/` | `paired_test` | frozen/adapter evaluations used as controls |
 | `results/compare_lora_gu/`, `compare_lora_win/`, `compare_lora_win_4051/`, `compare_shuffled_450/` | paired | O2 paired comparisons (McNemar, program-level) |
+| `results/lora_gu_seed1/`, `results/lora_gu_seed2/` | same | replication seeds 1 and 2, 1 epoch each |
+| `results/compare_lora_gu_seed1/`, `results/compare_lora_gu_seed2/` | paired | seed comparisons vs the frozen baseline |
 
 ## Headline: uniform vs filler-marked naming
 
@@ -99,16 +102,17 @@ Setup: LoRA r=8 on `q_proj`/`v_proj`, alpha 16, lr 1e-4, 5 epochs, batch 1 with
 gradient accumulation 4; base weights frozen. The four instances of a base
 program stay together: per distance the first 24 base programs of `paired_train`
 train and the next 6 validate (288 / 72 instances); `paired_test` (360 / 180) is
-untouched. The main adapter is trained on all three distances. Validation
-saturates at epoch 1 (72/72), so the saved adapter is epoch 1; epoch selection is
-reported but uninformative. The only tracked weights are
+untouched. The main adapter is trained on all three distances (seed 42); two
+replication seeds (1 and 2) use the same split and 1 epoch, because validation
+already saturates at epoch 1 (72/72). The only tracked weights are
 `results/lora_gu/adapter` (7.4 MB, SHA-256
 `7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`).
 
 | Condition | Single | Twin pairs |
 |---|---|---|
 | frozen, `gold_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
-| LoRA, `gold_union=64`, all distances | **360/360 (100%)** | **180/180 (100%)** |
+| LoRA, `gold_union=64`, all distances (seed 42) | **360/360 (100%)** | **180/180 (100%)** |
+| LoRA, `gold_union=64`, seeds 1 and 2 (1 epoch each) | **360/360** | **180/180** |
 | LoRA, `window=64`, all distances | 89/360 (24.7%) | 2/180 (1.1%) |
 | gold adapter, window at 4051 (cutoff) | 5/120 (4.2%) | 0/60 |
 | label-shuffle, `gold_union=64`, 450 | 19/120 (15.8%) | 1/60 (1.7%) |
@@ -132,6 +136,9 @@ has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
 1. **LoRA unlocks an already-visible definition.** Under the same mask the frozen
    model answers 25/360 single and 7/180 pairs; the adapter answers 360/360 and
    180/180, with 90/90 programs improved and none worse (paired p = 2.9e-101).
+   Replication seeds 1 and 2 (one epoch each, same split) also reach 360/360 and
+   180/180; their paired comparisons are identical (0:335, p = 2.857e-101,
+   90/0/0). The effect is therefore not a single-seed coincidence.
 2. **The effect is evidence-specific.** With the definition removed (window=64),
    the same training reaches 89/360 single but only 2/180 pairs; at 4051, where
    the window is beyond the 2,269-token receptive field, the gold adapter
@@ -147,10 +154,11 @@ has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
    runs agree: 450-only (5 epochs) 118/120 and 58/60; 450+1646 (1 epoch) 240/240
    and 120/120; 4051-only (1 epoch, gradient checkpointing) 113/120 and 54/60.
 
-Caveats: one seed; synthetic template task; `gold_union` is an oracle visibility
-condition, not a deployable selector; 100% means the task is saturated at 3B, so
-the result is qualitative (adaptation can make visible evidence usable) rather
-than a calibrated estimate. No multiplicity correction is applied.
+Caveats: three seeds (42, 1, 2) all reach 360/360, but this is still one model
+and one synthetic template task; `gold_union` is an oracle visibility condition,
+not a deployable selector; 100% means the task is saturated at 3B, so the result
+is qualitative (adaptation can make visible evidence usable) rather than a
+calibrated estimate. No multiplicity correction is applied.
 
 ## Reproduce
 
