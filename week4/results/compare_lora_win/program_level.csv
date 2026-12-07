@@ -1,0 +1,5 @@
+mode,distance,n_programs,instances_per_program,improved,unchanged,worse,base_correct_total,contrast_correct_total
+window=64,all,90,4,47,26,17,32,89
+window=64,1646,30,4,16,8,6,13,31
+window=64,4051,30,4,17,9,4,6,33
+window=64,450,30,4,14,9,7,13,25

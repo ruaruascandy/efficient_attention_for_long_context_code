@@ -1,0 +1,8 @@
+{
+  "base": "results/main_uniform_frozen_3b/per_item.csv",
+  "contrast": "results/lora_gu_450_shuffled/per_item_test.csv",
+  "cells_compared": 120,
+  "intersected": true,
+  "cells_dropped": 240,
+  "note": "cells = (mode, instance) pairs; mcnemar_p is a per-item exact test; program_level.csv aggregates the 4 instances of each base program"
+}
