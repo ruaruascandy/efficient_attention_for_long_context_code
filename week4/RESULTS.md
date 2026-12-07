@@ -2,9 +2,10 @@
 
 Frozen Qwen2.5-Coder-3B-Instruct (bf16, sdpa, 36 layers, RTX 4000 Ada).
 360 test instances = 180 twin pairs, three distances (450 / 1649 / 4047 tokens).
-Code: `week4` at `f3214c4`. The result files were first committed at `54014b7`;
-metadata paths and the per-item/program-level reporting were fixed in later commits
-(results are in `.gitignore`, so they are added with `git add -f`).
+Code: `week4` at `92f301f`. The frozen result files were first committed at
+`54014b7`; O2 (LoRA) was added in `cb3e9bc`–`92f301f`. Results are in `.gitignore`,
+so they are added with `git add -f`; the main LoRA adapter is the one tracked
+binary (its SHA-256 is in `metrics.json`).
 
 ## Conditions
 
@@ -18,6 +19,12 @@ metadata paths and the per-item/program-level reporting were fixed in later comm
 | `results/audit_nd_contrast.json` | `data_fillers_d/` | audit (all PASS) |
 | `results/bind_xy.json` | `data/`, train split | x/y contrast: only the two candidate chains renamed |
 | `results/week4_step1_tables.txt` | — | historical terminal snapshot of the first run; its compare `mcnemar_p` was printed with 4 decimals — cite `compare_summary.csv` for exact p |
+| `results/lora_gu/` | `data/`, paired_train split | main O2 adapter trained under `gold_union=64` (all distances); the only tracked adapter, SHA-256 in `metrics.json` |
+| `results/lora_win/` | same | `window=64` control adapter (weights on the lab only) |
+| `results/lora_gu_450/`, `results/lora_gu_test450_1646/`, `results/lora_gu_test4051/` | same | supplementary distance-specific runs |
+| `results/lora_gu_450_shuffled/` | same | label-shuffle control, 5 epochs |
+| `results/eval_frozen_gu_450/`, `eval_lora_win_450/`, `eval_lora_win_4051/`, `eval_shuffled_450/` | `paired_test` | frozen/adapter evaluations used as controls |
+| `results/compare_lora_gu/`, `compare_lora_win/`, `compare_lora_win_4051/`, `compare_shuffled_450/` | paired | O2 paired comparisons (McNemar, program-level) |
 
 ## Headline: uniform vs filler-marked naming
 
@@ -81,6 +88,70 @@ data, never with the other.
   4/32 -> 10/32 at 450, 2/32 -> 13/32 at 1646 and 6/32 -> 9/32 at 4051; single
   accuracy 42/192 -> 84/192, with 21 twin pairs newly both-correct and 1 lost.
 
+## O2: LoRA under gold_union=64 (first experiment)
+
+Question: with the mask fixed at `gold_union=64` (window 64 plus the gold
+definition tokens global), can a LoRA adapter learn to use a definition that is
+already visible? Training and evaluation use the same mask; the frozen
+`gold_union=64` row above is the baseline.
+
+Setup: LoRA r=8 on `q_proj`/`v_proj`, alpha 16, lr 1e-4, 5 epochs, batch 1 with
+gradient accumulation 4; base weights frozen. The four instances of a base
+program stay together: per distance the first 24 base programs of `paired_train`
+train and the next 6 validate (288 / 72 instances); `paired_test` (360 / 180) is
+untouched. The main adapter is trained on all three distances. Validation
+saturates at epoch 1 (72/72), so the saved adapter is epoch 1; epoch selection is
+reported but uninformative. The only tracked weights are
+`results/lora_gu/adapter` (7.4 MB, SHA-256
+`7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`).
+
+| Condition | Single | Twin pairs |
+|---|---|---|
+| frozen, `gold_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
+| LoRA, `gold_union=64`, all distances | **360/360 (100%)** | **180/180 (100%)** |
+| LoRA, `window=64`, all distances | 89/360 (24.7%) | 2/180 (1.1%) |
+| gold adapter, window at 4051 (cutoff) | 5/120 (4.2%) | 0/60 |
+| label-shuffle, `gold_union=64`, 450 | 19/120 (15.8%) | 1/60 (1.7%) |
+
+Paired comparisons on the same instances (exact McNemar per item; the four
+instances of a base program are correlated, so the program-level counts are the
+descriptive summary):
+
+| Comparison | base-only : contrast-only | p | programs improved / unchanged / worse |
+|---|---|---|---|
+| gold_union, frozen vs LoRA | 0 : 335 | 2.857e-101 | 90 / 0 / 0 |
+| window, frozen vs LoRA | 27 : 84 | 5.462e-08 | 47 / 26 / 17 |
+| window 4051 cutoff | 6 : 5 | 1.000 | 4 / 21 / 5 |
+| label-shuffle 450 | 6 : 16 | 5.248e-02 | 13 / 13 / 4 |
+
+By distance, gold_union: 450 9/120 -> 120/120 (p = 7.704e-34), 1646 10/120 ->
+120/120 (p = 1.541e-33), 4051 6/120 -> 120/120 (p = 9.630e-35); each distance
+has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
+1/60, 4/60 and 2/60; the adapter is 60/60 at every distance.
+
+1. **LoRA unlocks an already-visible definition.** Under the same mask the frozen
+   model answers 25/360 single and 7/180 pairs; the adapter answers 360/360 and
+   180/180, with 90/90 programs improved and none worse (paired p = 2.9e-101).
+2. **The effect is evidence-specific.** With the definition removed (window=64),
+   the same training reaches 89/360 single but only 2/180 pairs; at 4051, where
+   the window is beyond the 2,269-token receptive field, the gold adapter
+   answers 5/120 and 0/60 pairs and the paired comparison is null (6:5, p = 1.00,
+   4 improved / 21 unchanged / 5 worse). The window adapter's single-accuracy gain
+   (32 -> 89, p = 5.5e-08) is consistent with the answer prior and local cues: the
+   twin-pair metric, which requires reading the remote digit, stays at chance.
+3. **Label-shuffle training does not reproduce the effect.** 19/120 single and
+   1/60 pairs; 19/120 is what the answer prior alone gives (mode 4 is 23/120 =
+   19.2% of the 450 test set). The paired comparison is 6:16, p = 0.0525.
+4. **Controls.** Frozen `gold_union=64` at 450 reproduces 9/120 single and 1/60
+   pairs; the 450 gold adapter under window gives 8/120 and 0/60. Supplementary
+   runs agree: 450-only (5 epochs) 118/120 and 58/60; 450+1646 (1 epoch) 240/240
+   and 120/120; 4051-only (1 epoch, gradient checkpointing) 113/120 and 54/60.
+
+Caveats: one seed; synthetic template task; `gold_union` is an oracle visibility
+condition, not a deployable selector; 100% means the task is saturated at 3B, so
+the result is qualitative (adaptation can make visible evidence usable) rather
+than a calibrated estimate. No multiplicity correction is applied.
+
 ## Reproduce
 
 ```bash
@@ -95,6 +166,18 @@ python w4_paired.py --per-item results/nd_contrast_frozen_3b/per_item.csv
 python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
   --contrast results/nd_contrast_frozen_3b/per_item.csv --out results/compare_nd
 python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_xy.json
+
+# O2: LoRA under a fixed mask; --grad-checkpoint is required at 4051
+python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 1646 4051 \
+  --epochs 5 --grad-checkpoint --out results/lora_gu
+python w4_lora.py --model "$MODEL" --mask window --distances 450 1646 4051 \
+  --epochs 5 --grad-checkpoint --out results/lora_win
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu/adapter \
+  --mask window --distances 4051 --out results/eval_lora_win_4051
+python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
+  --contrast results/lora_gu/per_item_test.csv --modes gold_union=64 \
+  --out results/compare_lora_gu
+# window, 4051 cutoff and shuffled comparisons: see LAB_SETUP_ZH.md
 ```
 
 ## Notes
@@ -118,3 +201,10 @@ python w4_bind.py --model "$MODEL" --distances 450 1646 4051 --out results/bind_
 - The low gold_union scores (0.31 / 0.21 in the n/d condition, including at 450
   tokens) are "visible but unused" under a post-hoc mask; this extends the Week-3
   finding to all three distances and is discussed in the Week-4 log.
+- O2 per-item files were regenerated so `n_code_tokens` matches the frozen
+  code-token count; the earlier export included the 8-token readout suffix.
+- Subset comparisons (4051 cutoff, shuffled 450) use `--intersect`; their
+  `compare_meta.json` records `intersected: true` and `cells_dropped: 240`.
+- The main O2 adapter is tracked despite `results/` and `*.safetensors` being
+  ignored; add it explicitly with `git add -f results/lora_gu/adapter`. All other
+  adapters stay on the lab.
