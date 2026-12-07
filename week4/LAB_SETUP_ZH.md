@@ -610,9 +610,10 @@ python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450_shuffled/a
 4051 接近 0；③ 单题约 10%、双题约 0（5 轮后仍高则说明有泄漏）。
 任一明显偏离，就说明 mask 或评估路径有问题，先别解释训练效果。
 
-**adapter 权重不再纳入仓库**（`.gitignore` 已忽略 `adapter/` 与 `*.safetensors`）。
-它们只留在实验室；仓库只保留 per_item、val_history、metrics、command。拉取
-"取消跟踪 adapter"的提交前，先备份这三份已跟踪的权重：
+**adapter 权重**：只把主结果的三档合训权重 `results/lora_gu/adapter`
+纳入仓库；其余 adapter（450 单训、4051 单训、450+1646、打乱标签、window）都留在实验室。
+`.gitignore` 忽略 `adapter/` 与 `*.safetensors`，所以主 adapter 需要显式 `-f` 添加。
+拉取"取消跟踪 adapter"的提交前，先备份原先跟踪的三份权重：
 
 ```bash
 mkdir -p ~/lora_adapters_backup
@@ -621,9 +622,32 @@ cp -r results/lora_gu_test4051/adapter ~/lora_adapters_backup/lora_gu_test4051
 cp -r results/lora_gu_test450_1646/adapter ~/lora_adapters_backup/lora_gu_test450_1646
 ```
 
-pull 之后如需再用，把它们复制回原目录即可（已被忽略，不会再被跟踪）。
-以后提交结果时用**具体文件路径**（例如 `git add -f results/lora_gu/metrics.json`），
-不要 `git add -f results/<run>` 整个目录，否则 adapter 会再次被强制加入。
+主 adapter 的提交（在实验室、pull 到包含 `adapter_sha256` 的版本后）：
+
+```bash
+# 1) 把已有的主 adapter 哈希补进 metrics（旧 run 没有这个字段）
+python - <<'PY'
+import hashlib, json
+from pathlib import Path
+d = Path("results/lora_gu")
+f = next((d / "adapter").glob("adapter_model.*"))
+m = json.load(open(d / "metrics.json", encoding="utf-8"))
+m["adapter"] = "results/lora_gu/adapter"
+m["adapter_sha256"] = hashlib.sha256(f.read_bytes()).hexdigest()
+open(d / "metrics.json", "w", encoding="utf-8", newline="\n").write(
+    json.dumps(m, indent=2) + "\n")
+print(m["adapter_sha256"])
+PY
+
+# 2) 记录命令，强制加入主 adapter 和更新后的 metrics
+printf '%s\n' 'PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 1646 4051 --epochs 5 --grad-checkpoint --out results/lora_gu' > results/lora_gu/command.txt
+git add -f results/lora_gu/adapter results/lora_gu/metrics.json results/lora_gu/command.txt
+git commit -m "results: track main LoRA adapter (gold_union, all distances)"
+git push
+```
+
+以后提交结果仍用**具体文件路径**，只对主 adapter 例外（`git add -f results/lora_gu/adapter`），
+不要 `git add -f results/<run>` 整个目录。
 
 **打乱标签 run 的训练记录**也要提交，而不只是评估输出：`results/lora_gu_450_shuffled/`
 下的 `val_history.csv`、`metrics.json`（旧脚本没有记录 `label_shuffle`，需补一个

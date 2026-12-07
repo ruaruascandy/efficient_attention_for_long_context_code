@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import collections
 import csv
+import hashlib
 import json
 import math
 import random
@@ -340,7 +341,13 @@ def main() -> int:
         wr.writerows(history)
     command = " ".join(shlex.quote(x) for x in sys.argv)
     (out / "command.txt").write_text(command + "\n", encoding="utf-8")
+    model.save_pretrained(out / "adapter")
+    adapter_dir = out / "adapter"
+    adapter_files = sorted(adapter_dir.glob("adapter_model.*"))
+    adapter_sha = (hashlib.sha256(adapter_files[0].read_bytes()).hexdigest()
+                   if adapter_files else "")
     metrics = {"model": a.model, "data_dir": a.data_dir.as_posix(),
+               "adapter": adapter_dir.as_posix(), "adapter_sha256": adapter_sha,
                "mask": a.mask, "mode": mode, "window": a.window,
                "distances": a.distances, "train_instances": len(train_rows),
                "val_instances": len(val_rows), "test_instances": len(test_rows),
@@ -352,7 +359,6 @@ def main() -> int:
                "test": test, "out": out.as_posix()}
     with (out / "metrics.json").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(metrics, indent=2) + "\n")
-    model.save_pretrained(out / "adapter")
     print("wrote", out, flush=True)
     return 0
 
