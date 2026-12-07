@@ -185,6 +185,9 @@ has 30/30 programs improved. The frozen pair counts at 450 / 1646 / 4051 are
    per-item predictions identical to the `gold_union` run; the gold adapter under
    `analyzer_union=64` gives 360/360 and 180/180, also prediction-identical. The
    analyzer gap is zero on this controlled data; real-code generalization is not tested.
+   The correct evidence is in the candidate set at every level: the gold definition is in
+   the dependency cone on 720/720 instances, is the unique deepest node, and its blocks
+   are a subset of the cone's blocks.
 
 Caveats: three seeds (42, 1, 2) all reach 360/360, but this is still one model
 and one synthetic template task; `gold_union` is an oracle visibility condition

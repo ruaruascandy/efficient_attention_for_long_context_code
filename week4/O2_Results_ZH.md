@@ -87,7 +87,9 @@ p = 2.857e-101，90/0/0）。
 
 `w4_analyzer.py` 用第 2 周的 `week2_mvp.analyze()` 从源码构建依赖图，取依赖锥最深节点
 （定义）的字符 span，替代 gold span，掩码规则与 `gold_union` 相同。720 个实例上
-analyzer 的 span 与 token 集合都与 gold 完全一致：
+analyzer 的 span 与 token 集合都与 gold 完全一致。进一步检查确认正确证据在每一层
+候选集中都出现：gold 定义在 720/720 个实例的依赖锥内、是唯一的最深节点，且其 block
+是依赖锥 block 的子集。因此零差距不是最后一步的巧合。
 
 ```
 paired_train: n=360 failures=0 span_exact=360 token_equal=360 pass=True
