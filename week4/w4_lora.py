@@ -35,6 +35,7 @@ import csv
 import json
 import math
 import random
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -60,11 +61,14 @@ def encode_instance(tok, row: dict):
     ids, offsets = core.encode_prompt(tok, prompt)
     gold = sorted({t for ts in core.span_token_positions(offsets, prompt.code_start,
                                                          row["gold_static_spans"]) for t in ts})
+    n_code = sum(1 for s, e in offsets
+                 if e > s and s >= prompt.code_start and e <= prompt.code_end)
     return {
         "row": row,
         "ids": ids,
         "gold": gold,
         "n": len(ids),
+        "n_code": n_code,
         "answer": int(row["answer"]),
         "grid": core.digit_ids(tok),
     }
@@ -322,7 +326,7 @@ def main() -> int:
                 "distance_tokens": r["distance_tokens"], "family": r["family"],
                 "group": str(r["distance_target"]), "style": "completion",
                 "mode": mode, "n_tokens": item["n"],
-                "n_code_tokens": item["n"], "connections": "",
+                "n_code_tokens": item["n_code"], "connections": "",
                 "conn_frac": "", "layers": 36, "gold_n": len(item["gold"]),
                 "gold_gap": (item["n"] - 1 - min(item["gold"])) if item["gold"] else "",
                 "gold_visible_frac": "", "gold_direct_frac": "",
@@ -334,12 +338,18 @@ def main() -> int:
         wr = csv.DictWriter(fh, fieldnames=list(history[0].keys()))
         wr.writeheader()
         wr.writerows(history)
-    metrics = {"model": a.model, "mask": a.mask, "mode": mode, "window": a.window,
+    command = " ".join(shlex.quote(x) for x in sys.argv)
+    (out / "command.txt").write_text(command + "\n", encoding="utf-8")
+    metrics = {"model": a.model, "data_dir": a.data_dir.as_posix(),
+               "mask": a.mask, "mode": mode, "window": a.window,
                "distances": a.distances, "train_instances": len(train_rows),
                "val_instances": len(val_rows), "test_instances": len(test_rows),
                "epochs": a.epochs, "lr": a.lr, "r": a.r, "alpha": a.alpha,
+               "seed": a.seed, "grad_accum": a.grad_accum,
+               "grad_checkpoint": a.grad_checkpoint,
+               "label_shuffle": a.label_shuffle, "command": command,
                "selected_epoch": best["epoch"], "val_pair_acc": best["pair"],
-               "test": test, "out": str(out)}
+               "test": test, "out": out.as_posix()}
     with (out / "metrics.json").open("w", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(metrics, indent=2) + "\n")
     model.save_pretrained(out / "adapter")

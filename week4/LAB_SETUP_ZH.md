@@ -580,11 +580,16 @@ python w4_lora_eval.py --model "$MODEL" --mask gold_union --distances 450 \
   --out results/eval_frozen_gu_450
 
 # 2) 训练后的 adapter + window
+#    450 档用 450 单训 adapter（已提交：eval_lora_win_450）
 python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450/adapter \
   --mask window --distances 450 --out results/eval_lora_win_450
-#    严格版在 4051 上做：超出感受野，才是真正的切断
-python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450/adapter \
+#    4051 严格切断用三档合训 adapter（已提交：eval_lora_win_4051，
+#    其 metrics.json 记录的正是 results/lora_gu/adapter）
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu/adapter \
   --mask window --distances 4051 --out results/eval_lora_win_4051
+#    若想用 450 单训 adapter 跑 4051，写到不同目录，避免覆盖已有结果
+python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450/adapter \
+  --mask window --distances 4051 --out results/eval_lora_win_4051_450adapter
 
 # 3) 标签打乱重训（同样的 450 档、同样的预算：5 轮）
 python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 \
@@ -604,6 +609,23 @@ python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu_450_shuffled/a
 三个对照的预期：① 接近冻结基线（9/120、1/60）；② 450/1646 明显低于 gold_union，
 4051 接近 0；③ 单题约 10%、双题约 0（5 轮后仍高则说明有泄漏）。
 任一明显偏离，就说明 mask 或评估路径有问题，先别解释训练效果。
+
+**adapter 权重不再纳入仓库**（`.gitignore` 已忽略 `adapter/` 与 `*.safetensors`）。
+它们只留在实验室；仓库只保留 per_item、val_history、metrics、command。拉取
+"取消跟踪 adapter"的提交前，先备份这三份已跟踪的权重：
+
+```bash
+mkdir -p ~/lora_adapters_backup
+cp -r results/lora_gu_450/adapter ~/lora_adapters_backup/lora_gu_450
+cp -r results/lora_gu_test4051/adapter ~/lora_adapters_backup/lora_gu_test4051
+cp -r results/lora_gu_test450_1646/adapter ~/lora_adapters_backup/lora_gu_test450_1646
+```
+
+pull 之后如需再用，把它们复制回原目录即可（已被忽略，不会再被跟踪）。
+
+**打乱标签 run 的训练记录**也要提交，而不只是评估输出：`results/lora_gu_450_shuffled/`
+下的 `val_history.csv`、`metrics.json`（旧脚本没有记录 `label_shuffle`，需补一个
+`"label_shuffle": true`）、`per_item_test.csv`，以及 `command.txt`。
 
 另外：450 档的验证集在 epoch 1 就饱和（24/24），所以"按验证选轮次"实际没有区分度；
 主表建议固定 epoch（例如 1 和 5 各报一次），不要只报最好那轮。
