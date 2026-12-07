@@ -8,6 +8,8 @@ files were first committed at `54014b7`; O2 (LoRA) was added in
 `git add -f`; the main LoRA adapter is the one tracked binary (its SHA-256 is in
 `metrics.json`).
 
+Narrative results: [O2_Results_EN.md](O2_Results_EN.md) · [O2_Results_ZH.md](O2_Results_ZH.md).
+
 ## Conditions
 
 | Directory / file | Data | What it is |
