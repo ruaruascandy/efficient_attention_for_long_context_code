@@ -17,6 +17,11 @@ regenerated_data/
 *.pt
 *.zip
 *.tgz
+*.safetensors
+
+# LoRA adapters stay on the lab; only metrics/per-item files are tracked
+results/**/adapter/
+week4/results/**/adapter/
 week3/_ref/qwen*/
 week3/dist/
 
