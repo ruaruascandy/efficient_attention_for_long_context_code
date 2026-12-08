@@ -8,6 +8,11 @@ columns and verdicts, with `evidence_note` translated.
 - Audit: `LCC_Verification_Audit_EN.md`
 - Sample / readable contexts: `LCC_Sample_Review.md` and `results/lcc_readable/`
 
+## Coverage analysis
+
+Strict analyzer vs relaxed structural vs lexical coverage of the manual
+evidence: [LCC_Coverage_Report.md](LCC_Coverage_Report.md).
+
 ## Columns
 
 | column | meaning |

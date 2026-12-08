@@ -860,3 +860,11 @@ python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
 示例（最终 3 条）；week2 analyzer 在 30/30 上无法解析（17 个语法/缩进错误，
 13 个超出受限子集），因此 analyzer_union 不能直接套到 LCC，需要先定义 target
 证据并做人工标注。
+
+覆盖率分析（严格 analyzer / relaxed structural / lexical）：
+
+```bash
+python lcc_coverage.py
+```
+
+输出 `LCC_Coverage_Report.md` 和 `results/lcc_coverage.json`。

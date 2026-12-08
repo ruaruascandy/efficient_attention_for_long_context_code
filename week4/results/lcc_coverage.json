@@ -1,0 +1,1357 @@
+{
+  "summary": {
+    "n": 30,
+    "n_with_evidence": 27,
+    "strict_success": 0,
+    "strict_fail": 30,
+    "strict_error_types": {
+      "SyntaxError": 9,
+      "ValueError": 13,
+      "IndentationError": 8
+    },
+    "structural_candidate_generation": 30,
+    "lexical_candidate_generation": 30,
+    "struct_unbounded_mean": 0.30923556194821705,
+    "lex_unbounded_mean": 0.4992107808343481,
+    "budgets": {
+      "32": {
+        "struct_mean_recall": 0.1287466600825036,
+        "lex_mean_recall": 0.13266623084990045
+      },
+      "64": {
+        "struct_mean_recall": 0.17929047423340308,
+        "lex_mean_recall": 0.19301285818051944
+      },
+      "128": {
+        "struct_mean_recall": 0.22350902853649846,
+        "lex_mean_recall": 0.2684389060099489
+      },
+      "256": {
+        "struct_mean_recall": 0.27171351609283784,
+        "lex_mean_recall": 0.3614466958302802
+      }
+    }
+  },
+  "rows": [
+    {
+      "index": 186,
+      "has_evidence": true,
+      "gold_lines": 15,
+      "strict_error": "SyntaxError: invalid syntax (<unknown>, line 122)",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.4666666666666667,
+      "lex_unbounded_recall": 0.4666666666666667,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 15,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 15
+        },
+        "64": {
+          "struct": 0.13333333333333333,
+          "struct_hit": 2,
+          "struct_gold": 15,
+          "lex": 0.13333333333333333,
+          "lex_hit": 2,
+          "lex_gold": 15
+        },
+        "128": {
+          "struct": 0.4,
+          "struct_hit": 6,
+          "struct_gold": 15,
+          "lex": 0.4,
+          "lex_hit": 6,
+          "lex_gold": 15
+        },
+        "256": {
+          "struct": 0.4666666666666667,
+          "struct_hit": 7,
+          "struct_gold": 15,
+          "lex": 0.4666666666666667,
+          "lex_hit": 7,
+          "lex_gold": 15
+        }
+      }
+    },
+    {
+      "index": 407,
+      "has_evidence": true,
+      "gold_lines": 16,
+      "strict_error": "ValueError: Unsupported top-level statement: ImportFrom",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.0625,
+      "lex_unbounded_recall": 0.375,
+      "budgets": {
+        "32": {
+          "struct": 0.0625,
+          "struct_hit": 1,
+          "struct_gold": 16,
+          "lex": 0.125,
+          "lex_hit": 2,
+          "lex_gold": 16
+        },
+        "64": {
+          "struct": 0.0625,
+          "struct_hit": 1,
+          "struct_gold": 16,
+          "lex": 0.1875,
+          "lex_hit": 3,
+          "lex_gold": 16
+        },
+        "128": {
+          "struct": 0.0625,
+          "struct_hit": 1,
+          "struct_gold": 16,
+          "lex": 0.375,
+          "lex_hit": 6,
+          "lex_gold": 16
+        },
+        "256": {
+          "struct": 0.0625,
+          "struct_hit": 1,
+          "struct_gold": 16,
+          "lex": 0.375,
+          "lex_hit": 6,
+          "lex_gold": 16
+        }
+      }
+    },
+    {
+      "index": 1332,
+      "has_evidence": true,
+      "gold_lines": 12,
+      "strict_error": "IndentationError: expected an indented block after 'elif' statement on line 496 (<unknown>, line 4",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.25,
+      "lex_unbounded_recall": 0.25,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 12,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 12
+        },
+        "64": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 12,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 12
+        },
+        "128": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 12,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 12
+        },
+        "256": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 12,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 12
+        }
+      }
+    },
+    {
+      "index": 1373,
+      "has_evidence": true,
+      "gold_lines": 26,
+      "strict_error": "ValueError: Unsupported top-level statement: Import",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.2692307692307692,
+      "lex_unbounded_recall": 0.5769230769230769,
+      "budgets": {
+        "32": {
+          "struct": 0.15384615384615385,
+          "struct_hit": 4,
+          "struct_gold": 26,
+          "lex": 0.11538461538461539,
+          "lex_hit": 3,
+          "lex_gold": 26
+        },
+        "64": {
+          "struct": 0.2692307692307692,
+          "struct_hit": 7,
+          "struct_gold": 26,
+          "lex": 0.23076923076923078,
+          "lex_hit": 6,
+          "lex_gold": 26
+        },
+        "128": {
+          "struct": 0.2692307692307692,
+          "struct_hit": 7,
+          "struct_gold": 26,
+          "lex": 0.2692307692307692,
+          "lex_hit": 7,
+          "lex_gold": 26
+        },
+        "256": {
+          "struct": 0.2692307692307692,
+          "struct_hit": 7,
+          "struct_gold": 26,
+          "lex": 0.2692307692307692,
+          "lex_hit": 7,
+          "lex_gold": 26
+        }
+      }
+    },
+    {
+      "index": 1672,
+      "has_evidence": true,
+      "gold_lines": 9,
+      "strict_error": "ValueError: Unsupported top-level statement: ImportFrom",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.7777777777777778,
+      "lex_unbounded_recall": 0.8888888888888888,
+      "budgets": {
+        "32": {
+          "struct": 0.2222222222222222,
+          "struct_hit": 2,
+          "struct_gold": 9,
+          "lex": 0.1111111111111111,
+          "lex_hit": 1,
+          "lex_gold": 9
+        },
+        "64": {
+          "struct": 0.3333333333333333,
+          "struct_hit": 3,
+          "struct_gold": 9,
+          "lex": 0.1111111111111111,
+          "lex_hit": 1,
+          "lex_gold": 9
+        },
+        "128": {
+          "struct": 0.3333333333333333,
+          "struct_hit": 3,
+          "struct_gold": 9,
+          "lex": 0.2222222222222222,
+          "lex_hit": 2,
+          "lex_gold": 9
+        },
+        "256": {
+          "struct": 0.4444444444444444,
+          "struct_hit": 4,
+          "struct_gold": 9,
+          "lex": 0.2222222222222222,
+          "lex_hit": 2,
+          "lex_gold": 9
+        }
+      }
+    },
+    {
+      "index": 2066,
+      "has_evidence": true,
+      "gold_lines": 13,
+      "strict_error": "IndentationError: expected an indented block after function definition on line 481 (<unknown>, lin",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.07692307692307693,
+      "lex_unbounded_recall": 0.3076923076923077,
+      "budgets": {
+        "32": {
+          "struct": 0.07692307692307693,
+          "struct_hit": 1,
+          "struct_gold": 13,
+          "lex": 0.07692307692307693,
+          "lex_hit": 1,
+          "lex_gold": 13
+        },
+        "64": {
+          "struct": 0.07692307692307693,
+          "struct_hit": 1,
+          "struct_gold": 13,
+          "lex": 0.15384615384615385,
+          "lex_hit": 2,
+          "lex_gold": 13
+        },
+        "128": {
+          "struct": 0.07692307692307693,
+          "struct_hit": 1,
+          "struct_gold": 13,
+          "lex": 0.15384615384615385,
+          "lex_hit": 2,
+          "lex_gold": 13
+        },
+        "256": {
+          "struct": 0.07692307692307693,
+          "struct_hit": 1,
+          "struct_gold": 13,
+          "lex": 0.15384615384615385,
+          "lex_hit": 2,
+          "lex_gold": 13
+        }
+      }
+    },
+    {
+      "index": 2340,
+      "has_evidence": true,
+      "gold_lines": 27,
+      "strict_error": "ValueError: Unsupported top-level statement: Expr",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.2962962962962963,
+      "lex_unbounded_recall": 0.4074074074074074,
+      "budgets": {
+        "32": {
+          "struct": 0.07407407407407407,
+          "struct_hit": 2,
+          "struct_gold": 27,
+          "lex": 0.07407407407407407,
+          "lex_hit": 2,
+          "lex_gold": 27
+        },
+        "64": {
+          "struct": 0.14814814814814814,
+          "struct_hit": 4,
+          "struct_gold": 27,
+          "lex": 0.1111111111111111,
+          "lex_hit": 3,
+          "lex_gold": 27
+        },
+        "128": {
+          "struct": 0.14814814814814814,
+          "struct_hit": 4,
+          "struct_gold": 27,
+          "lex": 0.1111111111111111,
+          "lex_hit": 3,
+          "lex_gold": 27
+        },
+        "256": {
+          "struct": 0.2962962962962963,
+          "struct_hit": 8,
+          "struct_gold": 27,
+          "lex": 0.2962962962962963,
+          "lex_hit": 8,
+          "lex_gold": 27
+        }
+      }
+    },
+    {
+      "index": 2368,
+      "has_evidence": true,
+      "gold_lines": 14,
+      "strict_error": "ValueError: Unsupported top-level statement: ImportFrom",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.14285714285714285,
+      "lex_unbounded_recall": 0.6428571428571429,
+      "budgets": {
+        "32": {
+          "struct": 0.14285714285714285,
+          "struct_hit": 2,
+          "struct_gold": 14,
+          "lex": 0.07142857142857142,
+          "lex_hit": 1,
+          "lex_gold": 14
+        },
+        "64": {
+          "struct": 0.14285714285714285,
+          "struct_hit": 2,
+          "struct_gold": 14,
+          "lex": 0.07142857142857142,
+          "lex_hit": 1,
+          "lex_gold": 14
+        },
+        "128": {
+          "struct": 0.14285714285714285,
+          "struct_hit": 2,
+          "struct_gold": 14,
+          "lex": 0.14285714285714285,
+          "lex_hit": 2,
+          "lex_gold": 14
+        },
+        "256": {
+          "struct": 0.14285714285714285,
+          "struct_hit": 2,
+          "struct_gold": 14,
+          "lex": 0.35714285714285715,
+          "lex_hit": 5,
+          "lex_gold": 14
+        }
+      }
+    },
+    {
+      "index": 2417,
+      "has_evidence": true,
+      "gold_lines": 17,
+      "strict_error": "SyntaxError: invalid syntax (<unknown>, line 57)",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.058823529411764705,
+      "lex_unbounded_recall": 0.29411764705882354,
+      "budgets": {
+        "32": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.058823529411764705,
+          "lex_hit": 1,
+          "lex_gold": 17
+        },
+        "64": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.058823529411764705,
+          "lex_hit": 1,
+          "lex_gold": 17
+        },
+        "128": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.058823529411764705,
+          "lex_hit": 1,
+          "lex_gold": 17
+        },
+        "256": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.23529411764705882,
+          "lex_hit": 4,
+          "lex_gold": 17
+        }
+      }
+    },
+    {
+      "index": 2539,
+      "has_evidence": true,
+      "gold_lines": 8,
+      "strict_error": "ValueError: Unsupported top-level statement: Expr",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.75,
+      "lex_unbounded_recall": 1.0,
+      "budgets": {
+        "32": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.25,
+          "lex_hit": 2,
+          "lex_gold": 8
+        },
+        "64": {
+          "struct": 0.375,
+          "struct_hit": 3,
+          "struct_gold": 8,
+          "lex": 0.375,
+          "lex_hit": 3,
+          "lex_gold": 8
+        },
+        "128": {
+          "struct": 0.5,
+          "struct_hit": 4,
+          "struct_gold": 8,
+          "lex": 0.5,
+          "lex_hit": 4,
+          "lex_gold": 8
+        },
+        "256": {
+          "struct": 0.625,
+          "struct_hit": 5,
+          "struct_gold": 8,
+          "lex": 0.75,
+          "lex_hit": 6,
+          "lex_gold": 8
+        }
+      }
+    },
+    {
+      "index": 3277,
+      "has_evidence": true,
+      "gold_lines": 11,
+      "strict_error": "IndentationError: expected an indented block after 'with' statement on line 805 (<unknown>, line 8",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.09090909090909091,
+      "lex_unbounded_recall": 0.36363636363636365,
+      "budgets": {
+        "32": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 1,
+          "struct_gold": 11,
+          "lex": 0.09090909090909091,
+          "lex_hit": 1,
+          "lex_gold": 11
+        },
+        "64": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 1,
+          "struct_gold": 11,
+          "lex": 0.09090909090909091,
+          "lex_hit": 1,
+          "lex_gold": 11
+        },
+        "128": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 1,
+          "struct_gold": 11,
+          "lex": 0.09090909090909091,
+          "lex_hit": 1,
+          "lex_gold": 11
+        },
+        "256": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 1,
+          "struct_gold": 11,
+          "lex": 0.2727272727272727,
+          "lex_hit": 3,
+          "lex_gold": 11
+        }
+      }
+    },
+    {
+      "index": 3343,
+      "has_evidence": true,
+      "gold_lines": 9,
+      "strict_error": "SyntaxError: invalid syntax (<unknown>, line 66)",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.2222222222222222,
+      "lex_unbounded_recall": 0.8888888888888888,
+      "budgets": {
+        "32": {
+          "struct": 0.2222222222222222,
+          "struct_hit": 2,
+          "struct_gold": 9,
+          "lex": 0.3333333333333333,
+          "lex_hit": 3,
+          "lex_gold": 9
+        },
+        "64": {
+          "struct": 0.2222222222222222,
+          "struct_hit": 2,
+          "struct_gold": 9,
+          "lex": 0.5555555555555556,
+          "lex_hit": 5,
+          "lex_gold": 9
+        },
+        "128": {
+          "struct": 0.2222222222222222,
+          "struct_hit": 2,
+          "struct_gold": 9,
+          "lex": 0.5555555555555556,
+          "lex_hit": 5,
+          "lex_gold": 9
+        },
+        "256": {
+          "struct": 0.2222222222222222,
+          "struct_hit": 2,
+          "struct_gold": 9,
+          "lex": 0.6666666666666666,
+          "lex_hit": 6,
+          "lex_gold": 9
+        }
+      }
+    },
+    {
+      "index": 3444,
+      "has_evidence": true,
+      "gold_lines": 20,
+      "strict_error": "IndentationError: expected an indented block after 'if' statement on line 477 (<unknown>, line 477",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.3,
+      "lex_unbounded_recall": 0.65,
+      "budgets": {
+        "32": {
+          "struct": 0.15,
+          "struct_hit": 3,
+          "struct_gold": 20,
+          "lex": 0.1,
+          "lex_hit": 2,
+          "lex_gold": 20
+        },
+        "64": {
+          "struct": 0.3,
+          "struct_hit": 6,
+          "struct_gold": 20,
+          "lex": 0.1,
+          "lex_hit": 2,
+          "lex_gold": 20
+        },
+        "128": {
+          "struct": 0.3,
+          "struct_hit": 6,
+          "struct_gold": 20,
+          "lex": 0.15,
+          "lex_hit": 3,
+          "lex_gold": 20
+        },
+        "256": {
+          "struct": 0.3,
+          "struct_hit": 6,
+          "struct_gold": 20,
+          "lex": 0.45,
+          "lex_hit": 9,
+          "lex_gold": 20
+        }
+      }
+    },
+    {
+      "index": 3713,
+      "has_evidence": false,
+      "gold_lines": 0,
+      "strict_error": "SyntaxError: unterminated triple-quoted string literal (detected at line 318) (<unknown>, lin",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": null,
+      "lex_unbounded_recall": null,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "64": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "128": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "256": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        }
+      }
+    },
+    {
+      "index": 3908,
+      "has_evidence": true,
+      "gold_lines": 30,
+      "strict_error": "ValueError: Unsupported top-level statement: Expr",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.1,
+      "lex_unbounded_recall": 0.26666666666666666,
+      "budgets": {
+        "32": {
+          "struct": 0.06666666666666667,
+          "struct_hit": 2,
+          "struct_gold": 30,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 30
+        },
+        "64": {
+          "struct": 0.06666666666666667,
+          "struct_hit": 2,
+          "struct_gold": 30,
+          "lex": 0.06666666666666667,
+          "lex_hit": 2,
+          "lex_gold": 30
+        },
+        "128": {
+          "struct": 0.1,
+          "struct_hit": 3,
+          "struct_gold": 30,
+          "lex": 0.16666666666666666,
+          "lex_hit": 5,
+          "lex_gold": 30
+        },
+        "256": {
+          "struct": 0.1,
+          "struct_hit": 3,
+          "struct_gold": 30,
+          "lex": 0.26666666666666666,
+          "lex_hit": 8,
+          "lex_gold": 30
+        }
+      }
+    },
+    {
+      "index": 4349,
+      "has_evidence": true,
+      "gold_lines": 21,
+      "strict_error": "IndentationError: expected an indented block after 'try' statement on line 288 (<unknown>, line 28",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.6666666666666666,
+      "lex_unbounded_recall": 0.7619047619047619,
+      "budgets": {
+        "32": {
+          "struct": 0.047619047619047616,
+          "struct_hit": 1,
+          "struct_gold": 21,
+          "lex": 0.09523809523809523,
+          "lex_hit": 2,
+          "lex_gold": 21
+        },
+        "64": {
+          "struct": 0.19047619047619047,
+          "struct_hit": 4,
+          "struct_gold": 21,
+          "lex": 0.09523809523809523,
+          "lex_hit": 2,
+          "lex_gold": 21
+        },
+        "128": {
+          "struct": 0.19047619047619047,
+          "struct_hit": 4,
+          "struct_gold": 21,
+          "lex": 0.23809523809523808,
+          "lex_hit": 5,
+          "lex_gold": 21
+        },
+        "256": {
+          "struct": 0.42857142857142855,
+          "struct_hit": 9,
+          "struct_gold": 21,
+          "lex": 0.3333333333333333,
+          "lex_hit": 7,
+          "lex_gold": 21
+        }
+      }
+    },
+    {
+      "index": 4905,
+      "has_evidence": true,
+      "gold_lines": 15,
+      "strict_error": "ValueError: Unsupported top-level statement: ImportFrom",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.5333333333333333,
+      "lex_unbounded_recall": 0.5333333333333333,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 15,
+          "lex": 0.13333333333333333,
+          "lex_hit": 2,
+          "lex_gold": 15
+        },
+        "64": {
+          "struct": 0.06666666666666667,
+          "struct_hit": 1,
+          "struct_gold": 15,
+          "lex": 0.2,
+          "lex_hit": 3,
+          "lex_gold": 15
+        },
+        "128": {
+          "struct": 0.2,
+          "struct_hit": 3,
+          "struct_gold": 15,
+          "lex": 0.26666666666666666,
+          "lex_hit": 4,
+          "lex_gold": 15
+        },
+        "256": {
+          "struct": 0.4666666666666667,
+          "struct_hit": 7,
+          "struct_gold": 15,
+          "lex": 0.26666666666666666,
+          "lex_hit": 4,
+          "lex_gold": 15
+        }
+      }
+    },
+    {
+      "index": 5088,
+      "has_evidence": false,
+      "gold_lines": 0,
+      "strict_error": "SyntaxError: unterminated triple-quoted string literal (detected at line 445) (<unknown>, lin",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": null,
+      "lex_unbounded_recall": null,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "64": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "128": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "256": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        }
+      }
+    },
+    {
+      "index": 5224,
+      "has_evidence": true,
+      "gold_lines": 5,
+      "strict_error": "IndentationError: expected an indented block after function definition on line 392 (<unknown>, lin",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.4,
+      "lex_unbounded_recall": 0.4,
+      "budgets": {
+        "32": {
+          "struct": 0.2,
+          "struct_hit": 1,
+          "struct_gold": 5,
+          "lex": 0.2,
+          "lex_hit": 1,
+          "lex_gold": 5
+        },
+        "64": {
+          "struct": 0.2,
+          "struct_hit": 1,
+          "struct_gold": 5,
+          "lex": 0.2,
+          "lex_hit": 1,
+          "lex_gold": 5
+        },
+        "128": {
+          "struct": 0.2,
+          "struct_hit": 1,
+          "struct_gold": 5,
+          "lex": 0.2,
+          "lex_hit": 1,
+          "lex_gold": 5
+        },
+        "256": {
+          "struct": 0.4,
+          "struct_hit": 2,
+          "struct_gold": 5,
+          "lex": 0.4,
+          "lex_hit": 2,
+          "lex_gold": 5
+        }
+      }
+    },
+    {
+      "index": 5386,
+      "has_evidence": true,
+      "gold_lines": 14,
+      "strict_error": "ValueError: Unsupported top-level statement: ImportFrom",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.21428571428571427,
+      "lex_unbounded_recall": 0.2857142857142857,
+      "budgets": {
+        "32": {
+          "struct": 0.21428571428571427,
+          "struct_hit": 3,
+          "struct_gold": 14,
+          "lex": 0.21428571428571427,
+          "lex_hit": 3,
+          "lex_gold": 14
+        },
+        "64": {
+          "struct": 0.21428571428571427,
+          "struct_hit": 3,
+          "struct_gold": 14,
+          "lex": 0.21428571428571427,
+          "lex_hit": 3,
+          "lex_gold": 14
+        },
+        "128": {
+          "struct": 0.21428571428571427,
+          "struct_hit": 3,
+          "struct_gold": 14,
+          "lex": 0.21428571428571427,
+          "lex_hit": 3,
+          "lex_gold": 14
+        },
+        "256": {
+          "struct": 0.21428571428571427,
+          "struct_hit": 3,
+          "struct_gold": 14,
+          "lex": 0.21428571428571427,
+          "lex_hit": 3,
+          "lex_gold": 14
+        }
+      }
+    },
+    {
+      "index": 6178,
+      "has_evidence": true,
+      "gold_lines": 8,
+      "strict_error": "SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)? (<unknown>, lin",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.25,
+      "lex_unbounded_recall": 0.5,
+      "budgets": {
+        "32": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.25,
+          "lex_hit": 2,
+          "lex_gold": 8
+        },
+        "64": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.375,
+          "lex_hit": 3,
+          "lex_gold": 8
+        },
+        "128": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.5,
+          "lex_hit": 4,
+          "lex_gold": 8
+        },
+        "256": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.5,
+          "lex_hit": 4,
+          "lex_gold": 8
+        }
+      }
+    },
+    {
+      "index": 6632,
+      "has_evidence": true,
+      "gold_lines": 23,
+      "strict_error": "ValueError: Unsupported top-level statement: ImportFrom",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.17391304347826086,
+      "lex_unbounded_recall": 0.34782608695652173,
+      "budgets": {
+        "32": {
+          "struct": 0.043478260869565216,
+          "struct_hit": 1,
+          "struct_gold": 23,
+          "lex": 0.08695652173913043,
+          "lex_hit": 2,
+          "lex_gold": 23
+        },
+        "64": {
+          "struct": 0.08695652173913043,
+          "struct_hit": 2,
+          "struct_gold": 23,
+          "lex": 0.13043478260869565,
+          "lex_hit": 3,
+          "lex_gold": 23
+        },
+        "128": {
+          "struct": 0.17391304347826086,
+          "struct_hit": 4,
+          "struct_gold": 23,
+          "lex": 0.17391304347826086,
+          "lex_hit": 4,
+          "lex_gold": 23
+        },
+        "256": {
+          "struct": 0.17391304347826086,
+          "struct_hit": 4,
+          "struct_gold": 23,
+          "lex": 0.30434782608695654,
+          "lex_hit": 7,
+          "lex_gold": 23
+        }
+      }
+    },
+    {
+      "index": 7144,
+      "has_evidence": true,
+      "gold_lines": 22,
+      "strict_error": "SyntaxError: '{' was never closed (<unknown>, line 217)",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.09090909090909091,
+      "lex_unbounded_recall": 0.13636363636363635,
+      "budgets": {
+        "32": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 2,
+          "struct_gold": 22,
+          "lex": 0.13636363636363635,
+          "lex_hit": 3,
+          "lex_gold": 22
+        },
+        "64": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 2,
+          "struct_gold": 22,
+          "lex": 0.13636363636363635,
+          "lex_hit": 3,
+          "lex_gold": 22
+        },
+        "128": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 2,
+          "struct_gold": 22,
+          "lex": 0.13636363636363635,
+          "lex_hit": 3,
+          "lex_gold": 22
+        },
+        "256": {
+          "struct": 0.09090909090909091,
+          "struct_hit": 2,
+          "struct_gold": 22,
+          "lex": 0.13636363636363635,
+          "lex_hit": 3,
+          "lex_gold": 22
+        }
+      }
+    },
+    {
+      "index": 7780,
+      "has_evidence": true,
+      "gold_lines": 36,
+      "strict_error": "ValueError: Unsupported top-level statement: Import",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.3055555555555556,
+      "lex_unbounded_recall": 0.3333333333333333,
+      "budgets": {
+        "32": {
+          "struct": 0.08333333333333333,
+          "struct_hit": 3,
+          "struct_gold": 36,
+          "lex": 0.08333333333333333,
+          "lex_hit": 3,
+          "lex_gold": 36
+        },
+        "64": {
+          "struct": 0.19444444444444445,
+          "struct_hit": 7,
+          "struct_gold": 36,
+          "lex": 0.16666666666666666,
+          "lex_hit": 6,
+          "lex_gold": 36
+        },
+        "128": {
+          "struct": 0.3055555555555556,
+          "struct_hit": 11,
+          "struct_gold": 36,
+          "lex": 0.3333333333333333,
+          "lex_hit": 12,
+          "lex_gold": 36
+        },
+        "256": {
+          "struct": 0.3055555555555556,
+          "struct_hit": 11,
+          "struct_gold": 36,
+          "lex": 0.3333333333333333,
+          "lex_hit": 12,
+          "lex_gold": 36
+        }
+      }
+    },
+    {
+      "index": 7988,
+      "has_evidence": true,
+      "gold_lines": 8,
+      "strict_error": "SyntaxError: invalid decimal literal (<unknown>, line 243)",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.25,
+      "lex_unbounded_recall": 0.5,
+      "budgets": {
+        "32": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.25,
+          "lex_hit": 2,
+          "lex_gold": 8
+        },
+        "64": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.25,
+          "lex_hit": 2,
+          "lex_gold": 8
+        },
+        "128": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.25,
+          "lex_hit": 2,
+          "lex_gold": 8
+        },
+        "256": {
+          "struct": 0.25,
+          "struct_hit": 2,
+          "struct_gold": 8,
+          "lex": 0.25,
+          "lex_hit": 2,
+          "lex_gold": 8
+        }
+      }
+    },
+    {
+      "index": 8794,
+      "has_evidence": true,
+      "gold_lines": 17,
+      "strict_error": "IndentationError: expected an indented block after 'if' statement on line 1223 (<unknown>, line 12",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.058823529411764705,
+      "lex_unbounded_recall": 0.17647058823529413,
+      "budgets": {
+        "32": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.058823529411764705,
+          "lex_hit": 1,
+          "lex_gold": 17
+        },
+        "64": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.17647058823529413,
+          "lex_hit": 3,
+          "lex_gold": 17
+        },
+        "128": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.17647058823529413,
+          "lex_hit": 3,
+          "lex_gold": 17
+        },
+        "256": {
+          "struct": 0.058823529411764705,
+          "struct_hit": 1,
+          "struct_gold": 17,
+          "lex": 0.17647058823529413,
+          "lex_hit": 3,
+          "lex_gold": 17
+        }
+      }
+    },
+    {
+      "index": 8798,
+      "has_evidence": true,
+      "gold_lines": 12,
+      "strict_error": "IndentationError: expected an indented block after 'if' statement on line 618 (<unknown>, line 618",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.6666666666666666,
+      "lex_unbounded_recall": 0.8333333333333334,
+      "budgets": {
+        "32": {
+          "struct": 0.16666666666666666,
+          "struct_hit": 2,
+          "struct_gold": 12,
+          "lex": 0.16666666666666666,
+          "lex_hit": 2,
+          "lex_gold": 12
+        },
+        "64": {
+          "struct": 0.3333333333333333,
+          "struct_hit": 4,
+          "struct_gold": 12,
+          "lex": 0.3333333333333333,
+          "lex_hit": 4,
+          "lex_gold": 12
+        },
+        "128": {
+          "struct": 0.5833333333333334,
+          "struct_hit": 7,
+          "struct_gold": 12,
+          "lex": 0.5833333333333334,
+          "lex_hit": 7,
+          "lex_gold": 12
+        },
+        "256": {
+          "struct": 0.6666666666666666,
+          "struct_hit": 8,
+          "struct_gold": 12,
+          "lex": 0.8333333333333334,
+          "lex_hit": 10,
+          "lex_gold": 12
+        }
+      }
+    },
+    {
+      "index": 9707,
+      "has_evidence": false,
+      "gold_lines": 0,
+      "strict_error": "SyntaxError: unterminated triple-quoted string literal (detected at line 1196) (<unknown>, li",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": null,
+      "lex_unbounded_recall": null,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "64": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "128": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        },
+        "256": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 0,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 0
+        }
+      }
+    },
+    {
+      "index": 9733,
+      "has_evidence": true,
+      "gold_lines": 16,
+      "strict_error": "ValueError: Unsupported top-level statement: Expr",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.375,
+      "lex_unbounded_recall": 0.625,
+      "budgets": {
+        "32": {
+          "struct": 0.0,
+          "struct_hit": 0,
+          "struct_gold": 16,
+          "lex": 0.0,
+          "lex_hit": 0,
+          "lex_gold": 16
+        },
+        "64": {
+          "struct": 0.125,
+          "struct_hit": 2,
+          "struct_gold": 16,
+          "lex": 0.1875,
+          "lex_hit": 3,
+          "lex_gold": 16
+        },
+        "128": {
+          "struct": 0.3125,
+          "struct_hit": 5,
+          "struct_gold": 16,
+          "lex": 0.3125,
+          "lex_hit": 5,
+          "lex_gold": 16
+        },
+        "256": {
+          "struct": 0.375,
+          "struct_hit": 6,
+          "struct_gold": 16,
+          "lex": 0.5625,
+          "lex_hit": 9,
+          "lex_gold": 16
+        }
+      }
+    },
+    {
+      "index": 9948,
+      "has_evidence": true,
+      "gold_lines": 6,
+      "strict_error": "ValueError: Unsupported top-level statement: Expr",
+      "struct_gen": true,
+      "lex_gen": true,
+      "struct_unbounded_recall": 0.5,
+      "lex_unbounded_recall": 0.6666666666666666,
+      "budgets": {
+        "32": {
+          "struct": 0.5,
+          "struct_hit": 3,
+          "struct_gold": 6,
+          "lex": 0.5,
+          "lex_hit": 3,
+          "lex_gold": 6
+        },
+        "64": {
+          "struct": 0.5,
+          "struct_hit": 3,
+          "struct_gold": 6,
+          "lex": 0.5,
+          "lex_hit": 3,
+          "lex_gold": 6
+        },
+        "128": {
+          "struct": 0.5,
+          "struct_hit": 3,
+          "struct_gold": 6,
+          "lex": 0.6666666666666666,
+          "lex_hit": 4,
+          "lex_gold": 6
+        },
+        "256": {
+          "struct": 0.5,
+          "struct_hit": 3,
+          "struct_gold": 6,
+          "lex": 0.6666666666666666,
+          "lex_hit": 4,
+          "lex_gold": 6
+        }
+      }
+    }
+  ]
+}
