@@ -169,6 +169,23 @@ def main() -> int:
         raise SystemExit("LCC train split has empty gt; use --split test")
     if a.val_pct < 0 or a.test_pct < 0 or a.val_pct + a.test_pct >= 100:
         raise SystemExit("--val-pct/--test-pct must be >= 0 and sum to < 100")
+    if not a.no_exclude:
+        old_ok = a.exclude_data.exists() and any(
+            (a.exclude_data / f"{s}.jsonl").exists() for s in ("train", "val", "test"))
+        if not old_ok:
+            raise SystemExit(
+                f"formal run needs exclusion data at {a.exclude_data}; "
+                "rebuild it from the committed manifest with: "
+                f"python lcc_rank_restore.py --manifest {W4 / 'LCC_Ranker_2000_Manifest.json'} "
+                f"--out {a.exclude_data}  (or use --no-exclude for a probe). "
+                f"If the manifest is missing, generate it in the lab with "
+                f"python lcc_rank_manifest.py --data {a.exclude_data}")
+        if not a.exclude_sample.exists():
+            raise SystemExit(
+                f"formal run needs the dev exclusion sample at {a.exclude_sample}; "
+                "generate it with: python lcc_sample.py --n 30 --seed 20261207 "
+                f"--out {a.exclude_sample.parent}  (or use --no-exclude for a probe)")
+
     tok = core.load_tokenizer()
     excluded = set() if a.no_exclude else load_exclusions(
         a.exclude_sample, a.exclude_data, a.shingle)

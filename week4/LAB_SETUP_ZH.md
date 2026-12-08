@@ -880,7 +880,7 @@ python lcc_coverage.py --query prefix --local-tokens 64 --self-check
 ```bash
 cd week4
 python lcc_rank_data.py --n 400 --split test --no-exclude --out results/lcc_rank_data_quick
-python lcc_ranker.py --data results/lcc_rank_data_quick
+python lcc_ranker.py --data results/lcc_rank_data_quick --report LCC_Ranker_Quick.md --out results/lcc_ranker_quick.json
 ```
 
 当前报告来自 10,000 条 test 扫描：
@@ -904,6 +904,23 @@ python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 -
 python lcc_ranker.py --data results/lcc_rank_data_v3
 ```
 
-2,000 条旧 split 只用于审计，不能复现当前报告；见 [LCC_Ranker_2000_Audit.md](LCC_Ranker_2000_Audit.md)。`lcc_ranker.py`
+2,000 条旧 split 只用于审计，不能复现当前报告；见 [LCC_Ranker_2000_Audit.md](LCC_Ranker_2000_Audit.md)。
+
+旧 295 条排除样本不随仓库提供。先在有空数据的实验室生成并提交索引/哈希清单：
+
+```bash
+python lcc_rank_manifest.py --data results/lcc_rank_data
+```
+
+清单文件是 `LCC_Ranker_2000_Manifest.json`。干净检出用清单重建排除数据：
+
+```bash
+python lcc_rank_restore.py --manifest LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
+```
+
+正式运行缺少 `results/lcc_rank_data` 或 dev 30 的 `sample.jsonl` 时会直接退出，提示重建；
+只有显式 `--no-exclude` 的快速探测可以跳过。
+
+`lcc_ranker.py`
 只训练内部 train split，dev 30 不参与训练；主结果固定 64-token 远端预算，输出
 `LCC_Ranker_Report.md` / `results/lcc_ranker.json`。
