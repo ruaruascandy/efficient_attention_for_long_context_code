@@ -884,6 +884,8 @@ python lcc_ranker.py
 `lcc_rank_data.py` 从 LCC **test** split 抽可整行复制的样本（train split 的 gt 为空，
 不能提供标签），按 source hash 划分 train/val/test，结果写到 `results/lcc_rank_data/`
 （本地，不提交）。`--n` 是扫描行数，不是保留行数；遇到 429 时用
-`--batch 100 --sleep 2`，或减小 `--n` 后重跑。dev 30 条来自 validation，和 test split 不重叠。`lcc_ranker.py` 只训练外部 train split，
+`--batch 100 --sleep 2`，或减小 `--n` 后重跑。dev 30 条来自 validation，和 test split 不重叠。
+当前 split 只按前 40 行哈希分组，不是近重复分组；下一轮应改用共享 normalized shingles
+分组，并在去重且此前未使用的文件上评估。`lcc_ranker.py` 只训练外部 train split，
 dev 30 不参与训练；主结果固定 64-token 远端预算，输出 `LCC_Ranker_Report.md` /
 `results/lcc_ranker.json`。

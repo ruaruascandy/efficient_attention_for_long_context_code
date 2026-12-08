@@ -3,8 +3,9 @@
 A row is kept only when the target is a whole-line copy of a context line, so the
 label is automatic (all full-line locations are positives). Candidates come from
 the prefix-only lexical pool (last 64 Qwen tokens); the train/val/test split is by
-a source hash of the first 40 context lines, so the same file/source is never on
-both sides.
+the hash of the first 40 context lines. This is not a near-duplicate grouping:
+two 65-66 line shared blocks were found across splits in the first run, so the
+next round should group by shared normalized shingles before splitting.
 
 LCC's train split has empty gt fields, so it cannot provide labels. Use the test
 split (default); it is independent of the 30 validation dev samples.

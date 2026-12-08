@@ -72,8 +72,8 @@ def order_learned(feats: np.ndarray, w, mean, std) -> list[int]:
 
 
 def order_distance(feats: np.ndarray) -> list[int]:
-    # feature index 3 is normalized distance; nearer completion is larger
-    return sorted(range(len(feats)), key=lambda k: (-feats[k][3], k))
+    # feature index 3 is (last - i) / last; nearer completion is smaller
+    return sorted(range(len(feats)), key=lambda k: (feats[k][3], k))
 
 
 def evaluate(s: dict, lines: list[str], tok, w, mean, std, budget: int) -> dict:
@@ -210,6 +210,27 @@ def main() -> int:
     test_rows = eval_rows(test)
     val_rows = eval_rows(val)
 
+    def val_diag(s):
+        acc = set(s["acceptable"])
+        orders = {"lexical": list(range(len(s["cand"]))),
+                  "distance": order_distance(s["feats"]),
+                  "learned": order_learned(s["feats"], w, mean, std)}
+        out = {"index": s["index"], "acceptable": [i + 1 for i in acc]}
+        for name, order in orders.items():
+            sel, cost = C.select([s["cand"][k] for k in order], tok, s["lines"], MAIN_BUDGET)
+            ss = set(sel)
+            rank = next((pos for pos, k in enumerate(order, 1) if s["cand"][k] in acc), None)
+            out[name] = {"selected": [[s["cand"][k] + 1, round(float(s["feats"][k][3]), 3)]
+                                      for k in order if s["cand"][k] in ss],
+                         "cost": cost, "hit": bool(ss & acc), "rank": rank}
+        return out
+    val_disagreements = []
+    for s in val:
+        if s["acceptable"] and s["cand"]:
+            d = val_diag(s)
+            if d["distance"]["hit"] != d["learned"]["hit"]:
+                val_disagreements.append(d)
+
     def per_budget(rows, b, method):
         return aggregate(rows, b, method)
 
@@ -243,7 +264,8 @@ def main() -> int:
             ties += 1
     summary["wins_losses_ties_vs_lexical"] = {"win": wins, "loss": losses, "tie": ties}
 
-    out = {"summary": summary, "dev": dev_rows, "val": val_rows, "test": test_rows}
+    out = {"summary": summary, "dev": dev_rows, "val": val_rows, "test": test_rows,
+           "val_disagreements": val_disagreements}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -264,7 +286,7 @@ def main() -> int:
         for m in ("lexical", "distance", "learned"):
             s = summary["budgets"]["dev"][str(b)][m]
             lines_md.append(f"| {b} | {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | {s['mean_cost']:.1f} |")
-    lines_md += ["", "## Held-out test split (copyable test files)", "",
+    lines_md += ["", "## Internal held-out set (31 rows from LCC test split)", "",
                  "| method | hit rate | line recall | mean cost |", "|---|---:|---:|---:|"]
     if test_rows:
         for m in ("lexical", "distance", "learned"):
@@ -272,6 +294,15 @@ def main() -> int:
             lines_md.append(f"| {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | {s['mean_cost']:.1f} |")
     else:
         lines_md.append("| no test rows | - | - | - |")
+    lines_md += ["", "## Internal validation disagreements at 64", "",
+                 "Selected lines are shown as line number @ distance; lower distance is nearer completion.", "",
+                 "| index | acceptable | distance selected | learned selected | distance rank | learned rank |",
+                 "|---:|---|---|---|---:|---:|"]
+    for d in val_disagreements:
+        ds = "; ".join(f"{x[0]}@{x[1]}" for x in d["distance"]["selected"])
+        ls = "; ".join(f"{x[0]}@{x[1]}" for x in d["learned"]["selected"])
+        lines_md.append(f"| {d['index']} | {d['acceptable']} | {ds} | {ls} | "
+                        f"{d['distance']['rank']} | {d['learned']['rank']} |")
     lines_md += ["", "## Acceptance-style rows (dev)", "",
                  "| index | acceptable | candidate coverage | lexical 64 | distance 64 | learned 64 |",
                  "|---:|---|---|---:|---:|---:|"]
@@ -282,11 +313,12 @@ def main() -> int:
                             f"{m['lexical']['hit']} | {m['distance']['hit']} | {m['learned']['hit']} |")
     lines_md += ["", "## Notes", "",
                  "- The 30 validation samples are development/regression data; they are not used for training.",
-                 "- Training rows are automatic copyable cases from the LCC test split, split by a source hash of the first 40 lines.",
-                 "- The held-out test is small; a +2/31 hit difference is not a reliable ranking gain.",
+                 "- Training rows are automatic copyable cases from the LCC test split; the split uses the hash of the first 40 lines, not a near-duplicate grouping.",
+                 "- Manual audit found two cross-split near-duplicates: train 8895 / test 9023 share 66 normalized lines; train 8258 / val 9092 share 65.",
+                 "- The 31 internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; every row has a correct candidate that fits 64 tokens, the most expensive requires 28.",
                  "- Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.",
                  "- The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.",
-                 "- This is a small pilot; use the held-out test split as the primary check, not the dev wins/losses."]
+                 "- This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses."]
     a.report.write_text("\n".join(lines_md) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"train": len(train), "val": len(val), "test": len(test), "dev": len(dev_rows),
                       "dev64": {m: summary["budgets"]["dev"]["64"][m] for m in ("lexical", "distance", "learned")},
