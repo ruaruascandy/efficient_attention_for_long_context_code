@@ -1,18 +1,20 @@
-"""Build automatic ranking samples from independent LCC training files.
+"""Build automatic ranking samples from the internal split of LCC test.
 
 A row is kept only when the target is a whole-line copy of a context line, so the
 label is automatic (all full-line locations are positives). Candidates come from
-the prefix-only lexical pool (last 64 Qwen tokens); the train/val/test split is by
-the hash of the first 40 context lines. This is not a near-duplicate grouping:
-two 65-66 line shared blocks were found across splits in the first run, so the
-next round should group by shared normalized shingles before splitting.
+the prefix-only lexical pool (last 64 Qwen tokens). Rows are grouped by shared
+normalized 20-line shingles (union-find) and split by group hash, so near-duplicate
+blocks cannot cross train/val/test. The dev 30 sample and previous results/lcc_rank_data
+groups are excluded by default; pass --no-exclude for a quick probe. The earlier
+2,000-row run used only a first-40-line hash; see LCC_Ranker_2000_Audit.md.
 
 LCC's train split has empty gt fields, so it cannot provide labels. Use the test
 split (default); it is independent of the 30 validation dev samples.
 
     cd week4
-    python lcc_rank_data.py --n 400 --split test      # quick run, ~50 kept
+    python lcc_rank_data.py --n 400 --split test --no-exclude   # quick run
     python lcc_rank_data.py --n 2000 --split test --start 7831 --batch 100 --sleep 2
+    python lcc_rank_data.py --n 7000 --split test --start 0 --batch 100 --sleep 2
 
 --n is the number of train rows scanned (not the number kept). Rows are fetched
 in contiguous batches from a random start to avoid one HTTP request per row and
@@ -39,9 +41,89 @@ def source_id(lines: list[str]) -> str:
     return hashlib.sha256("\n".join(lines[:40]).encode("utf-8")).hexdigest()[:16]
 
 
-def split_for(src: str) -> str:
-    h = int(src, 16) % 10
-    return "train" if h < 8 else ("val" if h == 8 else "test")
+def split_for(src: str, val_pct: int = 10, test_pct: int = 10) -> str:
+    h = int(src, 16) % 100
+    train_end = 100 - val_pct - test_pct
+    if h < train_end:
+        return "train"
+    if h < train_end + val_pct:
+        return "val"
+    return "test"
+
+
+def normalized_lines(lines: list[str]) -> list[str]:
+    out = []
+    for line in lines:
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        out.append(s)
+    return out
+
+
+def shingles(lines: list[str], k: int) -> set[str]:
+    norm = normalized_lines(lines)
+    if not norm:
+        return set()
+    if len(norm) < k:
+        return {hashlib.sha256("\n".join(norm).encode("utf-8")).hexdigest()}
+    return {hashlib.sha256("\n".join(norm[i:i + k]).encode("utf-8")).hexdigest()
+            for i in range(len(norm) - k + 1)}
+
+
+def load_exclusions(sample_path: Path, data_dir: Path, k: int) -> set[str]:
+    ex: set[str] = set()
+    if sample_path.exists():
+        for line in sample_path.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            if r.get("context"):
+                ex |= shingles(r["context"].splitlines(), k)
+    if data_dir.exists():
+        for name in ("train.jsonl", "val.jsonl", "test.jsonl"):
+            path = data_dir / name
+            if not path.exists():
+                continue
+            for line in path.read_text(encoding="utf-8").splitlines():
+                r = json.loads(line)
+                if r.get("context"):
+                    ex |= shingles(r["context"].splitlines(), k)
+    return ex
+
+
+def union_groups(records: list[dict]) -> list[str]:
+    n = len(records)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    first: dict[str, int] = {}
+    for i, rec in enumerate(records):
+        for h in rec["shingles"]:
+            if h in first:
+                union(i, first[h])
+            else:
+                first[h] = i
+    groups: dict[int, list[dict]] = {}
+    for i, rec in enumerate(records):
+        groups.setdefault(find(i), []).append(rec)
+    ids = {}
+    for root, recs in groups.items():
+        allsh = set()
+        for r in recs:
+            allsh |= r["shingles"]
+        gid = hashlib.sha256("|".join(sorted(allsh)).encode("utf-8")).hexdigest()[:16]
+        for r in recs:
+            ids[id(r)] = gid
+    return [ids[id(r)] for r in records]
 
 
 def fetch_rows(start: int, length: int, split: str, retries: int) -> list[dict]:
@@ -72,11 +154,22 @@ def main() -> int:
     ap.add_argument("--sleep", type=float, default=0.5)
     ap.add_argument("--retries", type=int, default=6)
     ap.add_argument("--start", type=int, default=None)
+    ap.add_argument("--shingle", type=int, default=20)
+    ap.add_argument("--val-pct", type=int, default=10)
+    ap.add_argument("--test-pct", type=int, default=10)
+    ap.add_argument("--exclude-sample", type=Path,
+                    default=W4 / "results" / "lcc_sample_30" / "sample.jsonl")
+    ap.add_argument("--exclude-data", type=Path, default=W4 / "results" / "lcc_rank_data")
+    ap.add_argument("--no-exclude", action="store_true")
     a = ap.parse_args()
 
     if a.split == "train":
         raise SystemExit("LCC train split has empty gt; use --split test")
+    if a.val_pct < 0 or a.test_pct < 0 or a.val_pct + a.test_pct >= 100:
+        raise SystemExit("--val-pct/--test-pct must be >= 0 and sum to < 100")
     tok = core.load_tokenizer()
+    excluded = set() if a.no_exclude else load_exclusions(
+        a.exclude_sample, a.exclude_data, a.shingle)
     a.out.mkdir(parents=True, exist_ok=True)
     size_url = f"{S.BASE}/size?dataset={S.DATASET.replace('/', '%2F')}&config={S.CONFIG}&split={a.split}"
     size = None
@@ -94,11 +187,11 @@ def main() -> int:
     n_scan = min(a.n, n_rows)
     start = a.start if a.start is not None else rng.randrange(0, max(1, n_rows - n_scan))
     end = min(n_rows, start + n_scan)
-    buckets = {"train": [], "val": [], "test": []}
-    seen = 0
+    records = []
     fetched = 0
     nonempty_gt = 0
     full_line = 0
+    excluded_rows = 0
     for off in range(start, end, a.batch):
         rows_batch = fetch_rows(off, min(a.batch, end - off), a.split, a.retries)
         fetched += len(rows_batch)
@@ -121,30 +214,42 @@ def main() -> int:
             neg = [i for i in cand if i not in set(accept)]
             if not pos or not neg:
                 continue
+            hs = shingles(lines, a.shingle)
+            if excluded and (hs & excluded):
+                excluded_rows += 1
+                continue
             src = source_id(lines)
             rec = {"source": src, "index": idx, "gt": gt, "context": ctx,
                    "local_lines": sorted(i + 1 for i in local),
                    "candidates": [i + 1 for i in cand],
-                   "labels": [1 if i in set(accept) else 0 for i in cand]}
-            buckets[split_for(src)].append(rec)
-            seen += 1
-            if seen % 10 == 0:
-                print(f"  kept {seen} ({fetched} fetched)", flush=True)
+                   "labels": [1 if i in set(accept) else 0 for i in cand],
+                   "shingles": hs}
+            records.append(rec)
+            if len(records) % 10 == 0:
+                print(f"  kept {len(records)} ({fetched} fetched, {excluded_rows} excluded)",
+                      flush=True)
         time.sleep(a.sleep)
 
     print("fetched", fetched, "nonempty_gt", nonempty_gt, "full_line", full_line,
-          "kept", sum(len(v) for v in buckets.values()))
+          "kept", len(records), "excluded_by_used_groups", excluded_rows)
     if fetched and nonempty_gt == 0:
         raise SystemExit(f"split {a.split!r} has no nonempty gt; use --split test")
-    if sum(len(v) for v in buckets.values()) == 0:
+    if not records:
         raise SystemExit("no copyable rows kept; increase --n or scan another window")
+
+    group_ids = union_groups(records)
+    buckets = {"train": [], "val": [], "test": []}
+    for rec, gid in zip(records, group_ids):
+        rec["group"] = gid
+        del rec["shingles"]
+        buckets[split_for(gid, a.val_pct, a.test_pct)].append(rec)
 
     for name, rows in buckets.items():
         path = a.out / f"{name}.jsonl"
         path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
                         encoding="utf-8", newline="\n")
-        print(name, len(rows), "->", path)
-    print("total kept", sum(len(v) for v in buckets.values()),
+        print(name, len(rows), "rows", len({r["group"] for r in rows}), "groups ->", path)
+    print("total", len(records), "rows", len(set(group_ids)), "shingle groups",
           "from", fetched, "fetched rows; scanned", end - start)
     return 0
 

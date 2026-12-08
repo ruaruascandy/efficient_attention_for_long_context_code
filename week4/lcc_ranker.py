@@ -360,8 +360,8 @@ def main() -> int:
                             f"{m['lexical']['hit']} | {m['distance']['hit']} | {m['learned']['hit']} |")
     lines_md += ["", "## Notes", "",
                  "- The 30 validation samples are development/regression data; they are not used for training.",
-                 "- Training rows are automatic copyable cases from the LCC test split; the split uses the hash of the first 40 lines, not a near-duplicate grouping.",
-                 "- The 2,000-row audit is in LCC_Ranker_2000_Audit.md; it records the cross-split examples.",
+                 "- Training rows are automatic copyable cases from the LCC test split; rows are grouped by shared normalized 20-line shingles and split by group hash.",
+                 "- The earlier 2,000-row run used only a first-40-line hash; its audit is in LCC_Ranker_2000_Audit.md.",
                  "- Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.",
                  "- Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.",
                  "- The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.",
