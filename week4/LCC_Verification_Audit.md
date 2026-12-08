@@ -1,5 +1,7 @@
 # LCC 30-sample verification audit
 
+English version: [LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md).
+
 Rows: 30; all verdicts filled; dates ISO; source: `LCC_Sample_Verification_ZH.csv`.
 
 ## Per-row audit

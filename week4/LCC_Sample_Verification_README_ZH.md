@@ -107,6 +107,12 @@ Excel 默认的 "CSV (逗号分隔)" 在中文 Windows 上会存成 GBK，仓库
 > `verdict_target_ok` 改成 `no`，并在 `evidence_note` 说明原因。
 > CSV 用 Excel 填时，保存为 UTF-8 CSV；英文逗号会被自动加引号。
 
+## 英文版
+
+英文表格：[LCC_Sample_Verification_EN.csv](LCC_Sample_Verification_EN.csv)；英文审计：
+[LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md)。中文表是工作源，英文版是其翻译；
+两边如有改动请同步。
+
 ## 核验审计
 
 30 条的逐行审计（范围有效性、target 名重叠、broad 标记）见

@@ -12,7 +12,7 @@
 **For human review, use the readable bundle**: run `python lcc_export_readable.py` and open `results/lcc_readable/README.md` (one folder per item with `context.py`, numbered context, `target.txt` and `review.md`). Do not read `sample.jsonl` by hand.
 
 **Write the human verdicts in** [LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv);
-column definitions are in [LCC_Sample_Verification_README_ZH.md](LCC_Sample_Verification_README_ZH.md).
+column definitions are in [LCC_Sample_Verification_README_EN.md](LCC_Sample_Verification_README_EN.md). English table: [LCC_Sample_Verification_EN.csv](LCC_Sample_Verification_EN.csv); audit: [LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md).
 
 Dataset: microsoft/LCC_python, split validation, seed 20261207, n_rows 10000, n = 30.
 
