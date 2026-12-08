@@ -271,6 +271,48 @@
       "win": 13,
       "loss": 5,
       "tie": 9
+    },
+    "paired_hit": {
+      "dev": {
+        "learned_vs_lexical": {
+          "wins": 8,
+          "losses": 3,
+          "ties": 16,
+          "p": 0.2265625
+        },
+        "learned_vs_distance": {
+          "wins": 7,
+          "losses": 2,
+          "ties": 18,
+          "p": 0.1796875
+        },
+        "distance_vs_lexical": {
+          "wins": 3,
+          "losses": 3,
+          "ties": 21,
+          "p": 1.0
+        }
+      },
+      "test": {
+        "learned_vs_lexical": {
+          "wins": 4,
+          "losses": 2,
+          "ties": 25,
+          "p": 0.6875
+        },
+        "learned_vs_distance": {
+          "wins": 2,
+          "losses": 6,
+          "ties": 23,
+          "p": 0.2890625
+        },
+        "distance_vs_lexical": {
+          "wins": 7,
+          "losses": 1,
+          "ties": 23,
+          "p": 0.0703125
+        }
+      }
     }
   },
   "dev": [
@@ -294,6 +336,7 @@
         199
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -524,6 +567,7 @@
         206
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -734,6 +778,7 @@
         466
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 5,
       "metrics": {
         "32": {
           "lexical": {
@@ -1042,6 +1087,7 @@
         204
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -1286,6 +1332,7 @@
         200
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 4,
       "metrics": {
         "32": {
           "lexical": {
@@ -1508,6 +1555,7 @@
         373
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 3,
       "metrics": {
         "32": {
           "lexical": {
@@ -1717,6 +1765,7 @@
         498
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -1922,6 +1971,7 @@
         76
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -2180,6 +2230,7 @@
         374
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 4,
       "metrics": {
         "32": {
           "lexical": {
@@ -2398,6 +2449,7 @@
         277
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 14,
       "metrics": {
         "32": {
           "lexical": {
@@ -2578,6 +2630,7 @@
         793
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -2810,6 +2863,7 @@
         531
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -3027,6 +3081,7 @@
         417
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 8,
       "metrics": {
         "32": {
           "lexical": {
@@ -3294,6 +3349,7 @@
         229
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 4,
       "metrics": {
         "32": {
           "lexical": {
@@ -3483,6 +3539,7 @@
         268
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -3729,6 +3786,7 @@
         797
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -3922,6 +3980,7 @@
         368
       ],
       "candidate_coverage": false,
+      "min_acceptable_cost": null,
       "metrics": {
         "32": {
           "lexical": {
@@ -4195,6 +4254,7 @@
         297
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -4439,6 +4499,7 @@
         130
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 4,
       "metrics": {
         "32": {
           "lexical": {
@@ -4707,6 +4768,7 @@
         527
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -4936,6 +4998,7 @@
         206
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 5,
       "metrics": {
         "32": {
           "lexical": {
@@ -5194,6 +5257,7 @@
         210
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -5395,6 +5459,7 @@
         326
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 2,
       "metrics": {
         "32": {
           "lexical": {
@@ -5662,6 +5727,7 @@
         1199
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -5900,6 +5966,7 @@
         612
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 4,
       "metrics": {
         "32": {
           "lexical": {
@@ -6151,6 +6218,7 @@
         194
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 4,
       "metrics": {
         "32": {
           "lexical": {
@@ -6382,6 +6450,7 @@
         319
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 17,
       "metrics": {
         "32": {
           "lexical": {
@@ -6604,6 +6673,7 @@
         263
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 13,
       "metrics": {
         "32": {
           "lexical": {
@@ -6842,6 +6912,7 @@
         541
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 11,
       "metrics": {
         "32": {
           "lexical": {
@@ -7080,6 +7151,7 @@
         61
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 15,
       "metrics": {
         "32": {
           "lexical": {
@@ -7266,6 +7338,7 @@
         688
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -7469,6 +7542,7 @@
         151
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 8,
       "metrics": {
         "32": {
           "lexical": {
@@ -7670,6 +7744,7 @@
         194
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -7946,6 +8021,7 @@
         43
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 12,
       "metrics": {
         "32": {
           "lexical": {
@@ -8175,6 +8251,7 @@
         403
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 14,
       "metrics": {
         "32": {
           "lexical": {
@@ -8418,6 +8495,7 @@
         58
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 3,
       "metrics": {
         "32": {
           "lexical": {
@@ -8763,6 +8841,7 @@
         153
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 15,
       "metrics": {
         "32": {
           "lexical": {
@@ -9021,6 +9100,7 @@
         320
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -9249,6 +9329,7 @@
         479
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 16,
       "metrics": {
         "32": {
           "lexical": {
@@ -9487,6 +9568,7 @@
         538
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 20,
       "metrics": {
         "32": {
           "lexical": {
@@ -9682,6 +9764,7 @@
         274
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -9896,6 +9979,7 @@
         150
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 14,
       "metrics": {
         "32": {
           "lexical": {
@@ -10102,6 +10186,7 @@
         225
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 8,
       "metrics": {
         "32": {
           "lexical": {
@@ -10318,6 +10403,7 @@
         416
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 14,
       "metrics": {
         "32": {
           "lexical": {
@@ -10539,6 +10625,7 @@
         71
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 14,
       "metrics": {
         "32": {
           "lexical": {
@@ -10740,6 +10827,7 @@
         2104
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -10962,6 +11050,7 @@
         232
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 16,
       "metrics": {
         "32": {
           "lexical": {
@@ -11198,6 +11287,7 @@
         468
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -11406,6 +11496,7 @@
         146
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 15,
       "metrics": {
         "32": {
           "lexical": {
@@ -11638,6 +11729,7 @@
         169
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 11,
       "metrics": {
         "32": {
           "lexical": {
@@ -11857,6 +11949,7 @@
         74
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 12,
       "metrics": {
         "32": {
           "lexical": {
@@ -12083,6 +12176,7 @@
         140
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -12344,6 +12438,7 @@
         204
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -12611,6 +12706,7 @@
         339
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -12844,6 +12940,7 @@
         106
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -13095,6 +13192,7 @@
         221
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -13315,6 +13413,7 @@
         345
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -13484,6 +13583,7 @@
         137
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 17,
       "metrics": {
         "32": {
           "lexical": {
@@ -13648,6 +13748,7 @@
         87
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -13911,6 +14012,7 @@
         401
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -14109,6 +14211,7 @@
         356
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 28,
       "metrics": {
         "32": {
           "lexical": {
@@ -14295,6 +14398,7 @@
         69
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 8,
       "metrics": {
         "32": {
           "lexical": {
@@ -14559,6 +14663,7 @@
         293
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 8,
       "metrics": {
         "32": {
           "lexical": {
@@ -14788,6 +14893,7 @@
         384
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -14970,6 +15076,7 @@
         183
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 17,
       "metrics": {
         "32": {
           "lexical": {
@@ -15204,6 +15311,7 @@
         113
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -15413,6 +15521,7 @@
         81
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 13,
       "metrics": {
         "32": {
           "lexical": {
@@ -15637,6 +15746,7 @@
         277
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 14,
       "metrics": {
         "32": {
           "lexical": {
@@ -15907,6 +16017,7 @@
         150
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 15,
       "metrics": {
         "32": {
           "lexical": {
@@ -16096,6 +16207,7 @@
         264
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 19,
       "metrics": {
         "32": {
           "lexical": {
@@ -16305,6 +16417,7 @@
         179
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 17,
       "metrics": {
         "32": {
           "lexical": {
@@ -16512,6 +16625,7 @@
         150
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 15,
       "metrics": {
         "32": {
           "lexical": {
@@ -16722,6 +16836,7 @@
         264
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -16927,6 +17042,7 @@
         159
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -17201,6 +17317,7 @@
         1096
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 12,
       "metrics": {
         "32": {
           "lexical": {
@@ -17441,6 +17558,7 @@
         56
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 12,
       "metrics": {
         "32": {
           "lexical": {
@@ -17672,6 +17790,7 @@
         167
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 16,
       "metrics": {
         "32": {
           "lexical": {
@@ -17886,6 +18005,7 @@
         112
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 7,
       "metrics": {
         "32": {
           "lexical": {
@@ -18103,6 +18223,7 @@
         161
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 6,
       "metrics": {
         "32": {
           "lexical": {
@@ -18334,6 +18455,7 @@
         178
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 13,
       "metrics": {
         "32": {
           "lexical": {
@@ -18582,6 +18704,7 @@
         71
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 16,
       "metrics": {
         "32": {
           "lexical": {
@@ -18844,6 +18967,7 @@
         42
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 12,
       "metrics": {
         "32": {
           "lexical": {
@@ -19076,6 +19200,7 @@
         180
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 8,
       "metrics": {
         "32": {
           "lexical": {
@@ -19317,6 +19442,7 @@
         160
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 11,
       "metrics": {
         "32": {
           "lexical": {
@@ -19560,6 +19686,7 @@
         159
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {
@@ -19808,6 +19935,7 @@
         188
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 10,
       "metrics": {
         "32": {
           "lexical": {
@@ -20029,6 +20157,7 @@
         177
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 20,
       "metrics": {
         "32": {
           "lexical": {
@@ -20261,6 +20390,7 @@
         375
       ],
       "candidate_coverage": true,
+      "min_acceptable_cost": 9,
       "metrics": {
         "32": {
           "lexical": {

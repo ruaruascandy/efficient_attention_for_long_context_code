@@ -39,6 +39,19 @@ Learned vs lexical at 64 (hit, then line recall): win 13, loss 5, tie 9.
 | distance | 0.323 | 0.162 | 63.1 |
 | learned | 0.194 | 0.123 | 63.1 |
 
+Correct candidate fits 64 tokens: 31/31; largest minimum cost: 28.
+
+## Paired sample-hit comparisons at 64
+
+| split | comparison | wins | losses | ties | exact p |
+|---|---|---:|---:|---:|---:|
+| dev | learned vs lexical | 8 | 3 | 16 | 0.2266 |
+| dev | learned vs distance | 7 | 2 | 18 | 0.1797 |
+| dev | distance vs lexical | 3 | 3 | 21 | 1.0000 |
+| test | learned vs lexical | 4 | 2 | 25 | 0.6875 |
+| test | learned vs distance | 2 | 6 | 23 | 0.2891 |
+| test | distance vs lexical | 7 | 1 | 23 | 0.0703 |
+
 ## Internal validation disagreements at 64
 
 Selected lines are shown as line number @ distance; lower distance is nearer completion.
@@ -67,8 +80,8 @@ Selected lines are shown as line number @ distance; lower distance is nearer com
 
 - The 30 validation samples are development/regression data; they are not used for training.
 - Training rows are automatic copyable cases from the LCC test split; the split uses the hash of the first 40 lines, not a near-duplicate grouping.
-- Manual audit found two cross-split near-duplicates: train 8895 / test 9023 share 66 normalized lines; train 8258 / val 9092 share 65.
-- The 31 internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; every row has a correct candidate that fits 64 tokens, the most expensive requires 28.
+- The 2,000-row audit is in LCC_Ranker_2000_Audit.md; it records the cross-split examples.
+- Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.
 - Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.
 - The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.
 - This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses.
