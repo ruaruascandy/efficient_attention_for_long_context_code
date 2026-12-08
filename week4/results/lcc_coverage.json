@@ -1,4 +1,33 @@
 {
+  "provenance": {
+    "code": {
+      "reproduction_snapshot": "9af5b23",
+      "lab_result_commit": "275dc06",
+      "git_head": "9af5b23 (at the lab run; result committed as 275dc06)",
+      "git_dirty": "not recorded",
+      "reproduction_command": "cd week4 && python lcc_coverage.py --query prefix --local-tokens 64 --self-check",
+      "actual_command": "python lcc_coverage.py --self-check (defaults: query=prefix, local-tokens=64)"
+    },
+    "tokenizer": {
+      "path": "week3/_ref/tokenizer",
+      "tokenizer_json_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "model_weights": "N/A (coverage experiment tokenizes and retrieves evidence only)"
+    },
+    "environment": {
+      "python": "3.12 (lab traceback)",
+      "transformers": "lab record (not captured in 275dc06)",
+      "tokenizers": "lab record (not captured in 275dc06)",
+      "source": "lab record; future runs capture at runtime"
+    },
+    "inputs": {
+      "sample_jsonl": "results/lcc_sample_30/sample.jsonl (local; 30 rows; not committed)",
+      "sample_jsonl_sha256": "not captured in 275dc06; regenerate from LCC_Sample_Manifest.json",
+      "sample_rows": 30,
+      "manifest": "week4/LCC_Sample_Manifest.json",
+      "manifest_sha256": "a625384ad3116755b054f807981e48c24f782f9f7fe828d0964f443e1ffb1e65"
+    },
+    "note": "The first lab run did not record environment versions; the script records them on the next run."
+  },
   "summary": {
     "n": 30,
     "n_with_evidence": 27,

@@ -1,5 +1,16 @@
 # LCC coverage: prefix-only selectors
 
+## Provenance
+
+| item | value |
+|---|---|
+| code version | 9af5b23 (reproduction snapshot); lab result commit 275dc06 |
+| reproduction command | cd week4 && python lcc_coverage.py --query prefix --local-tokens 64 --self-check |
+| tokenizer | week3/_ref/tokenizer (Qwen); tokenizer.json sha256 c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539 |
+| model weights | N/A (coverage experiment tokenizes and retrieves evidence only) |
+| environment | Python 3.12; transformers/tokenizers: lab record (not captured in 275dc06) |
+| input | results/lcc_sample_30/sample.jsonl (30 rows, local); manifest week4/LCC_Sample_Manifest.json sha256 a625384ad3116755b054f807981e48c24f782f9f7fe828d0964f443e1ffb1e65 |
+
 n=30; query=prefix; free local window=64 Qwen tokens; budgets count only remote tokens; 27 samples have remote manual evidence (27 have any manual evidence; 3 docstrings have none).
 
 ## Checks

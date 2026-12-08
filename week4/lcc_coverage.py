@@ -6,18 +6,25 @@ last non-blank line. The last N tokens are a free local window; budgets 32/64/12
 count only additional remote tokens. Selection is greedy and skips a line that does
 not fit instead of stopping at the first oversized line.
 
-    python lcc_coverage.py --indices 186 2340 9707 --self-check
-    python lcc_coverage.py
+    cd week4
+    python lcc_coverage.py --query prefix --local-tokens 64 --self-check
+
+Use --indices for a smoke subset; the report records git HEAD, tokenizer, environment
+and input hashes automatically.
 """
 from __future__ import annotations
 
 import argparse
 import collections
 import csv
+import hashlib
+import importlib.metadata
 import io
 import json
 import keyword
+import platform
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -83,6 +90,62 @@ def prefix_names(tok, ctx: str, n_tokens: int) -> list[str]:
         ids = ids["input_ids"]
     text = tok.decode(ids[-n_tokens:])
     return names(text)
+
+
+def _rel(path) -> str:
+    try:
+        return str(Path(path).resolve().relative_to(PROJECT))
+    except Exception:
+        return str(path)
+
+
+def _sha(path) -> str:
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except Exception:
+        return "unavailable"
+
+
+def _version(pkg: str) -> str:
+    try:
+        return importlib.metadata.version(pkg)
+    except Exception:
+        return "unknown"
+
+
+def provenance(a, rows, tok) -> dict:
+    head, dirty = "unknown", None
+    try:
+        h = subprocess.run(["git", "rev-parse", "HEAD"], cwd=PROJECT,
+                           capture_output=True, text=True, timeout=5)
+        if h.returncode == 0:
+            head = h.stdout.strip()
+        s = subprocess.run(["git", "status", "--porcelain"], cwd=PROJECT,
+                           capture_output=True, text=True, timeout=5)
+        if s.returncode == 0:
+            dirty = bool(s.stdout.strip())
+    except Exception:
+        pass
+    tok_json = core.TOK_DIR / "tokenizer.json"
+    sample = Path(a.sample)
+    manifest = W4 / "LCC_Sample_Manifest.json"
+    repro = (f"cd week4 && python lcc_coverage.py --query {a.query} "
+             f"--local-tokens {a.local_tokens}" + (" --self-check" if a.self_check else ""))
+    return {
+        "code": {"git_head": head, "git_dirty": dirty,
+                 "reproduction_command": repro,
+                 "actual_command": " ".join([Path(sys.executable).name] + sys.argv)},
+        "tokenizer": {"path": _rel(core.TOK_DIR),
+                      "tokenizer_json_sha256": _sha(tok_json),
+                      "model_weights": "N/A (coverage experiment tokenizes and retrieves evidence only)"},
+        "environment": {"python": platform.python_version(),
+                        "transformers": _version("transformers"),
+                        "tokenizers": _version("tokenizers"),
+                        "source": "runtime capture"},
+        "inputs": {"sample_jsonl": _rel(sample), "sample_jsonl_sha256": _sha(sample),
+                   "sample_rows": len(rows),
+                   "manifest": _rel(manifest), "manifest_sha256": _sha(manifest)},
+    }
 
 
 def scope_start(lines: list[str], target_indent: int) -> int:
@@ -190,6 +253,7 @@ def main() -> int:
     if a.indices:
         rows = [r for r in rows if r["index"] in a.indices]
     verdicts = {r["index"]: r for r in csv.DictReader(io.StringIO(a.csv.read_text(encoding="utf-8-sig")))}
+    prov = provenance(a, rows, tok)
 
     results = []
     strict_ok = 0
@@ -298,11 +362,20 @@ def main() -> int:
                "budgets": {}}
     for b in BUDGETS:
         summary["budgets"][str(b)] = {"struct": agg("struct", b), "lex": agg("lex", b)}
-    out = {"summary": summary, "rows": results}
+    out = {"provenance": prov, "summary": summary, "rows": results}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines_md = ["# LCC coverage: prefix-only selectors", "",
+                "## Provenance", "",
+                "| item | value |", "|---|---|",
+                f"| code | git HEAD {prov['code']['git_head']} (dirty: {prov['code']['git_dirty']}) |",
+                f"| reproduction | {prov['code']['reproduction_command']} |",
+                f"| tokenizer | {prov['tokenizer']['path']} (Qwen), tokenizer.json sha256 {prov['tokenizer']['tokenizer_json_sha256']} |",
+                f"| model weights | {prov['tokenizer']['model_weights']} |",
+                f"| environment | Python {prov['environment']['python']}, transformers {prov['environment']['transformers']}, tokenizers {prov['environment']['tokenizers']} |",
+                f"| input | {prov['inputs']['sample_jsonl']} ({prov['inputs']['sample_rows']} rows), sha256 {prov['inputs']['sample_jsonl_sha256']}; manifest {prov['inputs']['manifest']}, sha256 {prov['inputs']['manifest_sha256']} |",
+                "",
                 f"n={len(rows)}; query={a.query}; free local window={a.local_tokens} Qwen tokens; "
                 f"budgets count only remote tokens; {remote_rows} samples have remote manual evidence "
                 f"({evidence_rows} have any manual evidence; 3 docstrings have none).", "",

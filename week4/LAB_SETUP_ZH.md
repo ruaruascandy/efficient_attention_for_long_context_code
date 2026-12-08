@@ -861,10 +861,11 @@ python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
 13 个超出受限子集），因此 analyzer_union 不能直接套到 LCC，需要先定义 target
 证据并做人工标注。
 
-覆盖率分析（严格 analyzer / relaxed structural / lexical）：
+覆盖率分析（严格 analyzer / relaxed structural / lexical），在仓库根目录运行：
 
 ```bash
-python lcc_coverage.py
+cd week4
+python lcc_coverage.py --query prefix --local-tokens 64 --self-check
 ```
 
 输出 `LCC_Coverage_Report.md` 和 `results/lcc_coverage.json`；实验室运行结果已提交。
