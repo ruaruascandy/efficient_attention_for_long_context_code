@@ -872,3 +872,16 @@ python lcc_coverage.py --query prefix --local-tokens 64 --self-check
 
 验收脚本和全量脚本分别写 `LCC_Acceptance_Report.md` / `results/lcc_acceptance.json`
 和 `LCC_Coverage_Report.md` / `results/lcc_coverage.json`；实验室运行结果已提交。
+
+排序实验（独立 LCC train 文件 + dev 30 回归集）：
+
+```bash
+cd week4
+python lcc_rank_data.py --n 400
+python lcc_ranker.py
+```
+
+`lcc_rank_data.py` 从 LCC train 抽可整行复制的样本，按 source hash 划分 train/val/test，
+结果写到 `results/lcc_rank_data/`（本地，不提交）。`lcc_ranker.py` 只训练外部 train split，
+dev 30 不参与训练；主结果固定 64-token 远端预算，输出 `LCC_Ranker_Report.md` /
+`results/lcc_ranker.json`。
