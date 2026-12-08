@@ -1,22 +1,22 @@
-# LCC 30-sample verification audit
+# LCC 30-sample 核验审计
 
-English version: [LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md).
+英文版：[LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md)。
 
-Rows: 30; all verdicts filled; dates ISO; source: `LCC_Sample_Verification_ZH.csv`.
+共 30 行；27 条 code / 3 条 docstring；日期 ISO；源：`_zh_fixed.csv`。
 
-## Per-row audit
+## 逐行审计
 
-| index | type | copyable | evidence lines | cited lines | target-name overlap | status |
+| index | 类型 | copyable | 证据行 | 引用行数 | target 名重叠 | 状态 |
 |---:|---|---|---|---:|---:|---|
 | 186 | code | no | 182-183;188-199;218 | 15 | 3 (environ, os, self) | OK |
 | 407 | code | no | 132;138-139;202-203;206-216 | 16 | 5 (_sess, feed_dict, predict_op, run, self) | OK |
 | 1332 | code | no | 238-240;241-242;389;462-466;496 | 12 | 3 (in, langle, par) | OK |
-| 1373 | code | no | 28;105;144;172-180;204-217 | 26 | 3 (getQuery, key, response) | BROAD; CORRECTED |
+| 1373 | code | no | 28;105;144;172-180;204-217 | 26 | 3 (getQuery, key, response) | BROAD; NOTE_FIXED |
 | 1672 | code | no | 2;160;172-173;181-182;185;200;216 | 9 | 5 (bitbake, boot_pkg, c, rootfs_pkg, s) | OK |
-| 2066 | code | no | 354-357;371-373;476-481 | 13 | 6 (CONT, INIT, _instrument, int, query) | OK |
+| 2066 | code | no | 354-357;371-373;476-481 | 13 | 6 (CONT, INIT, _instrument, int, query) | OK; NOTE_FIXED |
 | 2340 | code | yes | 17-18;391;485-500;508-513;524-525 | 27 | 3 (QSAR, atoms, qsar) | BROAD |
 | 2368 | code | no | 9;24;60-64;72-76;200-201 | 14 | 4 (_context, self, subplotName, subplots) | OK |
-| 2417 | code | no | 29;178;201;243;362;368-379 | 17 | 3 (OLPROTO_VER_NINETH, if, selversion) | OK |
+| 2417 | code | no | 29;178;201;243;362;368-379 | 17 | 3 (OLPROTO_VER_NINETH, if, selversion) | OK; NOTE_FIXED |
 | 2539 | code | no | 186;219;221;267-268;277-278;283 | 8 | 3 (modesmat, nmodes, zern_data) | OK |
 | 3277 | code | yes | 29;790-794;801-805 | 11 | 4 (False, fail_on_error, install, output) | OK |
 | 3343 | code | no | 40;271;493-494;512;524;531;538-539 | 9 | 4 (oldsid, self, sid2streaminfo, stream) | OK |
@@ -35,19 +35,21 @@ Rows: 30; all verdicts filled; dates ISO; source: `LCC_Sample_Verification_ZH.cs
 | 7988 | code | no | 18;326;387-392 | 8 | 3 (err, out, p) | OK |
 | 8794 | code | no | 1127;1136-1143;1165-1169;1185;1199;1223 | 17 | 3 (complex, if, student_float) | OK |
 | 8798 | code | no | 328;373;606;610-618 | 12 | 3 (change, estimate, original_values) | OK |
-| 9707 | code | no | 1173-1184;1194-1196 | 15 | 2 (connect, stream) | OK; CORRECTED |
+| 9707 | docstring | no | - | 0 | 0 () | OK; MANUAL_DOCSTRING |
 | 9733 | code | no | 60;64-65;159-161;174-177;184;191-194;229 | 16 | 5 (offset, rpdeskNext, self, tagDESKTOP, temp_profile) | OK |
 | 9948 | code | no | 264;317-319;328-329 | 6 | 4 (_concat, callable, env_c, if) | OK |
 
-## Corrections
+## 人工纠正
 
-- 9707: `verdict_target_type` docstring -> code; `evidence_lines` empty -> `1173-1184;1194-1196`; note updated.
-- 1373: `verdict_copyable` unsure -> no (full target line is not in the context; names alone do not count).
+- 9707：人工核验为 IOStream 类 docstring 内的 testcode 示例，`verdict_target_type=docstring`，`evidence_lines` 留空；自动预检只标了 3713、5088。
+- 1373：`verdict_copyable=no`；备注改为“前文有同义赋值但等号前空格不同；215–217 行检查 key”。
+- 2066：备注纠正：357 行是 `self._instrument = instrument`，373 行才是查询。
+- 2417：备注改为“部分支持：版本比较写法可推，NINETH 阈值不可唯一确定”。
 
-## Broad evidence ranges (optional tightening, not errors)
+## 偏宽证据（可选收紧，不是错误）
 
 1373 (26 lines), 2340 (27 lines), 3908 (30 lines), 4349 (21 lines), 6632 (23 lines), 7144 (22 lines), 7780 (36 lines)
 
-All ranges are within 1..context_lines; no code row lacks evidence; the three full-line copyable rows (2340, 3277, 5224) are marked yes; the two docstring targets (3713, 5088) have empty evidence as intended.
+所有范围都在 1..context_lines；代码行没有缺证据；3 条整行可复制（2340、3277、5224）已标 yes；3 条 docstring（3713、5088、9707）证据行为空。
 
-The evidence lines are the auditor's selections; the audit checks range validity and that each selection contains identifiers from the target. It does not prove that the selection is the unique minimal evidence set.
+证据行是核验者选择；审计只检查行号有效、没有把 target 算进去、并且每条引用包含 target 中的标识符；它不能证明这组证据是唯一最小集。

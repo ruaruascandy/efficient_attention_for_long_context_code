@@ -16,7 +16,7 @@ columns and verdicts, with `evidence_note` translated.
 | `target` | the next line (do not edit) |
 | `context_lines` / `target_chars` | context size (do not edit) |
 | `precheck_copyable` | script pre-check: target is an entire line already present in the context |
-| `precheck_docstring` | script/excerpt pre-check: docstring continuation (3713, 5088) |
+| `precheck_docstring` | pre-check: suspected docstring continuation (3713, 5088); manual review adds 9707, a testcode example inside a class docstring |
 | `precheck_analyzer` | Week-2 analyzer error |
 | `verdict_target_ok` | `yes` / `no` / `unsure`: is the target a valid next line |
 | `verdict_target_type` | `code` / `docstring` / `comment` / `other` |
@@ -27,8 +27,10 @@ columns and verdicts, with `evidence_note` translated.
 
 ## Current verdicts
 
-30/30 rows filled; 2 docstring targets (3713, 5088) with empty evidence; 3
-whole-line copyable targets (2340, 3277, 5224); dates `2026-12-08`.
+30/30 rows filled; 3 docstring targets (3713, 5088, 9707) with empty evidence;
+3 whole-line copyable targets (2340, 3277, 5224); dates `2026-12-08`.
 
-Corrections applied after the audit: 9707 `docstring -> code` and evidence
-`1173-1184;1194-1196`; 1373 `copyable: unsure -> no`.
+Corrections after the audit: 9707 is a Python example inside the IOStream class
+docstring (`.. testcode::`), so it is `docstring` with empty evidence (the automatic
+pre-check only flagged 3713 and 5088); 1373 `copyable: unsure -> no`; notes for 2066
+and 2417 were corrected.

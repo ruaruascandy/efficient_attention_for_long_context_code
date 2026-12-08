@@ -36,7 +36,7 @@ CSV 中 `precheck_*` 是脚本预检，不是你的结论；`verdict_*` 才是�
 | `target` | 不要改，下一行 target |
 | `context_lines` / `target_chars` | 不要改 |
 | `precheck_copyable` | 脚本预检：target 整行（去首尾空白）是否等于 context 中某一整行 |
-| `precheck_docstring` | 脚本/摘录预检：是否为 docstring 续行（仅 3713、5088） |
+| `precheck_docstring` | 自动预检：是否疑似 docstring 续行（仅 3713、5088；人工核验另确认 9707 也是 docstring 内 testcode 示例） |
 | `precheck_analyzer` | week2 analyzer 的失败原因 |
 | `verdict_target_ok` | `yes` / `no` / `unsure`：target 是否确实是原始代码的下一行、且是有效样本 |
 | `verdict_target_type` | `code` / `docstring` / `comment` / `other` |

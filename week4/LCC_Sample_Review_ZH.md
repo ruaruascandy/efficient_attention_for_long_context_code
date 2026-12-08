@@ -6,7 +6,8 @@
 
 > **说明**：下面是脚本自动检查 + 30 条摘录的初审，不等同于完整人工核验。
 > 完整 context 的逐条确认、target 的证据行标注尚未完成；3/30“可复制”和
-> 2/30“docstring 续行”是启发式判断，需要人工确认。
+> 自动预检标了 2/30“docstring 续行”（3713、5088）；人工核验确认 9707 也是
+> IOStream 类 docstring 内的 testcode 示例，最终为 3 条 docstring。
 
 **人工核验请先看可读版**：运行 `python lcc_export_readable.py`，打开 `results/lcc_readable/README.md`（每条一个文件夹，含 `context.py`、带行号的 `context_numbered.txt`、`target.txt`、`review.md`）。不要直接读 `sample.jsonl`。
 
@@ -20,7 +21,8 @@
 - 0 条空 target、0 条多行 target、0 条 context 缺末尾换行；
 - 3/30 的 target 整行（去首尾空白）在 context 中出现过（indices 2340、3277、5224），可被“复制”；变量名或子串出现不算；
 - 最后 5 行内没有 target，因此不存在尾行直接复制；
-- 2/30 的 target 是 docstring/说明文字续行（indices 3713、5088），不是可执行代码；
+- 自动预检标 2/30 的 target 是 docstring/说明文字续行（indices 3713、5088）；人工核验确认
+  9707 也是 IOStream 类 docstring 内 testcode 示例，最终 3 条 docstring（3713、5088、9707）；
 - context 长度 201–1,223 行。
 
 Analyzer 适用性（第 2 周 `analyze()`）：0/30 可解析。

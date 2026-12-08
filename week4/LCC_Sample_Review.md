@@ -7,7 +7,9 @@
 > **Note:** this is an automated pre-check plus a read of the 30 excerpts, not the
 > full manual review. Item-by-item confirmation against the full contexts and
 > annotation of the evidence lines are still pending; 3/30 "copyable" and 2/30
-> "docstring continuation" are heuristic flags that need human confirmation.
+> "docstring continuation" are pre-check flags. Manual review adds 9707 as a Python
+> example inside the IOStream class docstring (.. testcode::), so there are 3 docstring
+> targets in the final verdicts.
 
 **For human review, use the readable bundle**: run `python lcc_export_readable.py` and open `results/lcc_readable/README.md` (one folder per item with `context.py`, numbered context, `target.txt` and `review.md`). Do not read `sample.jsonl` by hand.
 

@@ -856,6 +856,7 @@ python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
 `python lcc_export_readable.py`，打开 `results/lcc_readable/README.md` 按条查看
 （每条含 `context.py`、带行号版本、`target.txt`、`review.md`）。人工核验结论已写入
 `LCC_Sample_Review.md`：30/30 可抓取、0 空 target、3/30 可从 context 复制、
-2/30 是 docstring 续行；week2 analyzer 在 30/30 上无法解析（17 个语法/缩进错误，
+自动预检 2/30 是 docstring 续行（3713、5088），人工核验另确认 9707 也是 docstring 内 testcode
+示例（最终 3 条）；week2 analyzer 在 30/30 上无法解析（17 个语法/缩进错误，
 13 个超出受限子集），因此 analyzer_union 不能直接套到 LCC，需要先定义 target
 证据并做人工标注。
