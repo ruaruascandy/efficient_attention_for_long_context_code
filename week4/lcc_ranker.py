@@ -256,7 +256,7 @@ def main() -> int:
     for m in ("lexical", "distance", "learned"):
         s = summary["budgets"]["dev"][str(MAIN_BUDGET)][m]
         lines_md.append(f"| {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | {s['mean_cost']:.1f} |")
-    lines_md += ["", f"Learned vs lexical at 64: win {wins}, loss {losses}, tie {ties}.", "",
+    lines_md += ["", f"Learned vs lexical at 64 (hit, then line recall): win {wins}, loss {losses}, tie {ties}.", "",
                  "## Supplementary budgets (dev)", "",
                  "| budget | method | hit rate | line recall | mean cost |",
                  "|---:|---|---:|---:|---:|"]
@@ -264,7 +264,7 @@ def main() -> int:
         for m in ("lexical", "distance", "learned"):
             s = summary["budgets"]["dev"][str(b)][m]
             lines_md.append(f"| {b} | {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | {s['mean_cost']:.1f} |")
-    lines_md += ["", "## Held-out test split (copyable train files)", "",
+    lines_md += ["", "## Held-out test split (copyable test files)", "",
                  "| method | hit rate | line recall | mean cost |", "|---|---:|---:|---:|"]
     if test_rows:
         for m in ("lexical", "distance", "learned"):
@@ -282,7 +282,8 @@ def main() -> int:
                             f"{m['lexical']['hit']} | {m['distance']['hit']} | {m['learned']['hit']} |")
     lines_md += ["", "## Notes", "",
                  "- The 30 validation samples are development/regression data; they are not used for training.",
-                 "- Training rows are automatic copyable cases from LCC train, split by a source hash of the first 40 lines.",
+                 "- Training rows are automatic copyable cases from the LCC test split, split by a source hash of the first 40 lines.",
+                 "- The held-out test is small; a +2/31 hit difference is not a reliable ranking gain.",
                  "- Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.",
                  "- The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.",
                  "- This is a small pilot; use the held-out test split as the primary check, not the dev wins/losses."]

@@ -12,7 +12,7 @@ Train rows: 234; val: 30; test: 31; dev: 27.
 | distance | 0.222 | 0.040 | 63.4 |
 | learned | 0.630 | 0.167 | 63.4 |
 
-Learned vs lexical at 64: win 13, loss 5, tie 9.
+Learned vs lexical at 64 (hit, then line recall): win 13, loss 5, tie 9.
 
 ## Supplementary budgets (dev)
 
@@ -31,13 +31,20 @@ Learned vs lexical at 64: win 13, loss 5, tie 9.
 | 256 | distance | 0.370 | 0.086 | 255.2 |
 | 256 | learned | 0.852 | 0.364 | 255.4 |
 
-## Held-out test split (copyable train files)
+## Held-out test split (copyable test files)
 
 | method | hit rate | line recall | mean cost |
 |---|---:|---:|---:|
 | lexical | 0.129 | 0.108 | 63.3 |
 | distance | 0.000 | 0.000 | 63.2 |
 | learned | 0.194 | 0.123 | 63.1 |
+
+## Reading the held-out test
+
+At 64 tokens the held-out split has 31 rows: lexical hits 4, learned hits 6; exact McNemar
+p = 0.6875. The dev hit-only paired count is 8 wins / 3 losses / 16 ties (p = 0.2266);
+the 13/5/9 line above is based on hit then line recall. This pilot therefore does not
+establish a reliable learned-ranker gain.
 
 ## Acceptance-style rows (dev)
 
@@ -50,7 +57,8 @@ Learned vs lexical at 64: win 13, loss 5, tie 9.
 ## Notes
 
 - The 30 validation samples are development/regression data; they are not used for training.
-- Training rows are automatic copyable cases from LCC train, split by a source hash of the first 40 lines.
+- Training rows are automatic copyable cases from the LCC test split, split by a source hash of the first 40 lines.
+- The held-out test is small; a +2/31 hit difference is not a reliable ranking gain.
 - Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.
 - The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.
 - This is a small pilot; use the held-out test split as the primary check, not the dev wins/losses.
