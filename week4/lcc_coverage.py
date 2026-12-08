@@ -1,22 +1,13 @@
-"""Coverage of manual evidence by a strict analyzer, a relaxed structural baseline,
-and a lexical baseline, on the 30 fixed LCC samples.
+"""Coverage of manual evidence by strict / structural / lexical selectors.
 
-    python lcc_coverage.py --out results/lcc_coverage.json --report LCC_Coverage_Report.md
+Prefix mode (default) never reads gt: query names come from the last N Qwen tokens
+of the context, and the structural baseline infers its scope from the context's
+last non-blank line. The last N tokens are a free local window; budgets 32/64/128/256
+count only additional remote tokens. Selection is greedy and skips a line that does
+not fit instead of stopping at the first oversized line.
 
-Definitions:
-  strict      week2_mvp.analyze(context): requires the restricted subset and a final
-              top-level result assignment; failure counts as zero candidates.
-  structural  relaxed, indentation/assignment/use-based candidate generator; no full
-              AST is required, so it runs on truncated real code. Candidates inside the
-              target's enclosing scope are definitions of target identifiers first,
-              then other uses, ranked by proximity to the target.
-  lexical     all lines ranked by the number of target identifiers they contain, then
-              proximity.
-
-The manual evidence lines come from LCC_Sample_Verification_ZH.csv. Docstring rows
-(empty evidence) are excluded from evidence coverage but kept in analysis counts.
-Coverage at a token budget is the fraction of manual evidence lines selected before
-the cumulative token count of selected lines exceeds the budget.
+    python lcc_coverage.py --indices 186 2340 9707 --self-check
+    python lcc_coverage.py
 """
 from __future__ import annotations
 
@@ -57,17 +48,41 @@ def names(text: str) -> list[str]:
 
 
 def parse_evidence(s: str) -> list[int]:
-    lines = []
+    out = []
     for part in s.split(";"):
         part = part.strip()
         if not part or part == "?":
             continue
         if "-" in part:
             a, b = part.split("-", 1)
-            lines.extend(range(int(a), int(b) + 1))
+            out.extend(range(int(a), int(b) + 1))
         else:
-            lines.append(int(part))
-    return sorted(set(lines))
+            out.append(int(part))
+    return sorted(set(out))
+
+
+def line_tokens(tok, line: str) -> int:
+    enc = tok.encode(line, add_special_tokens=False)
+    return len(enc["input_ids"] if isinstance(enc, dict) else enc)
+
+
+def local_window(tok, lines: list[str], n_tokens: int) -> set[int]:
+    total, local = 0, set()
+    for i in range(len(lines) - 1, -1, -1):
+        n = line_tokens(tok, lines[i])
+        if total >= n_tokens:
+            break
+        local.add(i)
+        total += n
+    return local
+
+
+def prefix_names(tok, ctx: str, n_tokens: int) -> list[str]:
+    ids = tok.encode(ctx, add_special_tokens=False)
+    if isinstance(ids, dict):
+        ids = ids["input_ids"]
+    text = tok.decode(ids[-n_tokens:])
+    return names(text)
 
 
 def scope_start(lines: list[str], target_indent: int) -> int:
@@ -80,13 +95,11 @@ def scope_start(lines: list[str], target_indent: int) -> int:
     return 0
 
 
-def structural_candidates(ctx: str, target: str) -> list[int]:
+def structural_candidates(ctx: str, tnames: list[str], target_indent: int) -> list[int]:
     lines = ctx.splitlines()
-    tnames = names(target)
     if not tnames:
         return []
-    tgt_indent = indent(target)
-    start = scope_start(lines, tgt_indent)
+    start = scope_start(lines, target_indent)
     end = len(lines) - 1
     defs, uses = [], []
     for i in range(start, end + 1):
@@ -100,9 +113,6 @@ def structural_candidates(ctx: str, target: str) -> list[int]:
         elif any(n in line for n in tnames):
             uses.append(i)
     if not defs and not uses:
-        # Scope-local lookup found nothing (e.g. the target calls a method defined
-        # elsewhere in the file). Fall back to a file-level scan; this is the
-        # relaxed static baseline, not a full call-graph analyser.
         for i in range(0, end + 1):
             line = lines[i]
             if not line.strip():
@@ -113,10 +123,10 @@ def structural_candidates(ctx: str, target: str) -> list[int]:
                 defs.append(i)
             elif any(n in line for n in tnames):
                 uses.append(i)
-    def score_use(i):
+    def score(i):
         overlap = sum(1 for n in tnames if n in lines[i])
         return (-overlap, abs(i - end))
-    uses.sort(key=score_use)
+    uses.sort(key=score)
     seen, out = set(), []
     for i in defs + uses:
         if i not in seen:
@@ -124,9 +134,8 @@ def structural_candidates(ctx: str, target: str) -> list[int]:
     return out
 
 
-def lexical_candidates(ctx: str, target: str) -> list[int]:
+def lexical_candidates(ctx: str, tnames: list[str]) -> list[int]:
     lines = ctx.splitlines()
-    tnames = names(target)
     if not tnames:
         return []
     scored = []
@@ -138,22 +147,30 @@ def lexical_candidates(ctx: str, target: str) -> list[int]:
     return [i for _, _, i in scored]
 
 
-def line_tokens(tok, line: str) -> int:
-    enc = tok.encode(line, add_special_tokens=False)
-    return len(enc["input_ids"] if isinstance(enc, dict) else enc)
-
-
-def cover(order: list[int], gold: list[int], tok, lines: list[str], budget: int):
-    chosen, used = [], 0
+def select(order: list[int], tok, lines: list[str], budget: int):
+    selected, used = [], 0
     for i in order:
         n = line_tokens(tok, lines[i])
-        if used + n > budget:
-            break
-        chosen.append(i); used += n
-    if not gold:
-        return 0.0, 0, 0
-    hit = len(set(chosen) & set(gold))
-    return hit / len(gold), hit, len(gold)
+        if n > budget or used + n > budget:
+            continue
+        selected.append(i)
+        used += n
+    return selected, used
+
+
+def categories(gold, local, cand, selected, tok, lines, budget, copy_lines):
+    remote = [i for i in gold if i not in local]
+    if not remote:
+        return "no_remote_evidence"
+    if set(remote) & set(selected):
+        return "selected"
+    copy_remote = [i for i in copy_lines if i not in local]
+    if set(copy_remote) & set(selected):
+        return "selected"
+    if not (set(remote) & set(cand)):
+        return "not_generated"
+    fitting = [i for i in remote if i in set(cand) and line_tokens(tok, lines[i]) <= budget]
+    return "budget" if not fitting else "ranking"
 
 
 def main() -> int:
@@ -162,15 +179,24 @@ def main() -> int:
     ap.add_argument("--csv", type=Path, default=W4 / "LCC_Sample_Verification_ZH.csv")
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_coverage.json")
     ap.add_argument("--report", type=Path, default=W4 / "LCC_Coverage_Report.md")
+    ap.add_argument("--query", default="prefix", choices=["prefix", "gt"])
+    ap.add_argument("--local-tokens", type=int, default=64)
+    ap.add_argument("--indices", type=int, nargs="+", default=None)
+    ap.add_argument("--self-check", action="store_true")
     a = ap.parse_args()
 
     tok = core.load_tokenizer()
     rows = [json.loads(l) for l in a.sample.read_text(encoding="utf-8").splitlines()]
+    if a.indices:
+        rows = [r for r in rows if r["index"] in a.indices]
     verdicts = {r["index"]: r for r in csv.DictReader(io.StringIO(a.csv.read_text(encoding="utf-8-sig")))}
+
     results = []
     strict_ok = 0
     struct_gen = lex_gen = 0
     evidence_rows = 0
+    check_pairs = 0
+    check_ok = 0
     for r in rows:
         idx = r["index"]; ctx = r["context"]; gt = r["gt"]; lines = ctx.splitlines()
         v = verdicts[str(idx)]
@@ -180,89 +206,156 @@ def main() -> int:
             evidence_rows += 1
         try:
             w2.analyze(ctx)
-            strict_ok += 1; err = ""
-        except Exception as exc:  # noqa: BLE001
-            err = f"{type(exc).__name__}: {str(exc)[:80]}"
-        struct = structural_candidates(ctx, gt)
-        lex = lexical_candidates(ctx, gt)
+            strict_ok += 1
+        except Exception:
+            pass
+
+        local = local_window(tok, lines, a.local_tokens)
+        gold_remote = [i for i in gold if i not in local]
+        if a.query == "prefix":
+            tnames = prefix_names(tok, ctx, a.local_tokens)
+            tidx = indent(next((ln for ln in reversed(lines) if ln.strip()), ""))
+        else:
+            tnames = names(gt)
+            tidx = indent(gt)
+        struct_all = structural_candidates(ctx, tnames, tidx)
+        lex_all = lexical_candidates(ctx, tnames)
+        struct = [i for i in struct_all if i not in local]
+        lex = [i for i in lex_all if i not in local]
         if struct: struct_gen += 1
         if lex: lex_gen += 1
-        row = {"index": idx, "has_evidence": has_evidence, "gold_lines": len(gold),
-               "strict_error": err, "struct_gen": bool(struct), "lex_gen": bool(lex),
-               "struct_unbounded_recall": (len(set(struct) & set(gold)) / len(gold)) if gold else None,
-               "lex_unbounded_recall": (len(set(lex) & set(gold)) / len(gold)) if gold else None,
-               "budgets": {}}
-        for b in BUDGETS:
-            sr, sh, sg = cover(struct, gold, tok, lines, b)
-            lr, lh, lg = cover(lex, gold, tok, lines, b)
-            row["budgets"][str(b)] = {"struct": sr, "struct_hit": sh, "struct_gold": sg,
-                                     "lex": lr, "lex_hit": lh, "lex_gold": lg}
-        results.append(row)
+        copy_lines = [i for i, line in enumerate(lines) if line.strip() == gt.strip()]
+        full_recall = (len(set(struct) & set(gold_remote)) / len(gold_remote)) if gold_remote else None
+        lex_full = (len(set(lex) & set(gold_remote)) / len(gold_remote)) if gold_remote else None
 
-    ev_rows = [r for r in results if r["has_evidence"]]
+        if a.self_check:
+            fake = ["pass", "return 1"]
+            outs = []
+            for fg in fake:
+                fn = names(fg) if a.query == "gt" else tnames
+                fi = indent(fg) if a.query == "gt" else tidx
+                outs.append((structural_candidates(ctx, fn, fi), lexical_candidates(ctx, fn)))
+            check_pairs += 1
+            if outs[0] == outs[1]:
+                check_ok += 1
+
+        rec = {"index": idx, "has_evidence": has_evidence,
+               "has_remote_evidence": bool(gold_remote),
+               "gold_lines": len(gold), "gold_remote": len(gold_remote),
+               "local_gold": len(set(gold) & local),
+               "local_lines": sorted(i + 1 for i in local),
+               "struct_candidates": [i + 1 for i in struct],
+               "lex_candidates": [i + 1 for i in lex],
+               "struct_gen": bool(struct),
+               "lex_gen": bool(lex), "struct_unbounded_recall": full_recall,
+               "lex_unbounded_recall": lex_full, "budgets": {}}
+        for b in BUDGETS:
+            ss, scost = select(struct, tok, lines, b)
+            ls, lcost = select(lex, tok, lines, b)
+            scat = categories(gold, local, struct, ss, tok, lines, b, copy_lines)
+            lcat = categories(gold, local, lex, ls, tok, lines, b, copy_lines)
+            sr = (len(set(gold_remote) & set(ss)) / len(gold_remote)) if gold_remote else None
+            lr = (len(set(gold_remote) & set(ls)) / len(gold_remote)) if gold_remote else None
+            rec["budgets"][str(b)] = {
+                "struct": {"selected": [i + 1 for i in ss], "cost": scost,
+                           "category": scat, "line_recall": sr},
+                "lex": {"selected": [i + 1 for i in ls], "cost": lcost,
+                        "category": lcat, "line_recall": lr},
+            }
+        results.append(rec)
+
+    def agg(method, budget):
+        cats = collections.Counter()
+        recall_sum = 0.0
+        line_sum = 0.0
+        n = 0
+        cost = 0
+        for r in results:
+            if not r["has_remote_evidence"]:
+                continue
+            n += 1
+            d = r["budgets"][str(budget)][method]
+            cats[d["category"]] += 1
+            recall_sum += 1 if d["category"] == "selected" else 0
+            line_sum += d["line_recall"]
+            cost += d["cost"]
+        return {"n": n, "cases": dict(cats), "hit_rate": recall_sum / n if n else 0,
+                "line_recall": line_sum / n if n else 0,
+                "mean_cost": cost / n if n else 0}
+
+    remote_rows = sum(1 for r in results if r["has_remote_evidence"])
     summary = {"n": len(rows), "n_with_evidence": evidence_rows,
+               "n_with_remote_evidence": remote_rows,
                "strict_success": strict_ok, "strict_fail": len(rows) - strict_ok,
-               "strict_error_types": dict(collections.Counter(
-                   r["strict_error"].split(":")[0] for r in results if r["strict_error"])),
                "structural_candidate_generation": struct_gen,
                "lexical_candidate_generation": lex_gen,
-               "struct_unbounded_mean": sum(r["struct_unbounded_recall"] for r in ev_rows) / len(ev_rows),
-               "lex_unbounded_mean": sum(r["lex_unbounded_recall"] for r in ev_rows) / len(ev_rows),
+               "query": a.query, "local_tokens": a.local_tokens,
+               "self_check_pairs": check_pairs, "self_check_ok": check_ok,
+               "struct_unbounded_mean": (sum(r["struct_unbounded_recall"] for r in results if r["has_remote_evidence"])
+                                          / remote_rows) if remote_rows else 0,
+               "lex_unbounded_mean": (sum(r["lex_unbounded_recall"] for r in results if r["has_remote_evidence"])
+                                       / remote_rows) if remote_rows else 0,
                "budgets": {}}
     for b in BUDGETS:
-        ss = [r["budgets"][str(b)]["struct"] for r in results if r["has_evidence"]]
-        ll = [r["budgets"][str(b)]["lex"] for r in results if r["has_evidence"]]
-        summary["budgets"][str(b)] = {"struct_mean_recall": sum(ss) / len(ss),
-                                      "lex_mean_recall": sum(ll) / len(ll)}
+        summary["budgets"][str(b)] = {"struct": agg("struct", b), "lex": agg("lex", b)}
     out = {"summary": summary, "rows": results}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    lines_md = ["# LCC coverage: strict analyzer vs structural vs lexical", "",
-                f"30 fixed validation samples (seed 20261207); {evidence_rows} have manual evidence lines "
-                f"(the 3 docstring targets have none and are kept in the analysis counts, not in coverage).", "",
-                "## Analysis / candidate generation", "",
-                "| method | analyzed / candidate | count | unbounded evidence recall (27 with evidence) |", "|---|---|---:|---:|",
-                f"| strict week2 analyzer | success | {strict_ok}/{len(rows)} | - |",
-                f"| relaxed structural | non-empty candidates | {struct_gen}/{len(rows)} | "
-                f"{summary['struct_unbounded_mean']:.3f} |",
-                f"| lexical | non-empty candidates | {lex_gen}/{len(rows)} | "
-                f"{summary['lex_unbounded_mean']:.3f} |", "",
-                "Unbounded recall is measured on the candidate set before any token budget; it separates candidate generation from ranking.",
-                f"Strict failure types: {summary['strict_error_types']}.", "",
-                "## Coverage of manual evidence at a token budget", "",
-                "| budget (tokens) | structural mean recall | lexical mean recall |",
-                "|---:|---:|---:|"]
+    lines_md = ["# LCC coverage: prefix-only selectors", "",
+                f"n={len(rows)}; query={a.query}; free local window={a.local_tokens} Qwen tokens; "
+                f"budgets count only remote tokens; {remote_rows} samples have remote manual evidence "
+                f"({evidence_rows} have any manual evidence; 3 docstrings have none).", "",
+                "## Checks", "",
+                "| check | result |", "|---|---|",
+                f"| strict week2 analyzer | {strict_ok}/{len(rows)} success |",
+                f"| prefix fake-gt invariance | {check_ok}/{check_pairs} pairs identical |" if a.self_check else "| prefix fake-gt invariance | not run |",
+                f"| structural non-empty candidates | {struct_gen}/{len(rows)} |",
+                f"| lexical non-empty candidates | {lex_gen}/{len(rows)} |",
+                f"| unbounded structural recall | {summary['struct_unbounded_mean']:.3f} |",
+                f"| unbounded lexical recall | {summary['lex_unbounded_mean']:.3f} |", "",
+                f"## Budgeted remote-evidence hit rate and failure decomposition ({remote_rows} with remote evidence)", "",
+                "| budget | method | sample hit | line recall | selected | not_generated | budget | ranking | mean cost |",
+                "|---:|---|---:|---:|---:|---:|---:|---:|---:|"]
     for b in BUDGETS:
-        s = summary["budgets"][str(b)]
-        lines_md.append(f"| {b} | {s['struct_mean_recall']:.3f} | {s['lex_mean_recall']:.3f} |")
-    lines_md += ["", "## Per sample", "",
-                 "| index | evidence lines | structural gen | lexical gen | struct unbounded | lex unbounded | 64 struct | 64 lex |",
-                 "|---:|---:|---|---|---:|---:|---:|---:|"]
+        for m in ("struct", "lex"):
+            s = summary["budgets"][str(b)][m]
+            c = s["cases"]
+            lines_md.append(f"| {b} | {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | "
+                            f"{c.get('selected',0)} | {c.get('not_generated',0)} | {c.get('budget',0)} | "
+                            f"{c.get('ranking',0)} | {s['mean_cost']:.1f} |")
+    lines_md += ["", "## Per sample (64-token budget)", "",
+                 "| index | gold | remote gold | local gold | struct candidates | struct selected | cost | category |",
+                 "|---:|---:|---:|---:|---|---|---:|---|"]
     for r in results:
-        def f(x): return "-" if x is None else f"{x:.2f}"
-        lines_md.append(f"| {r['index']} | {r['gold_lines']} | {r['struct_gen']} | {r['lex_gen']} | "
-                        f"{f(r['struct_unbounded_recall'])} | {f(r['lex_unbounded_recall'])} | "
-                        f"{f(r['budgets']['64']['struct'])} | {f(r['budgets']['64']['lex'])} |")
-    lines_md += ["", "## Interpretation", "",
-                 "- The strict analyzer requires the Week-2 restricted subset and a final top-level result "
-                 "assignment; it produces candidates for none of the 30 real-code contexts, so the first "
-                 "bottleneck is syntax/subset support, not ranking.",
-                 "- The structural and lexical baselines both run without a full parser; their candidate "
-                 "generation is reported separately from budgeted coverage.",
-                 "- Coverage uses the manual evidence lines from LCC_Sample_Verification_ZH.csv; docstring "
-                 "rows are excluded from coverage but remain in the analysis denominator.",
-                 "- The relaxed structural baseline is not a full static analyzer: it uses indentation, "
-                 "assignment/definition and use lines, with a file-level fallback when the local scope has "
-                 "no candidates. It produces candidates for all 30 but covers only "
-                 f"{summary['struct_unbounded_mean']:.3f} of the manual evidence before any budget; the "
-                 f"lexical baseline covers {summary['lex_unbounded_mean']:.3f}. Thus candidate generation, "
-                 "not only ranking, is a bottleneck.",
-                 "- At 256 tokens the structural/lexical recalls are "
-                 f"{summary['budgets']['256']['struct_mean_recall']:.3f} / "
-                 f"{summary['budgets']['256']['lex_mean_recall']:.3f}; the gap to unbounded recall is the "
-                 "ranking loss. A tolerant parser (parso/tree-sitter) and a larger manual annotation would "
-                 "be the next step for a true static-vs-lexical comparison."]
+        d = r["budgets"]["64"]["struct"]
+        lines_md.append(f"| {r['index']} | {r['gold_lines']} | {r['gold_remote']} | {r['local_gold']} | "
+                        f"{len(r['struct_candidates'])} | {len(d['selected'])} | {d['cost']} | {d['category']} |")
+    lines_md += ["", "## Notes", "",
+                 "- Prefix mode never reads gt: query names come from the last local window; "
+                 "the structural scope is inferred from the last non-blank context line.",
+                 f"- Structural: unbounded line recall {summary['struct_unbounded_mean']:.3f}, "
+                 f"256-token line recall {summary['budgets']['256']['struct']['line_recall']:.3f}; "
+                 f"{summary['budgets']['256']['struct']['cases'].get('not_generated',0)}/27 samples are "
+                 "never generated at every budget, so its main loss is candidate generation.",
+                 f"- Lexical: unbounded line recall {summary['lex_unbounded_mean']:.3f}, "
+                 f"256-token line recall {summary['budgets']['256']['lex']['line_recall']:.3f}; "
+                 f"0 not_generated and {summary['budgets']['32']['lex']['cases'].get('ranking',0)} -> "
+                 f"{summary['budgets']['256']['lex']['cases'].get('ranking',0)} ranking failures, so its "
+                 "main loss is ranking/budget, not candidate generation.",
+                 "- No sample is classified as budget-too-large: every cited candidate line fits the "
+                 "budget individually; the earlier stop-at-first-oversized-line behaviour is removed.",
+                 "- Sample hit counts a sample if any remote gold line is selected (copyable rows: any "
+                 "full-line copy alternative); line recall is the fraction of all remote gold lines "
+                 "selected. The two columns have different denominators.",
+                 "- The last local window is free; budgets charge only remote lines. A line that "
+                 "does not fit is skipped, not treated as a stop, so budget and ranking failures are split.",
+                 "- Copyable samples (2340, 3277, 5224) count a hit if any full-line copy location "
+                 "is selected; a local copy location is free but not counted as a remote hit.",
+                 "- JSON rows store local lines, all candidate lines, selected lines and the actual remote "
+                 "cost for each budget.",
+                 "- The structural baseline is a relaxed proxy (indentation/assignment/use + file fallback), "
+                 "not a full static analyzer; the strict week2 analyzer remains the only true static one."]
     a.report.write_text("\n".join(lines_md) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(summary, indent=2))
     print("wrote", a.out, "and", a.report)

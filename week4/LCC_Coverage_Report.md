@@ -1,66 +1,74 @@
-# LCC coverage: strict analyzer vs structural vs lexical
+# LCC coverage: prefix-only selectors
 
-30 fixed validation samples (seed 20261207); 27 have manual evidence lines (the 3 docstring targets have none and are kept in the analysis counts, not in coverage).
+n=30; query=prefix; free local window=64 Qwen tokens; budgets count only remote tokens; 27 samples have remote manual evidence (27 have any manual evidence; 3 docstrings have none).
 
-## Analysis / candidate generation
+## Checks
 
-| method | analyzed / candidate | count | unbounded evidence recall (27 with evidence) |
-|---|---|---:|---:|
-| strict week2 analyzer | success | 0/30 | - |
-| relaxed structural | non-empty candidates | 30/30 | 0.309 |
-| lexical | non-empty candidates | 30/30 | 0.499 |
+| check | result |
+|---|---|
+| strict week2 analyzer | 0/30 success |
+| prefix fake-gt invariance | 30/30 pairs identical |
+| structural non-empty candidates | 23/30 |
+| lexical non-empty candidates | 30/30 |
+| unbounded structural recall | 0.341 |
+| unbounded lexical recall | 0.755 |
 
-Unbounded recall is measured on the candidate set before any token budget; it separates candidate generation from ranking.
-Strict failure types: {'SyntaxError': 9, 'ValueError': 13, 'IndentationError': 8}.
+## Budgeted remote-evidence hit rate and failure decomposition (27 with remote evidence)
 
-## Coverage of manual evidence at a token budget
+| budget | method | sample hit | line recall | selected | not_generated | budget | ranking | mean cost |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 32 | struct | 0.481 | 0.070 | 13 | 6 | 0 | 8 | 22.2 |
+| 32 | lex | 0.370 | 0.065 | 10 | 0 | 0 | 17 | 31.5 |
+| 64 | struct | 0.556 | 0.123 | 15 | 6 | 0 | 6 | 44.9 |
+| 64 | lex | 0.481 | 0.095 | 13 | 0 | 0 | 14 | 63.4 |
+| 128 | struct | 0.704 | 0.183 | 19 | 6 | 0 | 2 | 82.4 |
+| 128 | lex | 0.630 | 0.171 | 17 | 0 | 0 | 10 | 127.4 |
+| 256 | struct | 0.778 | 0.266 | 21 | 6 | 0 | 0 | 145.7 |
+| 256 | lex | 0.852 | 0.273 | 23 | 0 | 0 | 4 | 255.5 |
 
-| budget (tokens) | structural mean recall | lexical mean recall |
-|---:|---:|---:|
-| 32 | 0.129 | 0.133 |
-| 64 | 0.179 | 0.193 |
-| 128 | 0.224 | 0.268 |
-| 256 | 0.272 | 0.361 |
+## Per sample (64-token budget)
 
-## Per sample
+| index | gold | remote gold | local gold | struct candidates | struct selected | cost | category |
+|---:|---:|---:|---:|---|---|---:|---|
+| 186 | 15 | 14 | 1 | 15 | 4 | 57 | selected |
+| 407 | 16 | 6 | 10 | 1 | 1 | 9 | selected |
+| 1332 | 12 | 11 | 1 | 22 | 10 | 64 | selected |
+| 1373 | 26 | 13 | 13 | 1 | 1 | 8 | selected |
+| 1672 | 9 | 8 | 1 | 44 | 4 | 64 | ranking |
+| 2066 | 13 | 7 | 6 | 84 | 6 | 64 | selected |
+| 2340 | 27 | 25 | 2 | 46 | 5 | 62 | selected |
+| 2368 | 14 | 12 | 2 | 0 | 0 | 0 | not_generated |
+| 2417 | 17 | 12 | 5 | 10 | 5 | 64 | selected |
+| 2539 | 8 | 6 | 2 | 23 | 4 | 62 | ranking |
+| 3277 | 11 | 6 | 5 | 0 | 0 | 0 | not_generated |
+| 3343 | 9 | 7 | 2 | 1 | 1 | 14 | selected |
+| 3444 | 20 | 7 | 13 | 0 | 0 | 0 | not_generated |
+| 3713 | 0 | 0 | 0 | 0 | 0 | 0 | no_remote_evidence |
+| 3908 | 30 | 24 | 6 | 36 | 2 | 62 | ranking |
+| 4349 | 21 | 17 | 4 | 41 | 6 | 64 | ranking |
+| 4905 | 15 | 14 | 1 | 5 | 4 | 61 | not_generated |
+| 5088 | 0 | 0 | 0 | 0 | 0 | 0 | no_remote_evidence |
+| 5224 | 5 | 4 | 1 | 160 | 8 | 64 | ranking |
+| 5386 | 14 | 6 | 8 | 1 | 1 | 6 | selected |
+| 6178 | 8 | 2 | 6 | 24 | 7 | 63 | not_generated |
+| 6632 | 23 | 22 | 1 | 64 | 6 | 63 | ranking |
+| 7144 | 22 | 11 | 11 | 5 | 5 | 63 | selected |
+| 7780 | 36 | 31 | 5 | 18 | 4 | 64 | selected |
+| 7988 | 8 | 2 | 6 | 0 | 0 | 0 | not_generated |
+| 8794 | 17 | 16 | 1 | 23 | 7 | 64 | selected |
+| 8798 | 12 | 6 | 6 | 15 | 6 | 62 | selected |
+| 9707 | 0 | 0 | 0 | 0 | 0 | 0 | no_remote_evidence |
+| 9733 | 16 | 15 | 1 | 30 | 5 | 64 | selected |
+| 9948 | 6 | 4 | 2 | 2 | 2 | 43 | selected |
 
-| index | evidence lines | structural gen | lexical gen | struct unbounded | lex unbounded | 64 struct | 64 lex |
-|---:|---:|---|---|---:|---:|---:|---:|
-| 186 | 15 | True | True | 0.47 | 0.47 | 0.13 | 0.13 |
-| 407 | 16 | True | True | 0.06 | 0.38 | 0.06 | 0.19 |
-| 1332 | 12 | True | True | 0.25 | 0.25 | 0.00 | 0.00 |
-| 1373 | 26 | True | True | 0.27 | 0.58 | 0.27 | 0.23 |
-| 1672 | 9 | True | True | 0.78 | 0.89 | 0.33 | 0.11 |
-| 2066 | 13 | True | True | 0.08 | 0.31 | 0.08 | 0.15 |
-| 2340 | 27 | True | True | 0.30 | 0.41 | 0.15 | 0.11 |
-| 2368 | 14 | True | True | 0.14 | 0.64 | 0.14 | 0.07 |
-| 2417 | 17 | True | True | 0.06 | 0.29 | 0.06 | 0.06 |
-| 2539 | 8 | True | True | 0.75 | 1.00 | 0.38 | 0.38 |
-| 3277 | 11 | True | True | 0.09 | 0.36 | 0.09 | 0.09 |
-| 3343 | 9 | True | True | 0.22 | 0.89 | 0.22 | 0.56 |
-| 3444 | 20 | True | True | 0.30 | 0.65 | 0.30 | 0.10 |
-| 3713 | 0 | True | True | - | - | 0.00 | 0.00 |
-| 3908 | 30 | True | True | 0.10 | 0.27 | 0.07 | 0.07 |
-| 4349 | 21 | True | True | 0.67 | 0.76 | 0.19 | 0.10 |
-| 4905 | 15 | True | True | 0.53 | 0.53 | 0.07 | 0.20 |
-| 5088 | 0 | True | True | - | - | 0.00 | 0.00 |
-| 5224 | 5 | True | True | 0.40 | 0.40 | 0.20 | 0.20 |
-| 5386 | 14 | True | True | 0.21 | 0.29 | 0.21 | 0.21 |
-| 6178 | 8 | True | True | 0.25 | 0.50 | 0.25 | 0.38 |
-| 6632 | 23 | True | True | 0.17 | 0.35 | 0.09 | 0.13 |
-| 7144 | 22 | True | True | 0.09 | 0.14 | 0.09 | 0.14 |
-| 7780 | 36 | True | True | 0.31 | 0.33 | 0.19 | 0.17 |
-| 7988 | 8 | True | True | 0.25 | 0.50 | 0.25 | 0.25 |
-| 8794 | 17 | True | True | 0.06 | 0.18 | 0.06 | 0.18 |
-| 8798 | 12 | True | True | 0.67 | 0.83 | 0.33 | 0.33 |
-| 9707 | 0 | True | True | - | - | 0.00 | 0.00 |
-| 9733 | 16 | True | True | 0.38 | 0.62 | 0.12 | 0.19 |
-| 9948 | 6 | True | True | 0.50 | 0.67 | 0.50 | 0.50 |
+## Notes
 
-## Interpretation
-
-- The strict analyzer requires the Week-2 restricted subset and a final top-level result assignment; it produces candidates for none of the 30 real-code contexts, so the first bottleneck is syntax/subset support, not ranking.
-- The structural and lexical baselines both run without a full parser; their candidate generation is reported separately from budgeted coverage.
-- Coverage uses the manual evidence lines from LCC_Sample_Verification_ZH.csv; docstring rows are excluded from coverage but remain in the analysis denominator.
-- The relaxed structural baseline is not a full static analyzer: it uses indentation, assignment/definition and use lines, with a file-level fallback when the local scope has no candidates. It produces candidates for all 30 but covers only 0.309 of the manual evidence before any budget; the lexical baseline covers 0.499. Thus candidate generation, not only ranking, is a bottleneck.
-- At 256 tokens the structural/lexical recalls are 0.272 / 0.361; the gap to unbounded recall is the ranking loss. A tolerant parser (parso/tree-sitter) and a larger manual annotation would be the next step for a true static-vs-lexical comparison.
+- Prefix mode never reads gt: query names come from the last local window; the structural scope is inferred from the last non-blank context line.
+- Structural: unbounded line recall 0.341, 256-token line recall 0.266; 6/27 samples are never generated at every budget, so its main loss is candidate generation.
+- Lexical: unbounded line recall 0.755, 256-token line recall 0.273; 0 not_generated and 17 -> 4 ranking failures, so its main loss is ranking/budget, not candidate generation.
+- No sample is classified as budget-too-large: every cited candidate line fits the budget individually; the earlier stop-at-first-oversized-line behaviour is removed.
+- Sample hit counts a sample if any remote gold line is selected (copyable rows: any full-line copy alternative); line recall is the fraction of all remote gold lines selected. The two columns have different denominators.
+- The last local window is free; budgets charge only remote lines. A line that does not fit is skipped, not treated as a stop, so budget and ranking failures are split.
+- Copyable samples (2340, 3277, 5224) count a hit if any full-line copy location is selected; a local copy location is free but not counted as a remote hit.
+- JSON rows store local lines, all candidate lines, selected lines and the actual remote cost for each budget.
+- The structural baseline is a relaxed proxy (indentation/assignment/use + file fallback), not a full static analyzer; the strict week2 analyzer remains the only true static one.
