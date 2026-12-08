@@ -1,14 +1,14 @@
 """CPU linear ranker over a frozen prefix-only lexical candidate pool.
 
 The 30 LCC validation samples are a development/regression set and are never used
-for training. Training data comes from independent LCC train files built by
-lcc_rank_data.py, split by source hash. The candidate pool is frozen from
-results/lcc_coverage.json (dev) or from the train file; the model only permutes it.
-All methods call the same select() with a 64-token remote budget (other budgets
-are supplementary).
+for training. Training data comes from the internal split of the official LCC
+test split, built by lcc_rank_data.py; the internal split is by the first-40-line
+hash. The candidate pool is frozen from results/lcc_coverage.json (dev) or from
+the internal train file; the model only permutes it. All methods call the same
+select() with a 64-token remote budget (other budgets are supplementary).
 
     cd week4
-    python lcc_rank_data.py --n 400
+    python lcc_rank_data.py --n 2000 --split test --start 7831 --batch 100 --sleep 2
     python lcc_ranker.py
 
 Features: full-identifier matches with the last-64-token code, distance to the
@@ -74,6 +74,14 @@ def order_learned(feats: np.ndarray, w, mean, std) -> list[int]:
 def order_distance(feats: np.ndarray) -> list[int]:
     # feature index 3 is (last - i) / last; nearer completion is smaller
     return sorted(range(len(feats)), key=lambda k: (feats[k][3], k))
+
+
+def mcnemar_exact(wins: int, losses: int) -> float:
+    n = wins + losses
+    if n == 0:
+        return 1.0
+    k = min(wins, losses)
+    return min(1.0, 2.0 * sum(math.comb(n, i) for i in range(k + 1)) / (2 ** n))
 
 
 def evaluate(s: dict, lines: list[str], tok, w, mean, std, budget: int) -> dict:
@@ -200,9 +208,12 @@ def main() -> int:
             m = {}
             for b in BUDGETS:
                 m[str(b)] = evaluate(s, s["lines"], tok, w, mean, std, b)
+            acc_costs = [C.line_tokens(tok, s["lines"][i])
+                         for i in s["acceptable"] if i in set(s["cand"])]
             out.append({"index": s["index"], "source": s.get("source"),
                         "acceptable": [i + 1 for i in s["acceptable"]],
                         "candidate_coverage": bool(set(s["acceptable"]) & set(s["cand"])),
+                        "min_acceptable_cost": min(acc_costs) if acc_costs else None,
                         "metrics": m})
         return out
 
@@ -264,6 +275,27 @@ def main() -> int:
             ties += 1
     summary["wins_losses_ties_vs_lexical"] = {"win": wins, "loss": losses, "tie": ties}
 
+    def paired_hit(rows, a, b):
+        w = l = t = 0
+        for r in rows:
+            ah = r["metrics"][str(MAIN_BUDGET)][a]["hit"]
+            bh = r["metrics"][str(MAIN_BUDGET)][b]["hit"]
+            if bh and not ah:
+                w += 1
+            elif ah and not bh:
+                l += 1
+            else:
+                t += 1
+        return {"wins": w, "losses": l, "ties": t, "p": mcnemar_exact(w, l)}
+
+    summary["paired_hit"] = {}
+    for split_name, rows in (("dev", dev_rows), ("test", test_rows)):
+        summary["paired_hit"][split_name] = {
+            "learned_vs_lexical": paired_hit(rows, "lexical", "learned"),
+            "learned_vs_distance": paired_hit(rows, "distance", "learned"),
+            "distance_vs_lexical": paired_hit(rows, "lexical", "distance"),
+        }
+
     out = {"summary": summary, "dev": dev_rows, "val": val_rows, "test": test_rows,
            "val_disagreements": val_disagreements}
     a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -286,7 +318,7 @@ def main() -> int:
         for m in ("lexical", "distance", "learned"):
             s = summary["budgets"]["dev"][str(b)][m]
             lines_md.append(f"| {b} | {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | {s['mean_cost']:.1f} |")
-    lines_md += ["", "## Internal held-out set (31 rows from LCC test split)", "",
+    lines_md += ["", f"## Internal held-out set ({len(test_rows)} rows from LCC test split)", "",
                  "| method | hit rate | line recall | mean cost |", "|---|---:|---:|---:|"]
     if test_rows:
         for m in ("lexical", "distance", "learned"):
@@ -294,6 +326,21 @@ def main() -> int:
             lines_md.append(f"| {m} | {s['hit_rate']:.3f} | {s['line_recall']:.3f} | {s['mean_cost']:.1f} |")
     else:
         lines_md.append("| no test rows | - | - | - |")
+    fit64 = sum(1 for r in test_rows
+                if r["min_acceptable_cost"] is not None and r["min_acceptable_cost"] <= MAIN_BUDGET)
+    max_cost = max((r["min_acceptable_cost"] for r in test_rows
+                    if r["min_acceptable_cost"] is not None), default=None)
+    lines_md += ["", f"Correct candidate fits {MAIN_BUDGET} tokens: {fit64}/{len(test_rows)}; "
+                      f"largest minimum cost: {max_cost}.", "",
+                 "## Paired sample-hit comparisons at 64", "",
+                 "| split | comparison | wins | losses | ties | exact p |",
+                 "|---|---|---:|---:|---:|---:|"]
+    for split_name in ("dev", "test"):
+        for comp, label in (("learned_vs_lexical", "learned vs lexical"),
+                            ("learned_vs_distance", "learned vs distance"),
+                            ("distance_vs_lexical", "distance vs lexical")):
+            d = summary["paired_hit"][split_name][comp]
+            lines_md.append(f"| {split_name} | {label} | {d['wins']} | {d['losses']} | {d['ties']} | {d['p']:.4f} |")
     lines_md += ["", "## Internal validation disagreements at 64", "",
                  "Selected lines are shown as line number @ distance; lower distance is nearer completion.", "",
                  "| index | acceptable | distance selected | learned selected | distance rank | learned rank |",
@@ -314,8 +361,8 @@ def main() -> int:
     lines_md += ["", "## Notes", "",
                  "- The 30 validation samples are development/regression data; they are not used for training.",
                  "- Training rows are automatic copyable cases from the LCC test split; the split uses the hash of the first 40 lines, not a near-duplicate grouping.",
-                 "- Manual audit found two cross-split near-duplicates: train 8895 / test 9023 share 66 normalized lines; train 8258 / val 9092 share 65.",
-                 "- The 31 internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; every row has a correct candidate that fits 64 tokens, the most expensive requires 28.",
+                 "- The 2,000-row audit is in LCC_Ranker_2000_Audit.md; it records the cross-split examples.",
+                 "- Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.",
                  "- Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.",
                  "- The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.",
                  "- This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses."]

@@ -11,8 +11,8 @@ LCC's train split has empty gt fields, so it cannot provide labels. Use the test
 split (default); it is independent of the 30 validation dev samples.
 
     cd week4
-    python lcc_rank_data.py --n 400
-    python lcc_rank_data.py --n 2000 --batch 50 --seed 20261207
+    python lcc_rank_data.py --n 400 --split test      # quick run, ~50 kept
+    python lcc_rank_data.py --n 2000 --split test --start 7831 --batch 100 --sleep 2
 
 --n is the number of train rows scanned (not the number kept). Rows are fetched
 in contiguous batches from a random start to avoid one HTTP request per row and
