@@ -1,6 +1,8 @@
 # LCC ranker: lexical vs distance vs learned
 
-Frozen prefix-only lexical pool; main remote budget 64 tokens; free local window is line-expanded (64-92 line-billed tokens, same for all methods).
+Data: /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week4/results/lcc_rank_data_v2; command: python lcc_ranker.py.
+
+Frozen prefix-only lexical pool; main remote budget 64 tokens; free local window is line-expanded (64-139 line-billed tokens, same for all methods).
 
 Train rows: 873; val: 201; test: 199; dev: 27.
 
@@ -124,5 +126,5 @@ Selected lines are shown as line number @ distance; lower distance is nearer com
 - The earlier 2,000-row run used only a first-40-line hash; its audit is in LCC_Ranker_2000_Audit.md.
 - Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.
 - Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.
-- The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.
+- The local window is free but line-expanded; the 64-139 token range is a line-billing convention, not a token-exact window.
 - This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses.
