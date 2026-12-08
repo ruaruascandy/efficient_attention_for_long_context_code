@@ -8,7 +8,11 @@ both sides.
 
     cd week4
     python lcc_rank_data.py --n 400
-    python lcc_rank_data.py --n 800 --seed 20261207
+    python lcc_rank_data.py --n 2000 --batch 50 --seed 20261207
+
+--n is the number of train rows scanned (not the number kept). Rows are fetched
+in contiguous batches from a random start to avoid one HTTP request per row and
+the datasets-server 429 rate limit.
 """
 from __future__ import annotations
 
@@ -36,55 +40,92 @@ def split_for(src: str) -> str:
     return "train" if h < 8 else ("val" if h == 8 else "test")
 
 
+def fetch_rows(start: int, length: int, split: str, retries: int) -> list[dict]:
+    url = (f"{S.BASE}/rows?dataset={S.DATASET.replace('/', '%2F')}&config={S.CONFIG}"
+           f"&split={split}&offset={start}&length={length}")
+    last = ""
+    for attempt in range(retries):
+        try:
+            data = S.get_json(url)
+            rows = [x["row"] for x in data.get("rows", [])]
+            if len(rows) == length:
+                return rows
+            last = f"short response: {len(rows)}/{length}"
+        except Exception as exc:  # noqa: BLE001
+            last = f"{type(exc).__name__}: {exc}"
+        time.sleep(min(60.0, 5.0 * (attempt + 1)))
+    raise RuntimeError(f"batch fetch failed at offset {start}: {last}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=400)
+    ap.add_argument("--n", type=int, default=400, help="number of train rows to scan")
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--split", default="train")
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_rank_data")
+    ap.add_argument("--batch", type=int, default=50)
+    ap.add_argument("--sleep", type=float, default=0.5)
+    ap.add_argument("--retries", type=int, default=6)
+    ap.add_argument("--start", type=int, default=None)
     a = ap.parse_args()
 
     tok = core.load_tokenizer()
     a.out.mkdir(parents=True, exist_ok=True)
-    size = S.get_json(f"{S.BASE}/size?dataset={S.DATASET.replace('/', '%2F')}&config={S.CONFIG}&split={a.split}")
+    size_url = f"{S.BASE}/size?dataset={S.DATASET.replace('/', '%2F')}&config={S.CONFIG}&split={a.split}"
+    size = None
+    for attempt in range(a.retries):
+        try:
+            size = S.get_json(size_url)
+            break
+        except Exception:  # noqa: BLE001
+            time.sleep(min(60.0, 5.0 * (attempt + 1)))
+    if size is None:
+        raise SystemExit(f"size request failed after {a.retries} retries")
     entry = next(x for x in size["size"]["splits"] if x["split"] == a.split)
     n_rows = int(entry["num_rows"])
     rng = random.Random(a.seed)
-    indices = sorted(rng.sample(range(n_rows), min(a.n, n_rows)))
+    n_scan = min(a.n, n_rows)
+    start = a.start if a.start is not None else rng.randrange(0, max(1, n_rows - n_scan))
+    end = min(n_rows, start + n_scan)
     buckets = {"train": [], "val": [], "test": []}
     seen = 0
-    for k, idx in enumerate(indices):
-        row = S.get_row(idx, a.split)
-        gt, ctx = row["gt"], row["context"]
-        lines = ctx.splitlines()
-        if not gt.strip() or gt.strip() not in [ln.strip() for ln in lines]:
-            continue
-        local = C.local_window(tok, lines, 64)
-        names = C.prefix_names(tok, ctx, 64)
-        cand = [i for i in C.lexical_candidates(ctx, names) if i not in local]
-        accept = [i for i, ln in enumerate(lines)
-                  if ln.strip() == gt.strip() and i not in local]
-        pos = [i for i in accept if i in set(cand)]
-        neg = [i for i in cand if i not in set(accept)]
-        if not pos or not neg:
-            continue
-        src = source_id(lines)
-        rec = {"source": src, "index": idx, "gt": gt, "context": ctx,
-               "local_lines": sorted(i + 1 for i in local),
-               "candidates": [i + 1 for i in cand],
-               "labels": [1 if i in set(accept) else 0 for i in cand]}
-        buckets[split_for(src)].append(rec)
-        seen += 1
-        if seen % 10 == 0:
-            print(f"  kept {seen} ({(k + 1)}/{len(indices)})", flush=True)
-        time.sleep(0.15)
+    fetched = 0
+    for off in range(start, end, a.batch):
+        rows_batch = fetch_rows(off, min(a.batch, end - off), a.split, a.retries)
+        fetched += len(rows_batch)
+        for rel, row in enumerate(rows_batch):
+            idx = off + rel
+            gt, ctx = row["gt"], row["context"]
+            lines = ctx.splitlines()
+            if not gt.strip() or gt.strip() not in [ln.strip() for ln in lines]:
+                continue
+            local = C.local_window(tok, lines, 64)
+            names = C.prefix_names(tok, ctx, 64)
+            cand = [i for i in C.lexical_candidates(ctx, names) if i not in local]
+            accept = [i for i, ln in enumerate(lines)
+                      if ln.strip() == gt.strip() and i not in local]
+            pos = [i for i in accept if i in set(cand)]
+            neg = [i for i in cand if i not in set(accept)]
+            if not pos or not neg:
+                continue
+            src = source_id(lines)
+            rec = {"source": src, "index": idx, "gt": gt, "context": ctx,
+                   "local_lines": sorted(i + 1 for i in local),
+                   "candidates": [i + 1 for i in cand],
+                   "labels": [1 if i in set(accept) else 0 for i in cand]}
+            buckets[split_for(src)].append(rec)
+            seen += 1
+            if seen % 10 == 0:
+                print(f"  kept {seen} ({fetched} fetched)", flush=True)
+        time.sleep(a.sleep)
 
     for name, rows in buckets.items():
         path = a.out / f"{name}.jsonl"
         path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
                         encoding="utf-8", newline="\n")
         print(name, len(rows), "->", path)
-    print("total kept", sum(len(v) for v in buckets.values()), "from", len(indices), "fetched")
+    print("total kept", sum(len(v) for v in buckets.values()),
+          "from", fetched, "fetched rows; scanned", end - start)
     return 0
 
 
