@@ -880,7 +880,7 @@ python lcc_coverage.py --query prefix --local-tokens 64 --self-check
 ```bash
 cd week4
 python lcc_rank_data.py --n 400 --split test --no-exclude --out results/lcc_rank_data_quick
-python lcc_ranker.py --data results/lcc_rank_data_quick --report LCC_Ranker_Quick.md --out results/lcc_ranker_quick.json
+python lcc_ranker.py --data results/lcc_rank_data_quick --report results/lcc_ranker_quick.md --out results/lcc_ranker_quick.json
 ```
 
 当前报告来自 10,000 条 test 扫描：
