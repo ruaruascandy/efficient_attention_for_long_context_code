@@ -60,12 +60,36 @@ git commit -m "lcc: manual verification of the 30-sample validation subset"
 git push
 ```
 
-## 填写示例（不要照抄）
+## 示例：第 1 条（index 186）
 
-| index | verdict_target_ok | verdict_target_type | verdict_copyable | evidence_lines | evidence_note |
-|---|---|---|---|---|---|
-| 186 | yes | code | no | 120-126;200 | target 依赖 self.old_path 与 os.environ |
-| 3713 | yes | docstring | no | ? | target 是 docstring 续行，不做证据标注 |
+打开 `results/lcc_readable/item_01_index_186/`：
+
+- `context.py` 共 219 行；`context_numbered.txt` 中第 218 行是 `download._downloads = {}`，第 219 行是空行；
+- `target.txt` 是 `\t\tself.old_path = os.environ['PATH']`（两个 tab 缩进）。
+
+判断过程：
+
+1. 第 182–183 行是 `class BaseTest` / `def setUp`，target 的两个 tab 与 `setUp` 内其它行一致，是合法的下一条赋值语句 → `verdict_target_ok = yes`；
+2. target 是赋值代码，不是 docstring/注释 → `verdict_target_type = code`；
+3. 在 context 里搜索 `old_path` 没有结果，target 不能直接复制 → `verdict_copyable = no`；
+4. 预测 target 需要看 `setUp` 的结构和 `os.environ` 的写法：第 182–183 行（类/方法）、188–199 行（`self.*` 属性与 `os.environ` 赋值）、218 行（紧邻的上一行）→ `evidence_lines = 182-183;188-199;218`；
+5. `evidence_note`：target 是 `setUp` 中新增的 `self.old_path` 赋值；context 提供 `setUp` 和 `os.environ` 用法，但 `old_path` 之前未出现，名字本身不能从 context 推出（弱证据）。
+
+在 CSV 的 index=186 那一行，后七列这样填：
+
+| 列 | 值 |
+|---|---|
+| `verdict_target_ok` | `yes` |
+| `verdict_target_type` | `code` |
+| `verdict_copyable` | `no` |
+| `evidence_lines` | `182-183;188-199;218` |
+| `evidence_note` | `setUp 中新增 self.old_path；context 有 setUp 和 os.environ 用法，但 old_path 未出现，名字不可推出` |
+| `reviewer` | 你的名字/缩写 |
+| `date` | `2026-12-08` |
+
+> 这是示例判断，不是标准答案；如果你认为 target 不是有效的下一行，就把
+> `verdict_target_ok` 改成 `no`，并在 `evidence_note` 说明原因。
+> CSV 用 Excel 填时，保存为 UTF-8 CSV；英文逗号会被自动加引号。
 
 ## 和现有表的关系
 
