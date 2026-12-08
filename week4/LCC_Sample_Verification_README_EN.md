@@ -10,8 +10,8 @@ columns and verdicts, with `evidence_note` translated.
 
 ## Coverage analysis
 
-Strict analyzer vs relaxed structural vs lexical coverage of the manual
-evidence: [LCC_Coverage_Report.md](LCC_Coverage_Report.md).
+Strict analyzer vs relaxed structural vs lexical coverage is produced by `lcc_coverage.py`.
+This repository keeps only the script; the report and JSON are generated in the lab and are not committed.
 
 ## Columns
 

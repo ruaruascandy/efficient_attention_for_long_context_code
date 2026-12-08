@@ -115,8 +115,8 @@ Excel 默认的 "CSV (逗号分隔)" 在中文 Windows 上会存成 GBK，仓库
 
 ## 覆盖率分析
 
-严格 analyzer、relaxed structural 与 lexical 在人工证据上的覆盖率：
-[LCC_Coverage_Report.md](LCC_Coverage_Report.md)。
+严格 analyzer、relaxed structural 与 lexical 的覆盖分析由 `lcc_coverage.py` 生成；
+本仓库只保留脚本，报告和 JSON 在实验室运行后生成，不提交。
 
 ## 核验审计
 
