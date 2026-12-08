@@ -6,6 +6,9 @@ the prefix-only lexical pool (last 64 Qwen tokens); the train/val/test split is 
 a source hash of the first 40 context lines, so the same file/source is never on
 both sides.
 
+LCC's train split has empty gt fields, so it cannot provide labels. Use the test
+split (default); it is independent of the 30 validation dev samples.
+
     cd week4
     python lcc_rank_data.py --n 400
     python lcc_rank_data.py --n 2000 --batch 50 --seed 20261207
@@ -61,7 +64,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=400, help="number of train rows to scan")
     ap.add_argument("--seed", type=int, default=20261207)
-    ap.add_argument("--split", default="train")
+    ap.add_argument("--split", default="test",
+                    help="LCC split with gt labels; train has empty gt, so default is test")
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_rank_data")
     ap.add_argument("--batch", type=int, default=50)
     ap.add_argument("--sleep", type=float, default=0.5)
@@ -69,6 +73,8 @@ def main() -> int:
     ap.add_argument("--start", type=int, default=None)
     a = ap.parse_args()
 
+    if a.split == "train":
+        raise SystemExit("LCC train split has empty gt; use --split test")
     tok = core.load_tokenizer()
     a.out.mkdir(parents=True, exist_ok=True)
     size_url = f"{S.BASE}/size?dataset={S.DATASET.replace('/', '%2F')}&config={S.CONFIG}&split={a.split}"
@@ -90,6 +96,8 @@ def main() -> int:
     buckets = {"train": [], "val": [], "test": []}
     seen = 0
     fetched = 0
+    nonempty_gt = 0
+    full_line = 0
     for off in range(start, end, a.batch):
         rows_batch = fetch_rows(off, min(a.batch, end - off), a.split, a.retries)
         fetched += len(rows_batch)
@@ -97,13 +105,17 @@ def main() -> int:
             idx = off + rel
             gt, ctx = row["gt"], row["context"]
             lines = ctx.splitlines()
-            if not gt.strip() or gt.strip() not in [ln.strip() for ln in lines]:
+            if gt.strip():
+                nonempty_gt += 1
+            full = [i for i, ln in enumerate(lines) if ln.strip() == gt.strip()] if gt.strip() else []
+            if full:
+                full_line += 1
+            if not full:
                 continue
             local = C.local_window(tok, lines, 64)
             names = C.prefix_names(tok, ctx, 64)
             cand = [i for i in C.lexical_candidates(ctx, names) if i not in local]
-            accept = [i for i, ln in enumerate(lines)
-                      if ln.strip() == gt.strip() and i not in local]
+            accept = [i for i in full if i not in local]
             pos = [i for i in accept if i in set(cand)]
             neg = [i for i in cand if i not in set(accept)]
             if not pos or not neg:
@@ -118,6 +130,13 @@ def main() -> int:
             if seen % 10 == 0:
                 print(f"  kept {seen} ({fetched} fetched)", flush=True)
         time.sleep(a.sleep)
+
+    print("fetched", fetched, "nonempty_gt", nonempty_gt, "full_line", full_line,
+          "kept", sum(len(v) for v in buckets.values()))
+    if fetched and nonempty_gt == 0:
+        raise SystemExit(f"split {a.split!r} has no nonempty gt; use --split test")
+    if sum(len(v) for v in buckets.values()) == 0:
+        raise SystemExit("no copyable rows kept; increase --n or scan another window")
 
     for name, rows in buckets.items():
         path = a.out / f"{name}.jsonl"
