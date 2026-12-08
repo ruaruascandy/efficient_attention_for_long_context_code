@@ -899,8 +899,8 @@ dev 30 条来自官方 validation，和官方 test 不重叠。
 已用组（`--no-exclude` 可关闭排除）：
 
 ```bash
-python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --val-pct 15 --test-pct 15
-python lcc_ranker.py
+python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --val-pct 15 --test-pct 15 --out results/lcc_rank_data_v2
+python lcc_ranker.py --data results/lcc_rank_data_v2
 ```
 
 2,000 条旧 split 的审计见 [LCC_Ranker_2000_Audit.md](LCC_Ranker_2000_Audit.md)。`lcc_ranker.py`
