@@ -4,7 +4,7 @@
 
 | item | value |
 |---|---|
-| code | git HEAD f2b90d00120bb5115b1e795d70522bd68723f0d1 (dirty: False) |
+| code | git HEAD f73e0710531ccc2fbb4061bcd8d69ecd172c3dcb (dirty: True) |
 | reproduction | cd week4 && python lcc_coverage.py --query prefix --local-tokens 64 --self-check |
 | tokenizer | week3/_ref/tokenizer (Qwen), tokenizer.json sha256 c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539 |
 | model weights | N/A (coverage experiment tokenizes and retrieves evidence only) |

@@ -1,8 +1,8 @@
 {
   "provenance": {
     "code": {
-      "git_head": "f2b90d00120bb5115b1e795d70522bd68723f0d1",
-      "git_dirty": false,
+      "git_head": "f73e0710531ccc2fbb4061bcd8d69ecd172c3dcb",
+      "git_dirty": true,
       "reproduction_command": "cd week4 && python lcc_coverage.py --query prefix --local-tokens 64 --self-check",
       "actual_command": "python lcc_coverage.py --query prefix --local-tokens 64 --self-check"
     },
