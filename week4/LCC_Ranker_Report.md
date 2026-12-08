@@ -1,6 +1,6 @@
 # LCC ranker: lexical vs distance vs learned
 
-Data: /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week4/results/lcc_rank_data_v2; command: python lcc_ranker.py.
+Data: results/lcc_rank_data_v2; command: python lcc_ranker.py --data results/lcc_rank_data_v2.
 
 Frozen prefix-only lexical pool; main remote budget 64 tokens; free local window is line-expanded (64-139 line-billed tokens, same for all methods).
 

@@ -4,8 +4,8 @@
     "val": 201,
     "test": 199,
     "dev": 27,
-    "data": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week4/results/lcc_rank_data_v2",
-    "command": "python lcc_ranker.py",
+    "data": "results/lcc_rank_data_v2",
+    "command": "python lcc_ranker.py --data results/lcc_rank_data_v2",
     "local_billed_min": 64,
     "local_billed_max": 139,
     "features": [
