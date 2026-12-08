@@ -35,16 +35,25 @@ CSV 中 `precheck_*` 是脚本预检，不是你的结论；`verdict_*` 才是�
 | `index` | 不要改，对应 LCC validation 的行号 |
 | `target` | 不要改，下一行 target |
 | `context_lines` / `target_chars` | 不要改 |
-| `precheck_copyable` | 脚本预检：target 是否在 context 中出现过 |
+| `precheck_copyable` | 脚本预检：target 整行（去首尾空白）是否等于 context 中某一整行 |
 | `precheck_docstring` | 脚本/摘录预检：是否为 docstring 续行（仅 3713、5088） |
 | `precheck_analyzer` | week2 analyzer 的失败原因 |
 | `verdict_target_ok` | `yes` / `no` / `unsure`：target 是否确实是原始代码的下一行、且是有效样本 |
 | `verdict_target_type` | `code` / `docstring` / `comment` / `other` |
-| `verdict_copyable` | `yes` / `no` / `unsure`：是否构成复制捷径 |
+| `verdict_copyable` | `yes` / `no` / `unsure`：target 整行是否已在 context 中作为整行出现过（见下节） |
 | `evidence_lines` | 预测 target 需要的 context 行号（1-based）；多段用 `;`，例如 `12-18;44`；不确定写 `?` |
 | `evidence_note` | 一句话说明（为什么需要这些行、target 有什么歧义） |
 | `reviewer` | 你的名字/缩写 |
 | `date` | `YYYY-MM-DD` |
+
+## `verdict_copyable` 的判定
+
+- **yes**：`target.strip()` 与 context 中某一整行的 `.strip()` 完全相等；
+- **no**：只有变量名/子表达式出现，或 target 只出现在更长行的内部；
+- **unsure**：空白/注释差异导致无法确定。
+
+变量名出现**不算**复制。例：第 1 条（index 186）的 `os.environ` 在 context 中出现很多次，
+但整行 `self.old_path = os.environ['PATH']` 没有出现，所以是 `no`。
 
 ## 填写建议
 
@@ -71,7 +80,7 @@ git push
 
 1. 第 182–183 行是 `class BaseTest` / `def setUp`，target 的两个 tab 与 `setUp` 内其它行一致，是合法的下一条赋值语句 → `verdict_target_ok = yes`；
 2. target 是赋值代码，不是 docstring/注释 → `verdict_target_type = code`；
-3. 在 context 里搜索 `old_path` 没有结果，target 不能直接复制 → `verdict_copyable = no`；
+3. 整行 `self.old_path = os.environ['PATH']` 没有作为整行出现在 context 中（`os.environ` 出现多次，但变量名出现不算复制）→ `verdict_copyable = no`；
 4. 预测 target 需要看 `setUp` 的结构和 `os.environ` 的写法：第 182–183 行（类/方法）、188–199 行（`self.*` 属性与 `os.environ` 赋值）、218 行（紧邻的上一行）→ `evidence_lines = 182-183;188-199;218`；
 5. `evidence_note`：target 是 `setUp` 中新增的 `self.old_path` 赋值；context 提供 `setUp` 和 `os.environ` 用法，但 `old_path` 之前未出现，名字本身不能从 context 推出（弱证据）。
 

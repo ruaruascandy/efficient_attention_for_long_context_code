@@ -51,7 +51,10 @@ def main() -> int:
         (folder / "target.txt").write_text(gt, encoding="utf-8")
         numbered = "\n".join(f"{n:4d} | {line}" for n, line in enumerate(ctx.splitlines(), 1))
         (folder / "context_numbered.txt").write_text(numbered + "\n", encoding="utf-8")
-        copyable = bool(gt.strip()) and gt.strip() in ctx
+        target_stripped = gt.strip()
+        copyable = bool(target_stripped) and any(
+            line.strip() == target_stripped for line in ctx.splitlines())
+        substring = bool(target_stripped) and target_stripped in ctx
         try:
             w2.analyze(ctx)
             ana = "parsed"
@@ -64,7 +67,8 @@ def main() -> int:
             f"- context: `context.py` ({len(ctx.splitlines())} lines); "
             f"numbered copy: `context_numbered.txt`",
             f"- target: `target.txt`",
-            f"- precheck copyable: `{'yes' if copyable else 'no'}`",
+            f"- precheck copyable (full line): `{'yes' if copyable else 'no'}`",
+            f"- precheck substring (not counted as copy): `{'yes' if substring else 'no'}`",
             f"- precheck docstring: `{'yes' if idx in DOCSTRING else 'no'}`",
             f"- week2 analyzer: `{ana}`", "",
             "## Target", "", FENCE + "python", gt.rstrip("\n"), FENCE, "",
@@ -89,7 +93,7 @@ def main() -> int:
         "Record the verdicts in `LCC_Sample_Verification_ZH.csv` (or in each review.md and "
         "copy them over). Evidence line numbers refer to `context.py` / "
         "`context_numbered.txt`, 1-based.", "",
-        "| # | index | target (truncated) | ctx lines | copyable | analyzer | folder |",
+        "| # | index | target (truncated) | ctx lines | copy full | analyzer | folder |",
         "|---:|---:|---|---:|---|---|---|",
     ]
     for i, idx, short, nlines, copyable, ana, folder in index:

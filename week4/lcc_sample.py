@@ -94,9 +94,9 @@ def main() -> int:
         fh.write(json.dumps(manifest, indent=2) + "\n")
 
     import week2_mvp as w2
-    flags = {"blank": 0, "copyable": 0, "tail_copy": 0, "no_final_newline": 0,
-             "multi_line_gt": 0, "analyzer_ok": 0, "analyzer_error": 0,
-             "has_result_target": 0}
+    flags = {"blank": 0, "copyable_full": 0, "copyable_substring": 0,
+             "tail_copy": 0, "no_final_newline": 0, "multi_line_gt": 0,
+             "analyzer_ok": 0, "analyzer_error": 0, "has_result_target": 0}
     lines = ["# LCC-Python validation sample - manual review sheet", "",
              f"Dataset: {DATASET}, split {a.split}, seed {a.seed}, "
              f"n_rows {n_rows}, n = {a.n}.", "",
@@ -106,9 +106,14 @@ def main() -> int:
     for r in rows:
         idx, gt, ctx = r["index"], r["gt"], r["context"]
         blank = not gt.strip()
-        copyable = bool(gt.strip()) and gt.strip() in ctx
+        target_stripped = gt.strip()
+        ctx_lines = ctx.splitlines()
+        copyable = bool(target_stripped) and any(
+            line.strip() == target_stripped for line in ctx_lines)
+        substring = bool(target_stripped) and target_stripped in ctx
         tail = "\n".join(ctx.rstrip("\n").splitlines()[-5:])
-        tail_copy = bool(gt.strip()) and gt.strip() in tail
+        tail_copy = bool(target_stripped) and any(
+            line.strip() == target_stripped for line in tail.splitlines())
         no_final = not ctx.endswith("\n")
         multi = "\n" in gt.strip()
         try:
@@ -121,7 +126,8 @@ def main() -> int:
             has_result = 0
             flags["analyzer_error"] += 1
         flags["blank"] += int(blank)
-        flags["copyable"] += int(copyable)
+        flags["copyable_full"] += int(copyable)
+        flags["copyable_substring"] += int(substring)
         flags["tail_copy"] += int(tail_copy)
         flags["no_final_newline"] += int(no_final)
         flags["multi_line_gt"] += int(multi)
@@ -131,7 +137,8 @@ def main() -> int:
             target = target[:97] + "..."
         sheet.append({"idx": idx, "target": target, "lines": len(ctx.splitlines()),
                       "chars": len(ctx), "blank": blank, "copyable": copyable,
-                      "tail_copy": tail_copy, "no_final": no_final, "multi": multi,
+                      "substring": substring, "tail_copy": tail_copy,
+                      "no_final": no_final, "multi": multi,
                       "analyzer": analyzer})
     lines += ["## Summary", "", "| check | count |", "|---|---:|"]
     for k, v in flags.items():
@@ -142,7 +149,8 @@ def main() -> int:
     for i, s in enumerate(sheet, 1):
         fs = []
         if s["blank"]: fs.append("blank")
-        if s["copyable"]: fs.append("copyable")
+        if s["copyable"]: fs.append("copyable_full")
+        if s["substring"] and not s["copyable"]: fs.append("substring_only")
         if s["tail_copy"]: fs.append("tail_copy")
         if s["no_final"]: fs.append("no_final_newline")
         if s["multi"]: fs.append("multi_line")

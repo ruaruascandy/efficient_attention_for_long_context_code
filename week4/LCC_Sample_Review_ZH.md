@@ -18,7 +18,7 @@
 结构检查（30/30 抓取成功）：
 
 - 0 条空 target、0 条多行 target、0 条 context 缺末尾换行；
-- 3/30 的 target 在 context 内逐字出现过（indices 2340、3277、5224），可被“复制”；
+- 3/30 的 target 整行（去首尾空白）在 context 中出现过（indices 2340、3277、5224），可被“复制”；变量名或子串出现不算；
 - 最后 5 行内没有 target，因此不存在尾行直接复制；
 - 2/30 的 target 是 docstring/说明文字续行（indices 3713、5088），不是可执行代码；
 - context 长度 201–1,223 行。

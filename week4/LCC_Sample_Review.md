@@ -23,13 +23,15 @@ Full contexts: sample.jsonl (local; not committed). Indices and hashes: manifest
 | check | count |
 |---|---:|
 | blank | 0/30 |
-| copyable | 3/30 |
+| copyable (full line) | 3/30 |
 | tail_copy | 0/30 |
 | no_final_newline | 0/30 |
 | multi_line_gt | 0/30 |
 | analyzer_ok | 0/30 |
 | analyzer_error | 30/30 |
 | has_result_target | 0/30 |
+
+`copyable` counts only whole-line matches: `target.strip()` must equal a context line's `strip()`. A variable name or substring match alone does not count.
 
 ## Per-item sheet
 
