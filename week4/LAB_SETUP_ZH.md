@@ -897,6 +897,13 @@ python lcc_ranker.py --data results/lcc_rank_data_v2
 `--n` 是扫描行数，不是保留行数；遇到 429 时用 `--batch 100 --sleep 2`，或减小 `--n` 后重跑。
 dev 30 条来自官方 validation，和官方 test 不重叠。
 
+干净检出先恢复排除输入（manifest 生成见下）：
+
+```bash
+python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
+python lcc_rank_restore.py --manifest LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
+```
+
 下一轮要保留当前 v2 数据，写到 v3 并显式排除 v2 已用组：
 
 ```bash
