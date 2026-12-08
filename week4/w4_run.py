@@ -58,6 +58,15 @@ def main() -> int:
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
 
+    if not a.random_model:
+        mp = Path(a.model).expanduser()
+        if mp.is_absolute() or a.model.startswith("/"):
+            if not mp.exists():
+                print(f"model path does not exist: {mp}; pass a directory with config.json "
+                      f"or a valid HuggingFace repo id", file=sys.stderr)
+                return 2
+            a.model = str(mp)
+
     torch.manual_seed(0)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}[a.dtype]

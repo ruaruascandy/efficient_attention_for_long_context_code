@@ -48,12 +48,16 @@ test set after viewing results; keep the manifest hashes.
 Per naming set: 1,440 rows x 4 modes = 5,760 forwards.
 
 ```bash
-python w4_run.py --model /data/models/Qwen2.5-Coder-3B-Instruct \
+export MODEL="${MODEL:-$HOME/models/Qwen2.5-Coder-3B-Instruct}"
+
+python w4_run.py --model "$MODEL" \
   --data-dir results/layout_test_n --split layout_test \
   --modes full,window=64,local_global=64:first:4,analyzer_union=64 \
   --out results/layout_n
 
-python w4_run.py --model /data/models/Qwen2.5-Coder-3B-Instruct \
+export MODEL="${MODEL:-$HOME/models/Qwen2.5-Coder-3B-Instruct}"
+
+python w4_run.py --model "$MODEL" \
   --data-dir results/layout_test_d --split layout_test \
   --modes full,window=64,local_global=64:first:4,analyzer_union=64 \
   --out results/layout_d
