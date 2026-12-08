@@ -867,4 +867,4 @@ python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
 python lcc_coverage.py
 ```
 
-输出 `LCC_Coverage_Report.md` 和 `results/lcc_coverage.json`（本地生成，不提交）。
+输出 `LCC_Coverage_Report.md` 和 `results/lcc_coverage.json`；实验室运行结果已提交。
