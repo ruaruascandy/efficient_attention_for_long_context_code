@@ -12,11 +12,11 @@ LCC's train split has empty gt fields, so it cannot provide labels. Use the test
 split (default); it is independent of the 30 validation dev samples.
 
     cd week4
-    python lcc_rank_data.py --n 400 --split test --no-exclude   # quick run
-    python lcc_rank_data.py --n 2000 --split test --start 7831 --batch 100 --sleep 2
-    python lcc_rank_data.py --n 7000 --split test --start 0 --batch 100 --sleep 2
+    python lcc_rank_data.py --n 400 --split test --no-exclude --out results/lcc_rank_data_quick
+    python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --out results/lcc_rank_data_v2
+    python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --out results/lcc_rank_data_v3 --exclude-data results/lcc_rank_data_v2
 
---n is the number of train rows scanned (not the number kept). Rows are fetched
+--n is the number of rows scanned (not the number kept). Rows are fetched
 in contiguous batches from a random start to avoid one HTTP request per row and
 the datasets-server 429 rate limit.
 """
@@ -149,7 +149,7 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--split", default="test",
                     help="LCC split with gt labels; train has empty gt, so default is test")
-    ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_rank_data")
+    ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_rank_data_v2")
     ap.add_argument("--batch", type=int, default=50)
     ap.add_argument("--sleep", type=float, default=0.5)
     ap.add_argument("--retries", type=int, default=6)
@@ -163,6 +163,8 @@ def main() -> int:
     ap.add_argument("--no-exclude", action="store_true")
     a = ap.parse_args()
 
+    if not a.no_exclude and a.out.resolve() == a.exclude_data.resolve():
+        raise SystemExit("--out and --exclude-data must differ; use --no-exclude only for a probe")
     if a.split == "train":
         raise SystemExit("LCC train split has empty gt; use --split test")
     if a.val_pct < 0 or a.test_pct < 0 or a.val_pct + a.test_pct >= 100:

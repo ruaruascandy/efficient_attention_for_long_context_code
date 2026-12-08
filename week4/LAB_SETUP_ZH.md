@@ -879,30 +879,31 @@ python lcc_coverage.py --query prefix --local-tokens 64 --self-check
 
 ```bash
 cd week4
-python lcc_rank_data.py --n 400 --split test
-python lcc_ranker.py
+python lcc_rank_data.py --n 400 --split test --no-exclude --out results/lcc_rank_data_quick
+python lcc_ranker.py --data results/lcc_rank_data_quick
 ```
 
-复现本轮正式报告的数据：
-
-```bash
-python lcc_rank_data.py --n 2000 --split test --start 7831 --batch 100 --sleep 2
-python lcc_ranker.py
-```
-
-`lcc_rank_data.py` 从 LCC **官方 test** split 抽可整行复制的样本（官方 train split 的 gt 为空，
-不能提供标签），再划分内部 train/val/test，结果写到 `results/lcc_rank_data/`（本地，不提交）。
-`--n` 是扫描行数，不是保留行数；遇到 429 时用 `--batch 100 --sleep 2`，或减小 `--n` 后重跑。
-dev 30 条来自官方 validation，和官方 test 不重叠。
-
-下一轮用共享 normalized 20-line shingles 分组，默认排除 dev 30 和当前 `results/lcc_rank_data`
-已用组（`--no-exclude` 可关闭排除）：
+当前报告来自 10,000 条 test 扫描：
 
 ```bash
 python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --val-pct 15 --test-pct 15 --out results/lcc_rank_data_v2
 python lcc_ranker.py --data results/lcc_rank_data_v2
 ```
 
-2,000 条旧 split 的审计见 [LCC_Ranker_2000_Audit.md](LCC_Ranker_2000_Audit.md)。`lcc_ranker.py`
+`lcc_rank_data.py` 从 LCC **官方 test** split 抽可整行复制的样本（官方 train split 的 gt 为空，
+不能提供标签），再划分内部 train/val/test，结果写到指定目录（本地，不提交）。当前报告数据在
+`results/lcc_rank_data_v2/`；脚本默认 `--out results/lcc_rank_data_v2`，默认从旧
+`results/lcc_rank_data/` 读排除组。
+`--n` 是扫描行数，不是保留行数；遇到 429 时用 `--batch 100 --sleep 2`，或减小 `--n` 后重跑。
+dev 30 条来自官方 validation，和官方 test 不重叠。
+
+下一轮要保留当前 v2 数据，写到 v3 并显式排除 v2 已用组：
+
+```bash
+python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --val-pct 15 --test-pct 15 --out results/lcc_rank_data_v3 --exclude-data results/lcc_rank_data_v2
+python lcc_ranker.py --data results/lcc_rank_data_v3
+```
+
+2,000 条旧 split 只用于审计，不能复现当前报告；见 [LCC_Ranker_2000_Audit.md](LCC_Ranker_2000_Audit.md)。`lcc_ranker.py`
 只训练内部 train split，dev 30 不参与训练；主结果固定 64-token 远端预算，输出
 `LCC_Ranker_Report.md` / `results/lcc_ranker.json`。

@@ -127,7 +127,7 @@ def load_dev(args, tok):
         tnames = set(tail_names(tok, r["context"]))
         feats = np.array([line_features(lines[i], i, lines, tnames, tok) for i in cand])
         out.append({"index": idx, "lines": lines, "gt": r["gt"], "cand": cand,
-                    "acceptable": acceptable, "feats": feats})
+                    "local": local, "acceptable": acceptable, "feats": feats})
     return out
 
 
@@ -139,12 +139,14 @@ def load_split(path: Path, tok):
         r = json.loads(line)
         lines = r["context"].splitlines()
         cand = [i - 1 for i in r["candidates"]]
+        local = set(i - 1 for i in r.get("local_lines", []))
         labels = r["labels"]
         acc = [i for i, y in zip(cand, labels) if y]
         tnames = set(tail_names(tok, r["context"]))
         feats = np.array([line_features(lines[i], i, lines, tnames, tok) for i in cand])
         out.append({"index": r["index"], "source": r["source"], "lines": lines,
-                    "gt": r["gt"], "cand": cand, "acceptable": acc, "feats": feats})
+                    "gt": r["gt"], "cand": cand, "local": local,
+                    "acceptable": acc, "feats": feats})
     return out
 
 
@@ -178,7 +180,7 @@ def main() -> int:
     ap.add_argument("--sample", type=Path, default=W4 / "results" / "lcc_sample_30" / "sample.jsonl")
     ap.add_argument("--csv", type=Path, default=W4 / "LCC_Sample_Verification_ZH.csv")
     ap.add_argument("--coverage", type=Path, default=W4 / "results" / "lcc_coverage.json")
-    ap.add_argument("--data", type=Path, default=W4 / "results" / "lcc_rank_data")
+    ap.add_argument("--data", type=Path, default=W4 / "results" / "lcc_rank_data_v2")
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_ranker.json")
     ap.add_argument("--report", type=Path, default=W4 / "LCC_Ranker_Report.md")
     ap.add_argument("--epochs", type=int, default=400)
@@ -194,6 +196,12 @@ def main() -> int:
     dev = load_dev(a, tok)
     if not train:
         raise SystemExit("no training rows; run: python lcc_rank_data.py --n 400")
+
+    def local_billed(s):
+        return sum(C.line_tokens(tok, s["lines"][i]) for i in s["local"])
+    local_costs = [local_billed(s) for s in train + val + test + dev if s.get("local")]
+    local_min = min(local_costs) if local_costs else None
+    local_max = max(local_costs) if local_costs else None
 
     X, y = build_train(train, a.neg_cap)
     if not len(y) or y.sum() == 0:
@@ -246,7 +254,10 @@ def main() -> int:
         return aggregate(rows, b, method)
 
     summary = {"train": len(train), "val": len(val), "test": len(test),
-               "dev": len(dev_rows), "features": ["intercept", "matches", "defines_match", "distance", "tokens"],
+               "dev": len(dev_rows), "data": str(a.data),
+               "command": " ".join([Path(sys.executable).name] + sys.argv),
+               "local_billed_min": local_min, "local_billed_max": local_max,
+               "features": ["intercept", "matches", "defines_match", "distance", "tokens"],
                "weights": dict(zip(["intercept", "matches", "defines_match", "distance", "tokens"], w.tolist())),
                "main_budget": MAIN_BUDGET, "budgets": {}}
     for split_name, rows in (("dev", dev_rows), ("val", val_rows), ("test", test_rows)):
@@ -301,9 +312,11 @@ def main() -> int:
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+    lrange = (f"{local_min}-{local_max}" if local_min is not None else "n/a")
     lines_md = ["# LCC ranker: lexical vs distance vs learned", "",
+                f"Data: {a.data}; command: {summary['command']}.", "",
                 f"Frozen prefix-only lexical pool; main remote budget {MAIN_BUDGET} tokens; "
-                "free local window is line-expanded (64-92 line-billed tokens, same for all methods).", "",
+                f"free local window is line-expanded ({lrange} line-billed tokens, same for all methods).", "",
                 f"Train rows: {len(train)}; val: {len(val)}; test: {len(test)}; dev: {len(dev_rows)}.", "",
                 "## Dev set at the main budget (64)", "",
                 "| method | hit rate | line recall | mean cost |", "|---|---:|---:|---:|"]
@@ -364,7 +377,7 @@ def main() -> int:
                  "- The earlier 2,000-row run used only a first-40-line hash; its audit is in LCC_Ranker_2000_Audit.md.",
                  "- Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.",
                  "- Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.",
-                 "- The local window is free but line-expanded; the 64-92 token figure is a line-billing convention, not a token-exact window.",
+                 f"- The local window is free but line-expanded; the {lrange} token range is a line-billing convention, not a token-exact window.",
                  "- This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses."]
     a.report.write_text("\n".join(lines_md) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"train": len(train), "val": len(val), "test": len(test), "dev": len(dev_rows),
