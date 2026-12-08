@@ -59,6 +59,8 @@ CSV 中 `precheck_*` 是脚本预检，不是你的结论；`verdict_*` 才是�
 
 - 先填 `verdict_target_ok` 和 `verdict_target_type`；这两列决定样本去留；
 - `evidence_lines` 只在 target 是 `code` 时填；docstring/说明续行可留空并注明；
+- `evidence_lines` 只写 context 行（1..`context_lines`）；target 是 context 之后的一行，不算证据行；
+- `date` 用 `YYYY-MM-DD`（如 `2026-12-08`）；Excel 可能自动改成 `2026/12/8`，保存前检查；
 - 不确定就写 `unsure` 或 `?`，不要猜；
 - 全部填完后：
 
@@ -68,6 +70,11 @@ git add week4/LCC_Sample_Verification_ZH.csv
 git commit -m "lcc: manual verification of the 30-sample validation subset"
 git push
 ```
+
+## 保存格式（重要）
+
+Excel 默认的 "CSV (逗号分隔)" 在中文 Windows 上会存成 GBK，仓库和 `read` 工具会读不了。
+保存时选 **"CSV UTF-8 (逗号分隔) (*.csv)"**（"另存为" 对话框里往下找）。
 
 ## 示例：第 1 条（index 186）
 
