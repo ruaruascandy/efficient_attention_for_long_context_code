@@ -1,6 +1,6 @@
 # Week 4 Work Summary (2026-12-05 to 2026-12-09)
 
-## 0. One-paragraph summary
+## 0. Simple Summary
 
 Week 4 covered three lines of work: the O2 paired-counterfactual LoRA study, a real-code evidence-selection analysis on LCC-Python, and a four-position equal-length frozen test with 11,520 forwards. The main findings are: the frozen 3B model almost always fails on a remote definition; LoRA reaches 360/360 and 180/180 when the definition is visible; a local window loses the remote definition; and on real code, a nearest-first distance baseline is stronger than the trained reranker.
 
