@@ -1,7 +1,7 @@
 # Week 4 实验室运行手册（Linux）
 
 本手册覆盖第 4 周全部可复现实验：环境 → 权重 → 自检 → 冻结基线 → 配对分析；
-第 19 节是 O2 LoRA，第 20 节是 analyzer_union、LCC 与四位置。前半部分（§1–§18）
+第 19 节是 O2 LoRA；随后是 analyzer_union、LCC 与四位置。前半部分（§1–§18）
 只跑冻结模型，不训练。LoRA 需要额外的时间、显存和 adapter 输出目录。
 
 预计总耗时 30–45 分钟（RTX 4000 Ada / 19.5 GB 级 GPU；更慢的卡按倍数估）。
@@ -527,7 +527,7 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 
 做了：配对反事实数据（修掉两条捷径、按基础程序切分）、独立审计、五种可见性的
 冻结基线、配对统计（pair accuracy / flip / McNemar）；O2 LoRA、analyzer_union、
-LCC 真实代码证据选择和四位置等长测试分别见 §19–§20。不要为了追求显著性顺手调
+LCC 真实代码证据选择和四位置等长测试见 §19 及后续小节。不要为了追求显著性顺手调
 mask 参数；第 3 周已经证明那没有信息量。
 
 ---
