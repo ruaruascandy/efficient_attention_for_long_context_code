@@ -9,9 +9,9 @@
 | tokenizer | week3/_ref/tokenizer (Qwen), tokenizer.json sha256 c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539 |
 | model weights | N/A (coverage experiment tokenizes and retrieves evidence only) |
 | environment | Python 3.12.3, transformers 4.57.1, tokenizers 0.22.1 |
-| input | week4/results/lcc_sample_30/sample.jsonl (30 rows), sha256 ba8f42735e21ca4eba82ffc016d87de5dc0493508c0a1a6e1c76f12cf406fd08; manifest week4/LCC_Sample_Manifest.json, sha256 a625384ad3116755b054f807981e48c24f782f9f7fe828d0964f443e1ffb1e65 |
+| input | week4/results/lcc_sample_30/sample.jsonl (30 rows), sha256 ba8f42735e21ca4eba82ffc016d87de5dc0493508c0a1a6e1c76f12cf406fd08; manifest week4/manifests/lcc/LCC_Sample_Manifest.json, sha256 a625384ad3116755b054f807981e48c24f782f9f7fe828d0964f443e1ffb1e65 |
 
-n=30; query=prefix; free local window=64 Qwen tokens; budgets count only remote tokens; 27 samples have remote manual evidence (27 have any manual evidence; 3 docstrings have none).
+n=30; query=prefix; free local window is line-expanded: 64–139 line-billed tokens on this dev sample; the 32/64/128/256 budgets count only additional remote tokens; 27 samples have remote manual evidence (3 docstrings have none).
 
 ## Checks
 

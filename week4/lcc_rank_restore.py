@@ -1,7 +1,7 @@
 """Rebuild the 295-row 2,000-scan exclusion set from its committed manifest.
 
     cd week4
-    python lcc_rank_restore.py --manifest LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
+    python lcc_rank_restore.py --manifest manifests/lcc/LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
 
 This fetches the old index range from the official LCC test split, verifies the
 context/gt hashes, rebuilds the lexical candidates and labels, and writes train/val/test
@@ -27,7 +27,7 @@ def sha(text: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--manifest", type=Path, default=Path("LCC_Ranker_2000_Manifest.json"))
+    ap.add_argument("--manifest", type=Path, default=Path("manifests/lcc/LCC_Ranker_2000_Manifest.json"))
     ap.add_argument("--out", type=Path, default=Path("results") / "lcc_rank_data")
     ap.add_argument("--batch", type=int, default=100)
     ap.add_argument("--sleep", type=float, default=1.0)

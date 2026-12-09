@@ -128,7 +128,7 @@ def provenance(a, rows, tok) -> dict:
         pass
     tok_json = core.TOK_DIR / "tokenizer.json"
     sample = Path(a.sample)
-    manifest = W4 / "LCC_Sample_Manifest.json"
+    manifest = W4 / "manifests" / "lcc" / "LCC_Sample_Manifest.json"
     repro = (f"cd week4 && python lcc_coverage.py --query {a.query} "
              f"--local-tokens {a.local_tokens}" + (" --self-check" if a.self_check else ""))
     return {
@@ -239,9 +239,9 @@ def categories(gold, local, cand, selected, tok, lines, budget, copy_lines):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=Path, default=W4 / "results" / "lcc_sample_30" / "sample.jsonl")
-    ap.add_argument("--csv", type=Path, default=W4 / "LCC_Sample_Verification_ZH.csv")
+    ap.add_argument("--csv", type=Path, default=W4 / "annotations" / "lcc" / "LCC_Sample_Verification_ZH.csv")
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_coverage.json")
-    ap.add_argument("--report", type=Path, default=W4 / "LCC_Coverage_Report.md")
+    ap.add_argument("--report", type=Path, default=W4 / "docs" / "lcc" / "LCC_Coverage_Report.md")
     ap.add_argument("--query", default="prefix", choices=["prefix", "gt"])
     ap.add_argument("--local-tokens", type=int, default=64)
     ap.add_argument("--indices", type=int, nargs="+", default=None)
@@ -376,8 +376,8 @@ def main() -> int:
                 f"| environment | Python {prov['environment']['python']}, transformers {prov['environment']['transformers']}, tokenizers {prov['environment']['tokenizers']} |",
                 f"| input | {prov['inputs']['sample_jsonl']} ({prov['inputs']['sample_rows']} rows), sha256 {prov['inputs']['sample_jsonl_sha256']}; manifest {prov['inputs']['manifest']}, sha256 {prov['inputs']['manifest_sha256']} |",
                 "",
-                f"n={len(rows)}; query={a.query}; free local window={a.local_tokens} Qwen tokens; "
-                f"budgets count only remote tokens; {remote_rows} samples have remote manual evidence "
+                f"n={len(rows)}; query={a.query}; free local window is line-expanded (64–139 line-billed tokens here); "
+                f"the {a.local_tokens}-token budget counts only additional remote tokens; {remote_rows} samples have remote manual evidence "
                 f"({evidence_rows} have any manual evidence; 3 docstrings have none).", "",
                 "## Checks", "",
                 "| check | result |", "|---|---|",

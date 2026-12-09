@@ -2,13 +2,15 @@
 
 The 30 LCC validation samples are a development/regression set and are never used
 for training. Training data comes from the internal split of the official LCC
-test split, built by lcc_rank_data.py; the internal split is by the first-40-line
-hash. The candidate pool is frozen from results/lcc_coverage.json (dev) or from
-the internal train file; the model only permutes it. All methods call the same
-select() with a 64-token remote budget (other budgets are supplementary).
+test split, built by lcc_rank_data.py; the current v2 split groups rows by shared
+normalized 20-line shingles before splitting. The candidate pool is frozen from
+results/lcc_coverage.json (dev) or from the internal train file; the model only
+permutes it. All methods call the same select() with a 64-token remote budget
+(other budgets are supplementary).
 
     cd week4
-    python lcc_rank_data.py --n 2000 --split test --start 7831 --batch 100 --sleep 2
+    python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 \
+      --out results/lcc_rank_data_v2
     python lcc_ranker.py
 
 Features: full-identifier matches with the last-64-token code, distance to the
@@ -178,11 +180,11 @@ def aggregate(rows, budget: int, key: str):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=Path, default=W4 / "results" / "lcc_sample_30" / "sample.jsonl")
-    ap.add_argument("--csv", type=Path, default=W4 / "LCC_Sample_Verification_ZH.csv")
+    ap.add_argument("--csv", type=Path, default=W4 / "annotations" / "lcc" / "LCC_Sample_Verification_ZH.csv")
     ap.add_argument("--coverage", type=Path, default=W4 / "results" / "lcc_coverage.json")
     ap.add_argument("--data", type=Path, default=W4 / "results" / "lcc_rank_data_v2")
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_ranker.json")
-    ap.add_argument("--report", type=Path, default=W4 / "LCC_Ranker_Report.md")
+    ap.add_argument("--report", type=Path, default=W4 / "docs" / "lcc" / "LCC_Ranker_Report.md")
     ap.add_argument("--epochs", type=int, default=400)
     ap.add_argument("--lr", type=float, default=0.05)
     ap.add_argument("--l2", type=float, default=1e-3)
@@ -374,12 +376,21 @@ def main() -> int:
     lines_md += ["", "## Notes", "",
                  "- The 30 validation samples are development/regression data; they are not used for training.",
                  "- Training rows are automatic copyable cases from the LCC test split; rows are grouped by shared normalized 20-line shingles and split by group hash.",
-                 "- The earlier 2,000-row run used only a first-40-line hash; its audit is in LCC_Ranker_2000_Audit.md.",
+                 "- The earlier 2,000-row run used only a first-40-line hash; its audit is in docs/lcc/history/LCC_Ranker_2000_Audit.md.",
                  "- Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.",
                  "- Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.",
                  f"- The local window is free but line-expanded; the {lrange} token range is a line-billing convention, not a token-exact window.",
                  "- This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses."]
-    a.report.write_text("\n".join(lines_md) + "\n", encoding="utf-8", newline="\n")
+    md = "\n".join(lines_md)
+    dev_start = md.find("## Dev set")
+    int_start = md.find("## Internal held-out")
+    paired_start = md.find("## Paired sample-hit")
+    if 0 <= dev_start < int_start < paired_start:
+        dev_block = md[dev_start:int_start]
+        int_block = md[int_start:paired_start].replace(
+            "## Internal held-out", "## Primary result: internal held-out", 1)
+        md = md[:dev_start] + int_block + dev_block + md[paired_start:]
+    a.report.write_text(md + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({"train": len(train), "val": len(val), "test": len(test), "dev": len(dev_rows),
                       "dev64": {m: summary["budgets"]["dev"]["64"][m] for m in ("lexical", "distance", "learned")},
                       "wins_losses": summary["wins_losses_ties_vs_lexical"]}, indent=2))

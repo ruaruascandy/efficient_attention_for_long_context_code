@@ -1,6 +1,6 @@
 """Tables and cluster bootstrap for the four-layout frozen forwards.
 
-    python w4_layout_tables.py --data-root results --out Layout_Test_Results.md
+    python w4_layout_tables.py --data-root results --out docs/layout/Layout_Test_Results.md
 
 All intervals resample whole base programs (90 clusters), keeping queries, twins
 and the four positions of a base together.
@@ -13,6 +13,8 @@ import json
 import random
 from collections import defaultdict
 from pathlib import Path
+
+W4 = Path(__file__).resolve().parent
 
 MODES = ["full", "window=64", "local_global=64:first:4", "analyzer_union=64"]
 GROUPS = ["32", "450", "1646", "4051"]
@@ -47,8 +49,8 @@ def pct(xs: list[float], q: float) -> float:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=Path("results"))
-    ap.add_argument("--out", type=Path, default=Path("Layout_Test_Results.md"))
+    ap.add_argument("--data-root", type=Path, default=W4 / "results")
+    ap.add_argument("--out", type=Path, default=W4 / "docs" / "layout" / "Layout_Test_Results.md")
     a = ap.parse_args()
 
     data = {}
@@ -94,12 +96,12 @@ def main() -> int:
     lines = ["# Four-layout frozen model results", "",
              "Model: Qwen2.5-Coder-3B-Instruct, frozen, bf16, sdpa, 36 layers.",
              "Prompt: completion, 4,300 actual tokens; definition actual gaps:",
-             "window=59, 450=449, 1646=1649, 4051=4049.",
+             "window group target=32, measured=59; 450=449, 1646=1649, 4051=4049.",
              "Inputs: frozen four-layout test set, audit passed; forwards: 2 naming sets x 1,440 rows x 4 modes = 11,520.", ""]
     tables = {}
     for naming in ("n", "d"):
         lines += [f"## {naming} naming: main table (correct / 360)", "",
-                  "| method | window (59) | 450 (449) | 1646 (1649) | 4051 (4049) |",
+                  "| method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |",
                   "|---|---:|---:|---:|---:|"]
         table = {}
         for mode in MODES:
@@ -111,7 +113,8 @@ def main() -> int:
                 table[(g, mode)] = (c, n)
             lines.append(f"| {mode} | {' | '.join(vals)} |")
         lines += ["", f"## {naming} naming: twin pairs with both answers correct (pairs / 180)", "",
-                  "| method | window | 450 | 1646 | 4051 |", "|---|---:|---:|---:|---:|"]
+                  "| method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |",
+                  "|---|---:|---:|---:|---:|"]
         for mode in MODES:
             vals = []
             for g in GROUPS:

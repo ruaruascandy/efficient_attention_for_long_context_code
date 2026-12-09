@@ -19,8 +19,8 @@ adapter is epoch 1; two replication seeds (1 and 2) use 1 epoch each.
 
 ## 2. Main result
 
-| Condition | Single | Twin pairs |
-|---|---|---|
+| Condition | Single correct / rows | Twin pairs both correct / pairs |
+|---|---:|---:|
 | Frozen, `gold_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
 | Frozen, `analyzer_union=64` | 25/360 (6.9%) | 7/180 (3.9%) |
 | LoRA, `gold_union=64`, seed 42 | **360/360 (100%)** | **180/180 (100%)** |
@@ -39,8 +39,8 @@ correlated, so the program-level counts are the descriptive summary.
 |---|---|---|---|
 | `gold_union`, frozen vs LoRA | 0 : 335 | 2.857e-101 | 90 / 0 / 0 |
 | `window`, frozen vs LoRA (all distances) | 27 : 84 | 5.462e-08 | 47 / 26 / 17 |
-| `window` 4051 cutoff | 6 : 5 | 1.000 | 4 / 21 / 5 |
-| label-shuffle 450 | 6 : 16 | 5.248e-02 | 13 / 13 / 4 |
+| Frozen `window` 4051 vs gold adapter under `window` 4051 | 6 : 5 | 1.000 | 4 / 21 / 5 |
+| Frozen `gold_union` 450 vs label-shuffled training 450 | 6 : 16 | 5.248e-02 | 13 / 13 / 4 |
 
 By distance, `gold_union`: 450 9/120 -> 120/120 (p = 7.704e-34), 1646 10/120 ->
 120/120 (p = 1.541e-33), 4051 6/120 -> 120/120 (p = 9.630e-35); each distance has
@@ -136,7 +136,7 @@ python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
   --out results/compare_lora_gu
 ```
 
-Full command list: `week4/LAB_SETUP_ZH.md`. Per-item records and summaries:
+Full command list: `week4/docs/runbooks/LAB_SETUP_ZH.md`. Per-item records and summaries:
 `results/compare_lora_gu/`, `compare_lora_win/`, `compare_lora_win_4051/`,
 `compare_lora_win_450_1646/`, `compare_lora_win_450_1646_on4051/`,
 `compare_shuffled_450/`, and the seed runs.

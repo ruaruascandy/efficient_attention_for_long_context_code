@@ -1,207 +1,77 @@
 ---
-base_model: /user/HS400/yc01972/models/qwen25coder3b
+base_model: Qwen/Qwen2.5-Coder-3B-Instruct
 library_name: peft
 pipeline_tag: text-generation
 tags:
-- base_model:adapter:/user/HS400/yc01972/models/qwen25coder3b
+- base_model:adapter:Qwen/Qwen2.5-Coder-3B-Instruct
 - lora
 - transformers
 ---
 
-# Model Card for Model ID
+# O2 gold-visibility LoRA adapter
 
-<!-- Provide a quick summary of what the model is/does. -->
+LoRA adapter for the Week-4 O2 paired-counterfactual experiment. The base model
+was Qwen2.5-Coder-3B-Instruct, frozen and loaded in bf16 with sdpa. The adapter
+was trained under `gold_union=64` (64-token window plus every gold definition
+token global) on `week4/data/paired_train`, then evaluated on `paired_test`.
 
+## Provenance
 
+- **Base model:** `Qwen/Qwen2.5-Coder-3B-Instruct`.
+- **Base revision:** not recorded. `adapter_config.json` contains the lab path
+  `/user/HS400/yc01972/models/qwen25coder3b`; `revision` is null, so the exact
+  upstream commit cannot be recovered from this card.
+- **Adapter weights SHA-256:** `7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`
+  (`adapter_model.safetensors`, 7,391,728 bytes).
+- **Experiment code:** Week-4 result commit `1955ec9`; metrics in `../metrics.json`.
+- **Data:** `week4/data/paired_train` (288 train / 72 val rows; 360 test rows).
+- **Tokenizer:** `week3/_ref/tokenizer/` (Qwen tokenizer).
 
-## Model Details
+## Training
 
-### Model Description
-
-<!-- Provide a longer summary of what this model is. -->
-
-
-
-- **Developed by:** [More Information Needed]
-- **Funded by [optional]:** [More Information Needed]
-- **Shared by [optional]:** [More Information Needed]
-- **Model type:** [More Information Needed]
-- **Language(s) (NLP):** [More Information Needed]
-- **License:** [More Information Needed]
-- **Finetuned from model [optional]:** [More Information Needed]
-
-### Model Sources [optional]
-
-<!-- Provide the basic links for the model. -->
-
-- **Repository:** [More Information Needed]
-- **Paper [optional]:** [More Information Needed]
-- **Demo [optional]:** [More Information Needed]
-
-## Uses
-
-<!-- Address questions around how the model is intended to be used, including the foreseeable users of the model and those affected by the model. -->
-
-### Direct Use
-
-<!-- This section is for the model use without fine-tuning or plugging into a larger ecosystem/app. -->
-
-[More Information Needed]
-
-### Downstream Use [optional]
-
-<!-- This section is for the model use when fine-tuned for a task, or when plugged into a larger ecosystem/app -->
-
-[More Information Needed]
-
-### Out-of-Scope Use
-
-<!-- This section addresses misuse, malicious use, and uses that the model will not work well for. -->
-
-[More Information Needed]
-
-## Bias, Risks, and Limitations
-
-<!-- This section is meant to convey both technical and sociotechnical limitations. -->
-
-[More Information Needed]
-
-### Recommendations
-
-<!-- This section is meant to convey recommendations with respect to the bias, risk, and technical limitations. -->
-
-Users (both direct and downstream) should be made aware of the risks, biases and limitations of the model. More information needed for further recommendations.
-
-## How to Get Started with the Model
-
-Use the code below to get started with the model.
-
-[More Information Needed]
-
-## Training Details
-
-### Training Data
-
-<!-- This should link to a Dataset Card, perhaps with a short stub of information on what the training data is all about as well as documentation related to data pre-processing or additional filtering. -->
-
-[More Information Needed]
-
-### Training Procedure
-
-<!-- This relates heavily to the Technical Specifications. Content here should link to that section when it is relevant to the training procedure. -->
-
-#### Preprocessing [optional]
-
-[More Information Needed]
-
-
-#### Training Hyperparameters
-
-- **Training regime:** [More Information Needed] <!--fp32, fp16 mixed precision, bf16 mixed precision, bf16 non-mixed precision, fp16 non-mixed precision, fp8 mixed precision -->
-
-#### Speeds, Sizes, Times [optional]
-
-<!-- This section provides information about throughput, start/end time, checkpoint size if relevant, etc. -->
-
-[More Information Needed]
+| item | value |
+|---|---|
+| mask | `gold_union=64` |
+| distances | 450, 1646, 4051 |
+| rank / alpha | 8 / 16 |
+| target modules | `q_proj`, `v_proj` |
+| dropout | 0.0 |
+| lr / batch / accumulation | 1e-4 / 1 / 4 |
+| epochs | 5; epoch 1 selected |
+| validation | 72/72 pairs |
 
 ## Evaluation
 
-<!-- This section describes the evaluation protocols and provides the results. -->
+| condition | single | twin pairs |
+|---|---:|---:|
+| frozen, gold_union=64 | 25/360 | 7/180 |
+| this adapter, gold_union=64 | 360/360 | 180/180 |
+| this adapter, analyzer_union=64 | 360/360 | 180/180 |
+| this adapter, window=64 | 89/360 | 2/180 |
+| this adapter, window at 4051 | 5/120 | 0/60 |
 
-### Testing Data, Factors & Metrics
+This is an upper-bound visibility experiment: gold/analyzer visibility uses
+annotations or a restricted synthetic analyzer and is not a deployable selector.
 
-#### Testing Data
+## Load
 
-<!-- This should link to a Dataset Card if possible. -->
+```python
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from peft import PeftModel
 
-[More Information Needed]
+base = AutoModelForCausalLM.from_pretrained(
+    "Qwen/Qwen2.5-Coder-3B-Instruct", torch_dtype=torch.bfloat16,
+    attn_implementation="sdpa",
+)
+model = PeftModel.from_pretrained(base, "week4/results/lora_gu/adapter")
+tokenizer = AutoTokenizer.from_pretrained("week3/_ref/tokenizer")
+```
 
-#### Factors
+## Scope
 
-<!-- These are the things the evaluation is disaggregating by, e.g., subpopulations or domains. -->
-
-[More Information Needed]
-
-#### Metrics
-
-<!-- These are the evaluation metrics being used, ideally with a description of why. -->
-
-[More Information Needed]
-
-### Results
-
-[More Information Needed]
-
-#### Summary
-
-
-
-## Model Examination [optional]
-
-<!-- Relevant interpretability work for the model goes here -->
-
-[More Information Needed]
-
-## Environmental Impact
-
-<!-- Total emissions (in grams of CO2eq) and additional considerations, such as electricity usage, go here. Edit the suggested text below accordingly -->
-
-Carbon emissions can be estimated using the [Machine Learning Impact calculator](https://mlco2.github.io/impact#compute) presented in [Lacoste et al. (2019)](https://arxiv.org/abs/1910.09700).
-
-- **Hardware Type:** [More Information Needed]
-- **Hours used:** [More Information Needed]
-- **Cloud Provider:** [More Information Needed]
-- **Compute Region:** [More Information Needed]
-- **Carbon Emitted:** [More Information Needed]
-
-## Technical Specifications [optional]
-
-### Model Architecture and Objective
-
-[More Information Needed]
-
-### Compute Infrastructure
-
-[More Information Needed]
-
-#### Hardware
-
-[More Information Needed]
-
-#### Software
-
-[More Information Needed]
-
-## Citation [optional]
-
-<!-- If there is a paper or blog post introducing the model, the APA and Bibtex information for that should go in this section. -->
-
-**BibTeX:**
-
-[More Information Needed]
-
-**APA:**
-
-[More Information Needed]
-
-## Glossary [optional]
-
-<!-- If relevant, include terms and calculations in this section that can help readers understand the model or model card. -->
-
-[More Information Needed]
-
-## More Information [optional]
-
-[More Information Needed]
-
-## Model Card Authors [optional]
-
-[More Information Needed]
-
-## Model Card Contact
-
-[More Information Needed]
-### Framework versions
-
-- PEFT 0.17.1
+This adapter is a controlled probe of whether a frozen model can use a definition
+that is already visible. It is not a general long-context code model and it does
+not establish real-code dependency selection. Other run adapters are not tracked;
+their metrics and per-item predictions are, and reevaluating them requires the lab
+weights or retraining.

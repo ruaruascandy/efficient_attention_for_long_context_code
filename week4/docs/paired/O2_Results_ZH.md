@@ -18,8 +18,8 @@ alpha 16，lr 1e-4，batch 1，梯度累计 4，训练 5 轮。验证集在 epoc
 
 ## 2. 主结果
 
-| 条件 | 单题 | 双题全对 |
-|---|---|---|
+| 条件 | 单题正确 / 题数 | 双题全对 / 对数 |
+|---|---:|---:|
 | 冻结，`gold_union=64` | 25/360（6.9%） | 7/180（3.9%） |
 | 冻结，`analyzer_union=64` | 25/360（6.9%） | 7/180（3.9%） |
 | LoRA，`gold_union=64`，seed 42 | **360/360（100%）** | **180/180（100%）** |
@@ -37,8 +37,8 @@ alpha 16，lr 1e-4，batch 1，梯度累计 4，训练 5 轮。验证集在 epoc
 |---|---|---|---|
 | `gold_union`，冻结 vs LoRA | 0 : 335 | 2.857e-101 | 90 / 0 / 0 |
 | `window`，冻结 vs LoRA（三档） | 27 : 84 | 5.462e-08 | 47 / 26 / 17 |
-| `window` 4051 切断 | 6 : 5 | 1.000 | 4 / 21 / 5 |
-| 打乱标签 450 | 6 : 16 | 5.248e-02 | 13 / 13 / 4 |
+| 冻结 `window` 4051 vs gold adapter 换成 `window` 4051 | 6 : 5 | 1.000 | 4 / 21 / 5 |
+| 冻结 `gold_union` 450 vs 打乱标签训练 450 | 6 : 16 | 5.248e-02 | 13 / 13 / 4 |
 
 分距离，`gold_union`：450 档 9/120 → 120/120（p = 7.704e-34），1646 档 10/120 →
 120/120（p = 1.541e-33），4051 档 6/120 → 120/120（p = 9.630e-35）；每档 30/30 个
@@ -120,6 +120,6 @@ python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
   --out results/compare_lora_gu
 ```
 
-完整命令见 `week4/LAB_SETUP_ZH.md`。逐题记录与汇总：`results/compare_lora_gu/`、
+完整命令见 `week4/docs/runbooks/LAB_SETUP_ZH.md`。逐题记录与汇总：`results/compare_lora_gu/`、
 `compare_lora_win/`、`compare_lora_win_4051/`、`compare_lora_win_450_1646/`、
 `compare_lora_win_450_1646_on4051/`、`compare_shuffled_450/`，以及 seed 目录。

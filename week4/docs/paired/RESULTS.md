@@ -1,7 +1,12 @@
-# Week 4 results index (step 1)
+# Week 4 paired results index
 
 Frozen Qwen2.5-Coder-3B-Instruct (bf16, sdpa, 36 layers, RTX 4000 Ada).
-360 test instances = 180 twin pairs, three distances (450 / 1649 / 4047 tokens).
+360 test instances = 180 twin pairs, three distances (450 / 1646 / 4051 tokens).
+
+Week 4 entry points: [中文总结](../summary/WEEK4_WORK_SUMMARY_ZH.md) ·
+[English summary](../summary/WEEK4_WORK_SUMMARY_EN.md) ·
+[layout results](../layout/Layout_Test_Results.md) ·
+[LCC reports](../lcc/).
 Code: `week4` at `ebe824b`; results committed through `1955ec9`. The frozen result
 files were first committed at `54014b7`; O2 (LoRA) was added in
 `cb3e9bc`–`1955ec9`. Results are in `.gitignore`, so they are added with
@@ -9,6 +14,7 @@ files were first committed at `54014b7`; O2 (LoRA) was added in
 `metrics.json`).
 
 Narrative results: [O2_Results_EN.md](O2_Results_EN.md) · [O2_Results_ZH.md](O2_Results_ZH.md).
+Runbook: [LAB_SETUP_ZH.md](../runbooks/LAB_SETUP_ZH.md).
 
 ## Conditions
 
@@ -18,10 +24,10 @@ Narrative results: [O2_Results_EN.md](O2_Results_EN.md) · [O2_Results_ZH.md](O2
 | `results/nd_contrast_frozen_3b/` | `data_fillers_d/` (fillers marked `d...`, same numbering) | n/d contrast, full run |
 | `results/compare_nd/` | both of the above | paired comparison; `compare_summary.csv` (per-item exact McNemar) and `program_level.csv` |
 | `results/gate_main_uniform.json` | `data/`, 450 tokens, 16 items | readout gate of the main condition |
-| `results/audit_main_uniform.json` | `data/` | audit (all PASS) |
-| `results/audit_nd_contrast.json` | `data_fillers_d/` | audit (all PASS) |
+| `data/audit.json` | `data/` | audit (all PASS); the duplicate under `results/` was removed |
+| `data_fillers_d/audit.json` | `data_fillers_d/` | audit (all PASS); the duplicate under `results/` was removed |
 | `results/bind_xy.json` | `data/`, train split | x/y contrast: only the two candidate chains renamed |
-| `results/week4_step1_tables.txt` | — | historical terminal snapshot of the first run; its compare `mcnemar_p` was printed with 4 decimals — cite `compare_summary.csv` for exact p |
+| `history/week4_step1_tables.txt` | — | historical terminal snapshot of the first run; its compare `mcnemar_p` was printed with 4 decimals — cite `compare_summary.csv` for exact p |
 | `results/lora_gu/` | `data/`, paired_train split | main O2 adapter trained under `gold_union=64` (all distances); the only tracked adapter, SHA-256 in `metrics.json` |
 | `results/lora_win/` | same | `window=64` control adapter (weights on the lab only) |
 | `results/lora_gu_450/`, `results/lora_gu_test450_1646/`, `results/lora_gu_test4051/` | same | supplementary distance-specific runs |
@@ -222,7 +228,7 @@ python w4_lora_eval.py --model "$MODEL" --adapter results/lora_gu/adapter \
 python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
   --contrast results/lora_gu/per_item_test.csv --modes gold_union=64 \
   --out results/compare_lora_gu
-# window, 4051 cutoff and shuffled comparisons: see LAB_SETUP_ZH.md
+# window, 4051 cutoff and shuffled comparisons: see ../runbooks/LAB_SETUP_ZH.md
 ```
 
 ## Notes
@@ -234,7 +240,7 @@ python w4_compare.py --base results/main_uniform_frozen_3b/per_item.csv \
 - The per-run `mcnemar.csv` files also print `p_exact` in scientific notation
   (e.g. main full vs gold_union = 9.089e-10). Earlier six-decimal entries such as
   `0.000000` were display rounding. The historical snapshot
-  `week4_step1_tables.txt` keeps its original 4-decimal rendering and is marked
+  `history/week4_step1_tables.txt` keeps its original 4-decimal rendering and is marked
   as such; do not cite its p-values.
 - `main_uniform_frozen_3b/pair_meta.json` records `results/main_uniform_frozen_3b/per_item.csv`
   (the directory was renamed after the run).

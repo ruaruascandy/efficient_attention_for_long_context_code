@@ -8,11 +8,13 @@ keeping the full prompt token count fixed within each base.
 - 90 base programs, new seed base 20261208;
 - 2 query variants x 2 numeric twins x 4 positions = 1,440 rows per naming;
 - two naming sets: uniform n and filler-marked d;
-- positions: window, ~450, ~1646, ~4051 tokens;
+- positions: window (group target 32, measured 59), 450 (measured 449),
+  1646 (measured 1649), 4051 (measured 4049) tokens;
 - total prompt target: 4,300 tokens;
-- definition moves by replacing a different independent filler line; the total
-  line count and token count stay fixed;
-- compact assignment syntax is used so the window definition is directly visible.
+- definition is written into a designated filler slot and the filler that would
+  have occupied that slot is omitted; all other fillers, the line count and the
+  token count stay fixed;
+- compact assignment syntax is used so the whole window definition is directly visible.
 
 ## Development smoke
 
@@ -40,8 +42,10 @@ python w4_layout_audit.py --data-dir results/layout_test_d --split layout_test -
 ```
 
 Each output directory gets `layout_test.jsonl` and `manifest.json` with the data
-SHA-256, per-base target/actual distances and token counts. Do not regenerate the
-test set after viewing results; keep the manifest hashes.
+SHA-256, per-base target/actual distances and token counts. The audited copies are
+archived under `../manifests/layout/`; the lab output manifest and the archived
+manifest should be compared before reusing a result. Do not regenerate the test
+set after viewing results; keep the manifest hashes.
 
 ## 11,520 frozen forwards
 
@@ -64,3 +68,18 @@ python w4_run.py --model "$MODEL" \
 ```
 
 Do not run this before both audits pass and the test manifests are frozen.
+
+## Rebuild the result tables
+
+The two committed per-item CSVs are sufficient; no GPU is needed.
+
+```bash
+cd week4
+python w4_layout_tables.py --data-root results \
+  --out docs/layout/Layout_Test_Results.md
+```
+
+The same command writes `docs/layout/Layout_Test_Results.json` next to the Markdown.
+The tables use the labels "window (target 32, measured 59)" and the exact
+per-position denominators; the JSON contains only the paired comparisons and
+their base-program cluster intervals.

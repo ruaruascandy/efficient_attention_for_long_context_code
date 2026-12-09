@@ -18,12 +18,12 @@ python lcc_export_readable.py
 
 证据行号用 `context.py` / `context_numbered.txt` 的 1-based 行号。
 
-核验对象：`LCC_Sample_Review_ZH.md` 中的 30 条 LCC-Python 验证集样本
-（seed `20261207`，indices 见 `LCC_Sample_Manifest.json`）。
+核验对象：`history/LCC_Sample_Review_ZH.md` 中的 30 条 LCC-Python 验证集样本
+（seed `20261207`，indices 见 `manifests/lcc/LCC_Sample_Manifest.json`）。
 
 ## 写在哪里
 
-- **结构化结果**：`LCC_Sample_Verification_ZH.csv`，一行一条，直接在空列里填；
+- **结构化结果**：`annotations/lcc/LCC_Sample_Verification_ZH.csv`，一行一条，直接在空列里填；
 - **自由备注**（可选）：`LCC_Sample_Verification_Notes_ZH.md`，按 index 分节写长备注。
 
 CSV 中 `precheck_*` 是脚本预检，不是你的结论；`verdict_*` 才是人工核验。
@@ -66,7 +66,7 @@ CSV 中 `precheck_*` 是脚本预检，不是你的结论；`verdict_*` 才是�
 
 ```bash
 cd ~/proj/efficient_attention_for_long_context_code
-git add week4/LCC_Sample_Verification_ZH.csv
+git add week4/annotations/lcc/LCC_Sample_Verification_ZH.csv
 git commit -m "lcc: manual verification of the 30-sample validation subset"
 git push
 ```
@@ -109,7 +109,7 @@ Excel 默认的 "CSV (逗号分隔)" 在中文 Windows 上会存成 GBK，仓库
 
 ## 英文版
 
-英文表格：[LCC_Sample_Verification_EN.csv](LCC_Sample_Verification_EN.csv)；英文审计：
+英文表格：[LCC_Sample_Verification_EN.csv](../../annotations/lcc/LCC_Sample_Verification_EN.csv)；英文审计：
 [LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md)。中文表是工作源，英文版是其翻译；
 两边如有改动请同步。
 
@@ -122,11 +122,11 @@ Excel 默认的 "CSV (逗号分隔)" 在中文 Windows 上会存成 GBK，仓库
 ## 核验审计
 
 30 条的逐行审计（范围有效性、target 名重叠、broad 标记）见
-[LCC_Verification_Audit.md](LCC_Verification_Audit.md)。
+[LCC_Verification_Audit_ZH.md](LCC_Verification_Audit_ZH.md)。
 
 ## 和现有表的关系
 
-- `LCC_Sample_Review_ZH.md` 是**自动预检 + 摘录**，不用改；
+- `history/LCC_Sample_Review_ZH.md` 是**自动预检 + 摘录**，不用改；
 - `LCC_Sample_Verification_ZH.csv` 是你的**人工核验结果**；
 - 两者都提交后，下一步才能根据 `verdict_target_ok` / `verdict_target_type` / `verdict_copyable`
   过滤样本，并用 `evidence_lines` 评估 analyzer 的 recall。

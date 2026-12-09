@@ -1,6 +1,6 @@
 # LCC copyable acceptance test
 
-Free local window: 64 Qwen tokens; the budget charges only remote lines.
+Free local window is line-expanded; the 64-token budget charges only additional remote lines.
 Acceptable evidence is the full-line copy location; for 2340 either line counts.
 
 | sample | acceptable remote | prefix candidate | prefix selected | gt selected | result |
@@ -8,6 +8,8 @@ Acceptable evidence is the full-line copy location; for 2340 either line counts.
 | 2340 | [391, 498] | yes | no | yes | PASS |
 | 3277 | [793] | yes | no | yes | PASS |
 | 5224 | [368] | no | no | yes | PASS |
+
+`PASS` means the observed behavior matches the acceptance criterion (including 5224 correctly not entering the prefix candidate set). It does not mean the evidence was selected. The human 30-row source is `annotations/lcc/LCC_Sample_Verification_ZH.csv`.
 
 ## Details
 

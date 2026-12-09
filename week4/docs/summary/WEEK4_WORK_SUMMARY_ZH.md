@@ -43,7 +43,7 @@
 
 ### 2.3 冻结与 LoRA 结果
 
-| 设置 | 单题正确 / 360 | twin 两题全对 / 180 |
+| 设置 | 单题正确 / 题数 | twin 两题全对 / 对数 |
 |---|---:|---:|
 | 初始统一命名 full（all attention） | 76/360 (21.1%) | 26/180 (14.4%) |
 | 冻结 gold_union=64 | 25/360 | 7/180 |
@@ -62,8 +62,8 @@
 |---|---:|---:|---:|
 | gold adapter vs 冻结 gold_union | 0:335 | 2.857e-101 | 90 / 0 / 0 |
 | 冻结 window vs LoRA window（全距离） | 27:84 | 5.462e-08 | 47 / 26 / 17 |
-| window 4051 cutoff | 6:5 | 1.000 | 4 / 21 / 5 |
-| label-shuffle 450 | 6:16 | 5.248e-02 | 13 / 13 / 4 |
+| 冻结 window 4051 vs gold adapter 换成 window 4051 | 6:5 | 1.000 | 4 / 21 / 5 |
+| 冻结 gold_union 450 vs 打乱标签训练 450 | 6:16 | 5.248e-02 | 13 / 13 / 4 |
 
 LoRA：r=8，只挂 `q_proj`/`v_proj`，alpha=16，lr=1e-4，batch=1，grad accumulation=4，5 epochs；验证集 epoch 1 即 72/72，选 epoch 1。主 adapter 7,391,728 bytes，SHA-256 `7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`。
 
@@ -112,7 +112,7 @@ LoRA：r=8，只挂 `q_proj`/`v_proj`，alpha=16，lr=1e-4，batch=1，grad accu
 
 - 训练数据来自 LCC 官方 test 的内部划分；训练 873、val 201、内部留出 199；dev 30 只做回归，不参与训练。
 - 按共享 normalized 20-line shingles 分组后划分，避免跨集近重复；旧 2,000 条扫描的 295 条排除数据有 manifest 和 restore 脚本。
-- 四种方法：lexical、最近优先 distance、learned（4 个 CPU 特征：尾部标识符匹配、距离、是否定义匹配变量、行 token 成本）。
+- 三种方法（learned 用 4 个 CPU 特征：尾部标识符匹配、距离、是否定义匹配变量、行 token 成本）：lexical、最近优先 distance、learned。
 
 内部留出 199 题：
 
@@ -136,7 +136,7 @@ LoRA：r=8，只挂 `q_proj`/`v_proj`，alpha=16，lr=1e-4，batch=1，grad accu
 
 - 90 个新基础程序，seed base 20261208；每个 2 查询 × 2 twin × 4 位置。
 - 四个位置：window（实际 59）、约 450（449）、约 1646（1649）、约 4051（4049）tokens。
-- 每个 base 的四个位置实际 prompt tokens 全部 4,300；定义行通过与不同填充行交换来移动，定义始终在首次使用前。
+- 每个 base 的四个位置实际 prompt tokens 全部 4,300；定义行写入指定 filler 槽位，原槽位 filler 被省略，其他 filler、行数和 token 数不变；定义始终在首次使用前。
 - n 和 n-d 两套命名；每套 1,440 行 × 4 modes = 5,760 次，两套共 11,520 次。
 - 同一冻结 checkpoint；completion 读出；4 个 modes：full、window=64、local_global=64:first:4、analyzer_union=64。
 - 为让 window 内整条定义直接可见，生成器使用紧凑赋值语法（`na=nd+1`）。
@@ -151,7 +151,7 @@ LoRA：r=8，只挂 `q_proj`/`v_proj`，alpha=16，lr=1e-4，batch=1，grad accu
 
 n 命名：
 
-| method | window 59 | 450 | 1646 | 4051 |
+| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 130 | 243 | 203 | 216 |
 | window=64 | 174 | 39 | 39 | 39 |
@@ -160,7 +160,7 @@ n 命名：
 
 d 命名：
 
-| method | window 59 | 450 | 1646 | 4051 |
+| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 332 | 236 | 235 | 291 |
 | window=64 | 183 | 30 | 33 | 31 |
@@ -171,7 +171,7 @@ d 命名：
 
 n 命名：
 
-| method | window | 450 | 1646 | 4051 |
+| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 35 | 108 | 80 | 94 |
 | window=64 | 63 | 0 | 0 | 0 |
@@ -180,7 +180,7 @@ n 命名：
 
 d 命名：
 
-| method | window | 450 | 1646 | 4051 |
+| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 155 | 101 | 98 | 134 |
 | window=64 | 75 | 0 | 0 | 0 |
@@ -218,7 +218,7 @@ d 命名：
 - 三份 split adapter 曾被误跟踪（每份 7,391,728 bytes）；已在 4e4b60b 清理，只保留主 adapter。
 - 4051 换遮罩的文档命令曾指向 `lora_gu_450`，实际应为三档联合 `lora_gu`；已修正。
 - label-shuffle 的对照补齐正确标签训练 450 118/120、58/60 与打乱标签 19/120、1/60 的对比；训练 metrics 记录 `label_shuffle` 标志。
-- p 值显示曾四舍五入到 0.0000；改为科学计数法，历史 `week4_step1_tables.txt` 标注为四舍五入快照。
+- p 值显示曾四舍五入到 0.0000；改为科学计数法，历史 `docs/paired/history/week4_step1_tables.txt` 标注为四舍五入快照。
 - LCC CSV 曾保存为 GBK、日期写成 2026/12/8；改为 UTF-8 和 ISO 日期；9707/1373/2066/2417 的备注已修正。
 - 数据与结果：O2 的配对数据、四位置 manifest/audit、LCC 30 条样本 manifest、旧 295 条排除 manifest/restore 均可复现；`results/` 大文件不提交。
 
@@ -235,7 +235,7 @@ d 命名：
 
 ## 7. 文件索引
 
-- O2：[O2_Results_ZH.md](O2_Results_ZH.md)、[O2_Results_EN.md](O2_Results_EN.md)、[RESULTS.md](RESULTS.md)、[LAB_SETUP_ZH.md](LAB_SETUP_ZH.md)
-- LCC：[LCC_Sample_Manifest.json](LCC_Sample_Manifest.json)、[LCC_Sample_Review_ZH.md](LCC_Sample_Review_ZH.md)、[LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv)、[LCC_Sample_Verification_EN.csv](LCC_Sample_Verification_EN.csv)、[LCC_Verification_Audit.md](LCC_Verification_Audit.md)、[LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md)、[LCC_Coverage_Report.md](LCC_Coverage_Report.md)、[LCC_Ranker_Report.md](LCC_Ranker_Report.md)、[LCC_Ranker_2000_Manifest.json](LCC_Ranker_2000_Manifest.json)
-- 四位置：[LAYOUT_EXPERIMENT.md](LAYOUT_EXPERIMENT.md)、[Layout_Test_Results.md](Layout_Test_Results.md)、[Layout_Test_Results.json](Layout_Test_Results.json)、[Layout_Test_Manifest_n.json](Layout_Test_Manifest_n.json)、[Layout_Test_Manifest_d.json](Layout_Test_Manifest_d.json)、[Layout_Test_Audit_n.json](Layout_Test_Audit_n.json)、[Layout_Test_Audit_d.json](Layout_Test_Audit_d.json)、[w4_layout.py](w4_layout.py)、[w4_layout_audit.py](w4_layout_audit.py)、[w4_layout_tables.py](w4_layout_tables.py)
-- adapter：`results/lora_gu/adapter`（本地，不提交权重）
+- O2：[O2_Results_ZH.md](../paired/O2_Results_ZH.md)、[O2_Results_EN.md](../paired/O2_Results_EN.md)、[RESULTS.md](../paired/RESULTS.md)、[LAB_SETUP_ZH.md](../runbooks/LAB_SETUP_ZH.md)
+- LCC：[LCC_Sample_Manifest.json](../../manifests/lcc/LCC_Sample_Manifest.json)、[LCC_Sample_Review_ZH.md](../lcc/history/LCC_Sample_Review_ZH.md)、[LCC_Sample_Verification_ZH.csv](../../annotations/lcc/LCC_Sample_Verification_ZH.csv)、[LCC_Sample_Verification_EN.csv](../../annotations/lcc/LCC_Sample_Verification_EN.csv)、[LCC_Verification_Audit_ZH.md](../lcc/LCC_Verification_Audit_ZH.md)、[LCC_Verification_Audit_EN.md](../lcc/LCC_Verification_Audit_EN.md)、[LCC_Coverage_Report.md](../lcc/LCC_Coverage_Report.md)、[LCC_Ranker_Report.md](../lcc/LCC_Ranker_Report.md)、[LCC_Ranker_2000_Manifest.json](../../manifests/lcc/LCC_Ranker_2000_Manifest.json)
+- 四位置：[LAYOUT_EXPERIMENT.md](../layout/LAYOUT_EXPERIMENT.md)、[Layout_Test_Results.md](../layout/Layout_Test_Results.md)、[Layout_Test_Results.json](../layout/Layout_Test_Results.json)、[Layout_Test_Manifest_n.json](../../manifests/layout/Layout_Test_Manifest_n.json)、[Layout_Test_Manifest_d.json](../../manifests/layout/Layout_Test_Manifest_d.json)、[Layout_Test_Audit_n.json](../../manifests/layout/Layout_Test_Audit_n.json)、[Layout_Test_Audit_d.json](../../manifests/layout/Layout_Test_Audit_d.json)、[w4_layout.py](../../w4_layout.py)、[w4_layout_audit.py](../../w4_layout_audit.py)、[w4_layout_tables.py](../../w4_layout_tables.py)
+- adapter：仓库跟踪全距离 gold 主 adapter（`results/lora_gu/adapter`：权重、配置和卡片）；其他运行只保留已提交的指标和逐题记录，复评其 adapter 需实验室权重或重训。

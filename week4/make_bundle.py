@@ -26,6 +26,7 @@ OUT = ROOT / "dist" / "week4_lab.tgz"
 
 WEEK3_KEEP = {"w3_core.py", "w3_run.py", "w3_gate.py", "lab_check.py"}
 WEEK1_KEEP = {"dataset.py", "data/test.jsonl", "data/validation.jsonl"}
+WEEK2_KEEP = {"selection/week2_mvp.py"}
 EXCLUDE_DIR_NAMES = {"__pycache__", "results", "results_smoke", "_pair_test_tmp",
                      "_sbx_probe", "data_smoke"}
 
@@ -61,6 +62,12 @@ def main() -> int:
             print(f"missing required file: week1/{name}", file=sys.stderr)
             return 1
         files.append((p, f"week1/{name}"))
+    for name in sorted(WEEK2_KEEP):
+        p = ROOT / "week2" / name
+        if not p.exists():
+            print(f"missing required file: week2/{name}", file=sys.stderr)
+            return 1
+        files.append((p, f"week2/{name}"))
 
     tok_dir = ROOT / "week3" / "_ref" / "tokenizer"
     if not tok_dir.is_dir():

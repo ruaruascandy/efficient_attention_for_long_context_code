@@ -90,7 +90,7 @@ def main() -> int:
         "Do not read sample.jsonl by hand; use the folders below. Each folder has "
         "`context.py` (full context), `context_numbered.txt` (1-based line numbers), "
         "`target.txt` and `review.md` (fill-in form).", "",
-        "Record the verdicts in `LCC_Sample_Verification_ZH.csv` (or in each review.md and "
+        "Record the verdicts in `annotations/lcc/LCC_Sample_Verification_ZH.csv` (or in each review.md and "
         "copy them over). Evidence line numbers refer to `context.py` / "
         "`context_numbered.txt`, 1-based.", "",
         "| # | index | target (truncated) | ctx lines | copy full | analyzer | folder |",

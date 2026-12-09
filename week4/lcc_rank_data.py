@@ -6,7 +6,7 @@ the prefix-only lexical pool (last 64 Qwen tokens). Rows are grouped by shared
 normalized 20-line shingles (union-find) and split by group hash, so near-duplicate
 blocks cannot cross train/val/test. The dev 30 sample and previous results/lcc_rank_data
 groups are excluded by default; pass --no-exclude for a quick probe. The earlier
-2,000-row run used only a first-40-line hash; see LCC_Ranker_2000_Audit.md.
+2,000-row run used only a first-40-line hash; see docs/lcc/history/LCC_Ranker_2000_Audit.md.
 
 LCC's train split has empty gt fields, so it cannot provide labels. Use the test
 split (default); it is independent of the 30 validation dev samples.
@@ -176,7 +176,7 @@ def main() -> int:
             raise SystemExit(
                 f"formal run needs exclusion data at {a.exclude_data}; "
                 "rebuild it from the committed manifest with: "
-                f"python lcc_rank_restore.py --manifest {W4 / 'LCC_Ranker_2000_Manifest.json'} "
+                f"python lcc_rank_restore.py --manifest {W4 / 'manifests' / 'lcc' / 'LCC_Ranker_2000_Manifest.json'} "
                 f"--out {a.exclude_data}  (or use --no-exclude for a probe). "
                 f"If the manifest is missing, generate it in the lab with "
                 f"python lcc_rank_manifest.py --data {a.exclude_data}")

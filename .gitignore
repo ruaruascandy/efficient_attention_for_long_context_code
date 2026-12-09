@@ -19,7 +19,8 @@ regenerated_data/
 *.tgz
 *.safetensors
 
-# LoRA adapters stay on the lab; only metrics/per-item files are tracked
+# Adapter directories are ignored by default; the one tracked exception is the main
+# results/lora_gu/adapter/ (weights, config and card), added explicitly with git add -f.
 results/**/adapter/
 week4/results/**/adapter/
 week3/_ref/qwen*/

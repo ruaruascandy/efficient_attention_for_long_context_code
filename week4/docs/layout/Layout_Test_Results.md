@@ -2,12 +2,12 @@
 
 Model: Qwen2.5-Coder-3B-Instruct, frozen, bf16, sdpa, 36 layers.
 Prompt: completion, 4,300 actual tokens; definition actual gaps:
-window=59, 450=449, 1646=1649, 4051=4049.
+window group target=32, measured=59; 450=449, 1646=1649, 4051=4049.
 Inputs: frozen four-layout test set, audit passed; forwards: 2 naming sets x 1,440 rows x 4 modes = 11,520.
 
 ## n naming: main table (correct / 360)
 
-| method | window (59) | 450 (449) | 1646 (1649) | 4051 (4049) |
+| method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 130/360 (36.1%) | 243/360 (67.5%) | 203/360 (56.4%) | 216/360 (60.0%) |
 | window=64 | 174/360 (48.3%) | 39/360 (10.8%) | 39/360 (10.8%) | 39/360 (10.8%) |
@@ -16,7 +16,7 @@ Inputs: frozen four-layout test set, audit passed; forwards: 2 naming sets x 1,4
 
 ## n naming: twin pairs with both answers correct (pairs / 180)
 
-| method | window | 450 | 1646 | 4051 |
+| method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 35/180 | 108/180 | 80/180 | 94/180 |
 | window=64 | 63/180 | 0/180 | 0/180 | 0/180 |
@@ -25,7 +25,7 @@ Inputs: frozen four-layout test set, audit passed; forwards: 2 naming sets x 1,4
 
 ## d naming: main table (correct / 360)
 
-| method | window (59) | 450 (449) | 1646 (1649) | 4051 (4049) |
+| method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 332/360 (92.2%) | 236/360 (65.6%) | 235/360 (65.3%) | 291/360 (80.8%) |
 | window=64 | 183/360 (50.8%) | 30/360 (8.3%) | 33/360 (9.2%) | 31/360 (8.6%) |
@@ -34,7 +34,7 @@ Inputs: frozen four-layout test set, audit passed; forwards: 2 naming sets x 1,4
 
 ## d naming: twin pairs with both answers correct (pairs / 180)
 
-| method | window | 450 | 1646 | 4051 |
+| method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 155/180 | 101/180 | 98/180 | 134/180 |
 | window=64 | 75/180 | 0/180 | 0/180 | 0/180 |

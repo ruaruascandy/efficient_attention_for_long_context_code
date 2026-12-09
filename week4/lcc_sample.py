@@ -66,6 +66,7 @@ def main() -> int:
     ap.add_argument("--n", type=int, default=30)
     ap.add_argument("--seed", type=int, default=20261207)
     ap.add_argument("--out", type=Path, default=W4 / "results" / "lcc_sample_30")
+    ap.add_argument("--manifest-out", type=Path, default=W4 / "manifests" / "lcc" / "LCC_Sample_Manifest.json")
     a = ap.parse_args()
 
     size = get_json(f"{BASE}/size?dataset={DATASET.replace('/', '%2F')}&config={CONFIG}&split={a.split}")
@@ -90,8 +91,11 @@ def main() -> int:
     manifest = {"dataset": DATASET, "config": CONFIG, "split": a.split,
                 "n_rows": n_rows, "seed": a.seed, "n": a.n, "indices": indices,
                 "sha256": [hashlib.sha256(r["context"].encode("utf-8")).hexdigest() for r in rows]}
+    manifest_text = json.dumps(manifest, indent=2) + "\n"
     with (a.out / "manifest.json").open("w", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(manifest, indent=2) + "\n")
+        fh.write(manifest_text)
+    a.manifest_out.parent.mkdir(parents=True, exist_ok=True)
+    a.manifest_out.write_text(manifest_text, encoding="utf-8", newline="\n")
 
     import week2_mvp as w2
     flags = {"blank": 0, "copyable_full": 0, "copyable_substring": 0,

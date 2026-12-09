@@ -1,7 +1,8 @@
-# Week 4 实验室运行手册（Linux，冻结基线）
+# Week 4 实验室运行手册（Linux）
 
-本手册把"在另一台 Linux 机器上跑第 4 周第一步"拆成可直接复制的命令：环境 →
-权重 → 自检 → 数据审计 → 门禁 → 冻结基线 → 配对分析。全程**不训练模型**。
+本手册覆盖第 4 周全部可复现实验：环境 → 权重 → 自检 → 冻结基线 → 配对分析；
+第 19 节是 O2 LoRA，第 20 节是 analyzer_union、LCC 与四位置。前半部分（§1–§18）
+只跑冻结模型，不训练。LoRA 需要额外的时间、显存和 adapter 输出目录。
 
 预计总耗时 30–45 分钟（RTX 4000 Ada / 19.5 GB 级 GPU；更慢的卡按倍数估）。
 显存峰值约 8–10 GB；磁盘约 10 GB（权重 6.2 GB + 数据/结果 1 GB + 环境）。
@@ -39,8 +40,10 @@
 | `block=4` | 固定 4 行分块、块对角 | 固定 SabreCoder 风格分块代理，真切断 |
 | `gold_union=64` | 窗口 + 全部 gold token 全局 | **oracle，用标注，不可部署** |
 
-判读要点：`window` / `local_global` / `block` 看不到远端数字，twin 输入在可见范围内
-完全相同，所以 **pair accuracy 必须为 0**；若不为 0，先停下来查数据或 mask 实现。
+判读要点：在 4051（超出 2,269-token 感受野）上，`window` / `local_global` /
+`block` 的 twin 对预期为 0；450 和 1646 仍在感受野内，window/local_global 可能通过
+多层传递信息，因此不预设为 0，按实验测量报告。O2 中 gold adapter 换成 window 在
+4051 实测 0/60 对。旧文里“必须为 0”是实验前假设，不是数据审计结论。
 真正有信息的是 `full` 与 `gold_union=64` 的差距：第 3 周在 4k 上 full 98%、
 gold_union 18%，即"看得见但用不上"；新数据要重新量这个数。
 
@@ -106,7 +109,12 @@ scp dist/week4_lab.tgz user@lab:~/
 ```bash
 mkdir -p ~/code && tar xzf ~/week4_lab.tgz -C ~/code
 cd ~/code/efficient_attention_for_long_context_code/week4
+python w4_run.py --help
+python -m unittest -v test_week4
 ```
+
+离线包必须包含 `week2/selection/week2_mvp.py`（`w4_analyzer.py` 导入它）。打包脚本
+已把它加入清单；解包后先跑上面的导入检查和单测。
 
 ---
 
@@ -515,14 +523,12 @@ python w4_paired.py --per-item results/frozen_3b/per_item.csv
 
 ---
 
-## 18. 这一版做了什么、没做什么
+## 18. 这一版做了什么
 
 做了：配对反事实数据（修掉两条捷径、按基础程序切分）、独立审计、五种可见性的
-冻结基线、配对统计（pair accuracy / flip / McNemar）。
-
-没做（属于 O2/O3）：学习型组选择器、matched block control、
-analyzer_union 测量、LCC 真实代码评估。不要在本周顺手把 mask 参数调一遍——
-第 3 周已经证明那没有信息量。
+冻结基线、配对统计（pair accuracy / flip / McNemar）；O2 LoRA、analyzer_union、
+LCC 真实代码证据选择和四位置等长测试分别见 §19–§20。不要为了追求显著性顺手调
+mask 参数；第 3 周已经证明那没有信息量。
 
 ---
 
@@ -855,13 +861,13 @@ python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
 `review.md`（汇总、逐项 flags、短摘录）。`sample.jsonl` 是机器格式，人工核验前先运行
 `python lcc_export_readable.py`，打开 `results/lcc_readable/README.md` 按条查看
 （每条含 `context.py`、带行号版本、`target.txt`、`review.md`）。人工核验结论已写入
-`LCC_Sample_Review.md`：30/30 可抓取、0 空 target、3/30 可从 context 复制、
+`docs/lcc/history/LCC_Sample_Review_ZH.md`（标注前快照）：30/30 可抓取、0 空 target、3/30 可从 context 复制、
 自动预检 2/30 是 docstring 续行（3713、5088），人工核验另确认 9707 也是 docstring 内 testcode
 示例（最终 3 条）；week2 analyzer 在 30/30 上无法解析（17 个语法/缩进错误，
 13 个超出受限子集），因此 analyzer_union 不能直接套到 LCC，需要先定义 target
 证据并做人工标注。
 
-覆盖率分析（严格 analyzer / relaxed structural / lexical），在仓库根目录运行。
+覆盖率分析（严格 analyzer / relaxed structural / lexical），在 `week4/` 运行。
 先对 3 条 copyable 样本做验收，再跑全量：
 
 ```bash
@@ -870,8 +876,8 @@ python lcc_acceptance.py
 python lcc_coverage.py --query prefix --local-tokens 64 --self-check
 ```
 
-验收脚本和全量脚本分别写 `LCC_Acceptance_Report.md` / `results/lcc_acceptance.json`
-和 `LCC_Coverage_Report.md` / `results/lcc_coverage.json`；实验室运行结果已提交。
+验收脚本和全量脚本分别写 `docs/lcc/LCC_Acceptance_Report.md` / `results/lcc_acceptance.json`
+和 `docs/lcc/LCC_Coverage_Report.md` / `results/lcc_coverage.json`；实验室运行结果已提交。
 
 排序实验（LCC 官方 test 的内部划分 + dev 30 回归集）：
 
@@ -901,7 +907,7 @@ dev 30 条来自官方 validation，和官方 test 不重叠。
 
 ```bash
 python lcc_sample.py --n 30 --seed 20261207 --out results/lcc_sample_30
-python lcc_rank_restore.py --manifest LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
+python lcc_rank_restore.py --manifest manifests/lcc/LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
 ```
 
 下一轮要保留当前 v2 数据，写到 v3 并显式排除 v2 已用组：
@@ -911,7 +917,7 @@ python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 -
 python lcc_ranker.py --data results/lcc_rank_data_v3
 ```
 
-2,000 条旧 split 只用于审计，不能复现当前报告；见 [LCC_Ranker_2000_Audit.md](LCC_Ranker_2000_Audit.md)。
+2,000 条旧 split 只用于审计，不能复现当前报告；见 [LCC_Ranker_2000_Audit.md](../lcc/history/LCC_Ranker_2000_Audit.md)。
 
 旧 295 条排除样本不随仓库提供。先在有空数据的实验室生成并提交索引/哈希清单：
 
@@ -919,10 +925,10 @@ python lcc_ranker.py --data results/lcc_rank_data_v3
 python lcc_rank_manifest.py --data results/lcc_rank_data
 ```
 
-清单文件是 `LCC_Ranker_2000_Manifest.json`。干净检出用清单重建排除数据：
+清单文件是 `manifests/lcc/LCC_Ranker_2000_Manifest.json`。干净检出用清单重建排除数据：
 
 ```bash
-python lcc_rank_restore.py --manifest LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
+python lcc_rank_restore.py --manifest manifests/lcc/LCC_Ranker_2000_Manifest.json --out results/lcc_rank_data
 ```
 
 正式运行缺少 `results/lcc_rank_data` 或 dev 30 的 `sample.jsonl` 时会直接退出，提示重建；
@@ -930,4 +936,4 @@ python lcc_rank_restore.py --manifest LCC_Ranker_2000_Manifest.json --out result
 
 `lcc_ranker.py`
 只训练内部 train split，dev 30 不参与训练；主结果固定 64-token 远端预算，输出
-`LCC_Ranker_Report.md` / `results/lcc_ranker.json`。
+`docs/lcc/LCC_Ranker_Report.md` / `results/lcc_ranker.json`。

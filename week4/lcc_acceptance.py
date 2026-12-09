@@ -40,7 +40,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=Path, default=C.W4 / "results" / "lcc_sample_30" / "sample.jsonl")
     ap.add_argument("--out", type=Path, default=C.W4 / "results" / "lcc_acceptance.json")
-    ap.add_argument("--report", type=Path, default=C.W4 / "LCC_Acceptance_Report.md")
+    ap.add_argument("--report", type=Path, default=C.W4 / "docs" / "lcc" / "LCC_Acceptance_Report.md")
     ap.add_argument("--indices", type=int, nargs="+", default=None)
     ap.add_argument("--local-tokens", type=int, default=64)
     a = ap.parse_args()
@@ -108,7 +108,7 @@ def main() -> int:
     a.out.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines_md = ["# LCC copyable acceptance test", "",
-                "Free local window: 64 Qwen tokens; the budget charges only remote lines.",
+                "Free local window is line-expanded; the 64-token budget charges only remote lines.",
                 "Acceptable evidence is the full-line copy location; for 2340 either line counts.",
                 "", "| sample | acceptable remote | prefix candidate | prefix selected | gt selected | result |",
                 "|---:|---|---:|---:|---:|---|"]
@@ -117,7 +117,7 @@ def main() -> int:
         lines_md.append(f"| {r['index']} | {r['acceptable_remote']} | {yes(p['candidate_hit'])} | "
                         f"{yes(p['selected_64_hit'])} | {yes(g['selected_64_hit'])} | "
                         f"{'PASS' if r['pass'] else 'FAIL'} |")
-    lines_md += ["", "## Details", "",
+    lines_md += ["", "`PASS` means the behavior matches the expected acceptance criterion (including 5224 correctly not entering the prefix candidate set); it does not mean the evidence was selected.", "", "## Details", "",
                  "| sample | query | candidates | selected at 64 | cost | selected at 256 | cost 256 |",
                  "|---:|---|---:|---:|---:|---:|---:|"]
     for r in out_rows:

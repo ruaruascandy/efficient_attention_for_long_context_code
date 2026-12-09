@@ -1,7 +1,11 @@
-# LCC ranker: 2,000-row split audit
+# LCC ranker: 2,000-row split audit (historical)
 
-This file records the data audit for the ranker report produced from the 2,000-row
-LCC test scan. It is not a near-duplicate-safe split.
+This file records the data audit for the earlier 2,000-row LCC test scan. It is not
+a near-duplicate-safe split and it does not reproduce the current v2 report; the
+current entry point is [`LCC_Ranker_Report.md`](../LCC_Ranker_Report.md).
+
+Historical implementation: the scan used the first-40-line hash grouping. The v2
+split groups rows by shared normalized 20-line shingles and gets 873 / 201 / 199.
 
 ## Reproduction command
 

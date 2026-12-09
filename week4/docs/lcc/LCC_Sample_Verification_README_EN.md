@@ -4,9 +4,9 @@ English translation of the 30-sample human verification table. The Chinese
 `LCC_Sample_Verification_ZH.csv` is the working source; this file mirrors its
 columns and verdicts, with `evidence_note` translated.
 
-- Table: `LCC_Sample_Verification_EN.csv`
-- Audit: `LCC_Verification_Audit_EN.md`
-- Sample / readable contexts: `LCC_Sample_Review.md` and `results/lcc_readable/`
+- Table: [`annotations/lcc/LCC_Sample_Verification_EN.csv`](../../annotations/lcc/LCC_Sample_Verification_EN.csv)
+- Audit: [LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md)
+- Sample / readable contexts: [history/LCC_Sample_Review_EN.md](history/LCC_Sample_Review_EN.md) and `results/lcc_readable/`
 
 ## Coverage analysis
 

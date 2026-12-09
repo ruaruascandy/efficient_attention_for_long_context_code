@@ -1,10 +1,22 @@
 # LCC ranker: lexical vs distance vs learned
 
-Data: results/lcc_rank_data_v2; command: python lcc_ranker.py --data results/lcc_rank_data_v2.
+Data: `results/lcc_rank_data_v2`; command:
+`python lcc_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 --out results/lcc_rank_data_v2`
+then `python lcc_ranker.py --data results/lcc_rank_data_v2`.
 
 Frozen prefix-only lexical pool; main remote budget 64 tokens; free local window is line-expanded (64-139 line-billed tokens, same for all methods).
 
-Train rows: 873; val: 201; test: 199; dev: 27.
+Train rows: 873; val: 201; test: 199; dev: 27 with remote evidence (30 reviewed).
+
+## Primary result: internal held-out set (199 rows from LCC test split)
+
+| method | hit rate | line recall | mean cost |
+|---|---:|---:|---:|
+| lexical | 0.116 | 0.081 | 63.3 |
+| distance | 0.261 | 0.155 | 63.3 |
+| learned | 0.161 | 0.135 | 63.2 |
+
+Correct candidate fits 64 tokens: 199/199; largest minimum cost: 34.
 
 ## Dev set at the main budget (64)
 
@@ -32,16 +44,6 @@ Learned vs lexical at 64 (hit, then line recall): win 14, loss 3, tie 10.
 | 256 | lexical | 0.778 | 0.258 | 255.5 |
 | 256 | distance | 0.704 | 0.346 | 255.0 |
 | 256 | learned | 0.889 | 0.398 | 255.1 |
-
-## Internal held-out set (199 rows from LCC test split)
-
-| method | hit rate | line recall | mean cost |
-|---|---:|---:|---:|
-| lexical | 0.116 | 0.081 | 63.3 |
-| distance | 0.261 | 0.155 | 63.3 |
-| learned | 0.161 | 0.135 | 63.2 |
-
-Correct candidate fits 64 tokens: 199/199; largest minimum cost: 34.
 
 ## Paired sample-hit comparisons at 64
 
@@ -123,7 +125,7 @@ Selected lines are shown as line number @ distance; lower distance is nearer com
 
 - The 30 validation samples are development/regression data; they are not used for training.
 - Training rows are automatic copyable cases from the LCC test split; rows are grouped by shared normalized 20-line shingles and split by group hash.
-- The earlier 2,000-row run used only a first-40-line hash; its audit is in LCC_Ranker_2000_Audit.md.
+- The earlier 2,000-row run used only a first-40-line hash; it is a historical audit, not the v2 split: [history/LCC_Ranker_2000_Audit.md](history/LCC_Ranker_2000_Audit.md).
 - Internal held-out rows were filtered for a remote whole-line copy, a positive in the lexical pool, and at least one negative; the fit count above is computed on the current rows.
 - Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.
 - The local window is free but line-expanded; the 64-139 token range is a line-billing convention, not a token-exact window.

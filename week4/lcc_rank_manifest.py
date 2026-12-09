@@ -1,7 +1,7 @@
 """Write the index/hash manifest for the 295-row 2,000-scan exclusion set.
 
     cd week4
-    python lcc_rank_manifest.py --data results/lcc_rank_data
+    python lcc_rank_manifest.py --data results/lcc_rank_data --out manifests/lcc/LCC_Ranker_2000_Manifest.json
 
 The manifest is committed; clean checkouts use it to rebuild the local exclusion
 data with lcc_rank_restore.py. The old split used the first-40-line hash, so this
@@ -22,7 +22,7 @@ def sha(text: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=Path("results") / "lcc_rank_data")
-    ap.add_argument("--out", type=Path, default=Path("LCC_Ranker_2000_Manifest.json"))
+    ap.add_argument("--out", type=Path, default=Path("manifests/lcc/LCC_Ranker_2000_Manifest.json"))
     a = ap.parse_args()
     rows = []
     for split in ("train", "val", "test"):

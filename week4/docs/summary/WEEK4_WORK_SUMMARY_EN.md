@@ -43,7 +43,7 @@ Conclusion: name localizability is the main cause, not distance itself. Uniform 
 
 ### 2.3 Frozen and LoRA results
 
-| Setting | Single correct / 360 | Twin pairs both correct / 180 |
+| Setting | Single correct / rows | Twin pairs both correct / pairs |
 |---|---:|---:|
 | Initial uniform-name full (all attention) | 76/360 (21.1%) | 26/180 (14.4%) |
 | Frozen gold_union=64 | 25/360 | 7/180 |
@@ -62,8 +62,8 @@ Paired tests:
 |---|---:|---:|---:|
 | Gold adapter vs frozen gold_union | 0:335 | 2.857e-101 | 90 / 0 / 0 |
 | Frozen window vs LoRA window (all distances) | 27:84 | 5.462e-08 | 47 / 26 / 17 |
-| Window 4051 cutoff | 6:5 | 1.000 | 4 / 21 / 5 |
-| Label-shuffle 450 | 6:16 | 5.248e-02 | 13 / 13 / 4 |
+| Frozen window 4051 vs gold adapter under window 4051 | 6:5 | 1.000 | 4 / 21 / 5 |
+| Frozen gold_union 450 vs label-shuffled training 450 | 6:16 | 5.248e-02 | 13 / 13 / 4 |
 
 LoRA: r=8, `q_proj`/`v_proj` only, alpha=16, lr=1e-4, batch=1, grad accumulation=4, 5 epochs. Validation saturated at epoch 1 (72/72), so epoch 1 was selected. Main adapter: 7,391,728 bytes, SHA-256 `7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`.
 
@@ -112,7 +112,7 @@ Sample:
 
 - Training data are the internal split of the official LCC test split: 873 train, 201 val, 199 internal held-out; the 30 dev rows are regression only and are never used for training.
 - Splits are formed after grouping by shared normalized 20-line shingles, preventing cross-split near-duplicates. The old 2,000-row scan (295 rows) has a manifest and restore script.
-- Methods: lexical, nearest-first distance, learned (4 CPU features: tail identifier matches, distance, defines-matched-name, line token cost).
+- Three methods (learned uses 4 CPU features: tail identifier matches, distance, defines-matched-name, line token cost): lexical, nearest-first distance, learned.
 
 Internal held-out 199 rows:
 
@@ -136,7 +136,7 @@ Design:
 
 - 90 new base programs, seed base 20261208; each has 2 queries x 2 twins x 4 positions.
 - Positions: window (actual 59), about 450 (449), about 1646 (1649), about 4051 (4049) tokens.
-- Every base has exactly 4,300 actual prompt tokens in all four layouts; the definition line is moved by replacing different independent filler lines and always appears before first use.
+- Every base has exactly 4,300 actual prompt tokens in all four layouts; the definition is written into a designated filler slot, the original filler at that slot is omitted, and all other fillers, line counts and token counts stay fixed; it always appears before first use.
 - n and n-d naming; 1,440 rows x 4 modes = 5,760 forwards per naming; 11,520 total.
 - Same frozen checkpoint; completion readout; four modes: full, window=64, local_global=64:first:4, analyzer_union=64.
 - The generator uses compact assignments (`na=nd+1`) so the whole definition is directly visible in the 64-token window.
@@ -151,7 +151,7 @@ Design:
 
 n naming:
 
-| Method | window 59 | 450 | 1646 | 4051 |
+| Method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 130 | 243 | 203 | 216 |
 | window=64 | 174 | 39 | 39 | 39 |
@@ -160,7 +160,7 @@ n naming:
 
 d naming:
 
-| Method | window 59 | 450 | 1646 | 4051 |
+| Method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 332 | 236 | 235 | 291 |
 | window=64 | 183 | 30 | 33 | 31 |
@@ -171,7 +171,7 @@ d naming:
 
 n naming:
 
-| Method | window | 450 | 1646 | 4051 |
+| Method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 35 | 108 | 80 | 94 |
 | window=64 | 63 | 0 | 0 | 0 |
@@ -180,7 +180,7 @@ n naming:
 
 d naming:
 
-| Method | window | 450 | 1646 | 4051 |
+| Method | window (target 32, measured 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
 |---|---:|---:|---:|---:|
 | full | 155 | 101 | 98 | 134 |
 | window=64 | 75 | 0 | 0 | 0 |
@@ -218,7 +218,7 @@ d naming:
 - Three split adapters were accidentally tracked (7,391,728 bytes each); commit 4e4b60b removed them and kept only the main adapter.
 - The 4051 mask-swap doc command pointed at `lora_gu_450` but the actual run used the joint three-distance `lora_gu` adapter; the docs were corrected.
 - The label-shuffle control now records correct-label training (450 118/120, 58/60) and shuffled-label training (19/120, 1/60); training metrics record the `label_shuffle` flag.
-- p-values were once rounded to 0.0000; changed to scientific notation, and the historical `week4_step1_tables.txt` is marked as a rounded snapshot.
+- p-values were once rounded to 0.0000; changed to scientific notation, and the historical `docs/paired/history/week4_step1_tables.txt` is marked as a rounded snapshot.
 - The LCC CSV was once GBK with dates as 2026/12/8; changed to UTF-8 and ISO dates; 9707/1373/2066/2417 notes were corrected.
 - Data and results: O2 paired data, four-layout manifests/audits, the LCC 30-row sample manifest, and the old 295-row exclusion manifest/restore are reproducible; large `results/` files are not committed.
 
@@ -235,7 +235,7 @@ d naming:
 
 ## 7. File index
 
-- O2: [O2_Results_ZH.md](O2_Results_ZH.md), [O2_Results_EN.md](O2_Results_EN.md), [RESULTS.md](RESULTS.md), [LAB_SETUP_ZH.md](LAB_SETUP_ZH.md)
-- LCC: [LCC_Sample_Manifest.json](LCC_Sample_Manifest.json), [LCC_Sample_Review_ZH.md](LCC_Sample_Review_ZH.md), [LCC_Sample_Verification_ZH.csv](LCC_Sample_Verification_ZH.csv), [LCC_Sample_Verification_EN.csv](LCC_Sample_Verification_EN.csv), [LCC_Verification_Audit.md](LCC_Verification_Audit.md), [LCC_Verification_Audit_EN.md](LCC_Verification_Audit_EN.md), [LCC_Coverage_Report.md](LCC_Coverage_Report.md), [LCC_Ranker_Report.md](LCC_Ranker_Report.md), [LCC_Ranker_2000_Manifest.json](LCC_Ranker_2000_Manifest.json)
-- Four-position: [LAYOUT_EXPERIMENT.md](LAYOUT_EXPERIMENT.md), [Layout_Test_Results.md](Layout_Test_Results.md), [Layout_Test_Results.json](Layout_Test_Results.json), [Layout_Test_Manifest_n.json](Layout_Test_Manifest_n.json), [Layout_Test_Manifest_d.json](Layout_Test_Manifest_d.json), [Layout_Test_Audit_n.json](Layout_Test_Audit_n.json), [Layout_Test_Audit_d.json](Layout_Test_Audit_d.json), [w4_layout.py](w4_layout.py), [w4_layout_audit.py](w4_layout_audit.py), [w4_layout_tables.py](w4_layout_tables.py)
-- Adapter: `results/lora_gu/adapter` (local, weights not committed)
+- O2: [O2_Results_ZH.md](../paired/O2_Results_ZH.md), [O2_Results_EN.md](../paired/O2_Results_EN.md), [RESULTS.md](../paired/RESULTS.md), [LAB_SETUP_ZH.md](../runbooks/LAB_SETUP_ZH.md)
+- LCC: [LCC_Sample_Manifest.json](../../manifests/lcc/LCC_Sample_Manifest.json), [LCC_Sample_Review_ZH.md](../lcc/history/LCC_Sample_Review_ZH.md), [LCC_Sample_Verification_ZH.csv](../../annotations/lcc/LCC_Sample_Verification_ZH.csv), [LCC_Sample_Verification_EN.csv](../../annotations/lcc/LCC_Sample_Verification_EN.csv), [LCC_Verification_Audit_ZH.md](../lcc/LCC_Verification_Audit_ZH.md), [LCC_Verification_Audit_EN.md](../lcc/LCC_Verification_Audit_EN.md), [LCC_Coverage_Report.md](../lcc/LCC_Coverage_Report.md), [LCC_Ranker_Report.md](../lcc/LCC_Ranker_Report.md), [LCC_Ranker_2000_Manifest.json](../../manifests/lcc/LCC_Ranker_2000_Manifest.json)
+- Four-position: [LAYOUT_EXPERIMENT.md](../layout/LAYOUT_EXPERIMENT.md), [Layout_Test_Results.md](../layout/Layout_Test_Results.md), [Layout_Test_Results.json](../layout/Layout_Test_Results.json), [Layout_Test_Manifest_n.json](../../manifests/layout/Layout_Test_Manifest_n.json), [Layout_Test_Manifest_d.json](../../manifests/layout/Layout_Test_Manifest_d.json), [Layout_Test_Audit_n.json](../../manifests/layout/Layout_Test_Audit_n.json), [Layout_Test_Audit_d.json](../../manifests/layout/Layout_Test_Audit_d.json), [w4_layout.py](../../w4_layout.py), [w4_layout_audit.py](../../w4_layout_audit.py), [w4_layout_tables.py](../../w4_layout_tables.py)
+- Adapter: the repository tracks the full-distance gold main adapter (`results/lora_gu/adapter`: weights, config and card). Other runs keep only committed metrics and per-item records; reevaluating their adapters requires lab weights or retraining.
