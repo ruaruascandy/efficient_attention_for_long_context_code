@@ -93,6 +93,9 @@ def main() -> int:
                 failures.append({"id": r["id"], "check": "back changes near"})
         else:
             used["far_rows"] += 1
+            rec["analysis"]["fwd_changes_vs_window"] = int((fwd != window).sum())
+            if rec["analysis"]["fwd_changes_vs_window"] == 0:
+                failures.append({"id": r["id"], "check": "fwd changes far"})
             if rec["analysis"]["back_changes"] == 0:
                 failures.append({"id": r["id"], "check": "back changes far"})
         if rec["analysis"]["first4_changes"] == 0:

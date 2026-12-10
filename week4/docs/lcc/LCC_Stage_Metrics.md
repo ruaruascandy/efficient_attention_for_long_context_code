@@ -10,6 +10,8 @@ Dev remote evidence rows: 27; budget: 64 tokens; same rows for all methods.
 | distance | 100.0% | 26.1% | 26.1% |
 | learned | 100.0% | 16.1% | 16.1% |
 
+The 199-row internal pool rate is 100% **by construction**: `lcc_rank_data.py` filters to rows with lexical positive and negative candidates (`if not pos or not neg: continue`). It is not a recall estimate and is not comparable to the Dev 96.3% pool rate.
+
 ## Dev (30 reviewed; 27 with remote evidence)
 
 | method | pool rate | rank given pool | final hit |

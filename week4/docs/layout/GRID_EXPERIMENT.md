@@ -77,8 +77,9 @@ python w4_mask_audit.py --data-dir results/grid/b1/n/original --bases 3 \
 NO_REACH=1 bash run_w4_grid.sh
 python w4_grid_tables.py --data-root results/grid_runs \
   --out docs/layout/Grid_Results.md
-# denominators and gaps are inferred from per_item.csv; the JSON adds per-cell
-# metrics and base-program bootstrap intervals for near-far and analyzer contrasts
+# optional partial table: --batches b1 --namings n --numberings original
+# denominators/gaps are inferred; JSON includes per-cell metrics and base-bootstrap
+# near-far, analyzer-window, numbering effects, mask decomposition, and merged b1+b2
 ```
 
 For a smoke run use `BASE_COUNT=3` with new seed bases and inspect the audit; do

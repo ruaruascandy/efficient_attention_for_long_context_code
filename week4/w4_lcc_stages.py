@@ -1,7 +1,7 @@
 """Stage metrics for LCC: pool -> ranking -> final hit on the same dev rows.
 
-    python w4_lcc_stages.py --coverage results/lcc_coverage.json \
-      --ranker results/lcc_ranker.json --csv annotations/lcc/LCC_Sample_Verification_ZH.csv \
+    python w4_lcc_stages.py --ranker results/lcc_ranker.json \
+      --csv annotations/lcc/LCC_Sample_Verification_ZH.csv \
       --out docs/lcc/LCC_Stage_Metrics.md
 
 The three numbers use one denominator (all reviewed rows with remote evidence):
@@ -24,7 +24,6 @@ METHODS = ("lexical", "distance", "learned")
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--coverage", type=Path, default=W4 / "results" / "lcc_coverage.json")
     ap.add_argument("--ranker", type=Path, default=W4 / "results" / "lcc_ranker.json")
     ap.add_argument("--csv", type=Path, default=W4 / "annotations" / "lcc" / "LCC_Sample_Verification_ZH.csv")
     ap.add_argument("--budget", default="64")
@@ -99,7 +98,8 @@ def main() -> int:
     for m in METHODS:
         b = test_tables[m]
         lines.append(f"| {m} | {pct(b['pool_rate'])} | {pct(b['rank_given_pool'])} | {pct(b['final_hit'])} |")
-    lines += ["", "## Dev (30 reviewed; 27 with remote evidence)", "",
+    lines += ["", "The 199-row internal pool rate is 100% **by construction**: `lcc_rank_data.py` filters to rows with lexical positive and negative candidates (`if not pos or not neg: continue`). It is not a recall estimate and is not comparable to the Dev 96.3% pool rate.", "",
+              "## Dev (30 reviewed; 27 with remote evidence)", "",
               "| method | pool rate | rank given pool | final hit |",
               "|---|---:|---:|---:|"]
     for m in METHODS:

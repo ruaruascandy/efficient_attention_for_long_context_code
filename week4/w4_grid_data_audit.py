@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-from collections import defaultdict
 from pathlib import Path
 
 
@@ -75,17 +74,40 @@ def main() -> int:
             reports[f"{batch}/{naming}"] = {"rows": len(src_rows),
                                             "bases": len({r["base_program_id"] for r in src_rows}),
                                             "seeds": len(seeds[(batch, naming)])}
-    # zero generator-seed overlap between batches (same naming)
+    # n/d originals: same programs, slot, answer, tokens and gap; only prefixes differ.
+    for batch in a.batches:
+        npath = a.data_root / batch / "n" / "original" / "layout_test.jsonl"
+        dpath = a.data_root / batch / "d" / "original" / "layout_test.jsonl"
+        if npath.exists() and dpath.exists():
+            nr = {r["id"]: r for r in rows(npath)}
+            dr = {r["id"]: r for r in rows(dpath)}
+            if set(nr) != set(dr):
+                failures.append({"where": str(batch), "error": "n/d id sets differ"})
+            for rid in set(nr) & set(dr):
+                for key in ("answer", "n_tokens", "distance_tokens"):
+                    if nr[rid][key] != dr[rid][key]:
+                        failures.append({"where": f"{batch}/n-d", "id": rid, "key": key})
+                if slot(nr[rid]) != slot(dr[rid]):
+                    failures.append({"where": f"{batch}/n-d", "id": rid, "error": "slot"})
+
+    # zero generator-seed overlap between every pair of batches (same naming)
     for naming in a.namings:
-        if ("b1", naming) in seeds and ("b2", naming) in seeds:
-            inter = seeds[("b1", naming)] & seeds[("b2", naming)]
-            if inter:
-                failures.append({"where": f"seed overlap {naming}", "n": len(inter),
-                                 "examples": sorted(inter)[:5]})
+        present = [b for b in a.batches if (b, naming) in seeds]
+        for i, b1 in enumerate(present):
+            for b2 in present[i + 1:]:
+                inter = seeds[(b1, naming)] & seeds[(b2, naming)]
+                if inter:
+                    failures.append({"where": f"seed overlap {b1}/{b2}/{naming}",
+                                     "n": len(inter), "examples": sorted(inter)[:5]})
+    overlap = {}
+    for naming in a.namings:
+        present = [b for b in a.batches if (b, naming) in seeds]
+        for i, b1 in enumerate(present):
+            for b2 in present[i + 1:]:
+                inter = seeds[(b1, naming)] & seeds[(b2, naming)]
+                overlap[f"{b1}/{b2}/{naming}"] = sorted(inter)
     result = {"passed": not failures, "reports": reports,
-              "seed_overlap": {n: sorted(seeds.get(("b1", n), set()) & seeds.get(("b2", n), set()))
-                               for n in a.namings},
-              "failures": failures[:100]}
+              "seed_overlap": overlap, "failures": failures[:100]}
     out = a.out or (a.data_root / "data_audit.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")

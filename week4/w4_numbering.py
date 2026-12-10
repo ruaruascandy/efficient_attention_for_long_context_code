@@ -120,6 +120,8 @@ def build_base(rows: list[dict], numbering: str, trial: int) -> tuple[list[dict]
         aud = w4_analyzer.analyzer_audit(new_code, row["gold_static_spans"])
         if not (aud["in_cone"] and aud["deepest"] and aud["unique"] and aud["block_subset"]):
             raise AssertionError(f"{row['id']}: analyzer audit failed {aud}")
+        if aud["spans"] != [tuple(s) for s in row["gold_static_spans"]]:
+            raise AssertionError(f"{row['id']}: analyzer spans changed {aud['spans']}")
         lhs = [line.split("=", 1)[0].strip() for line in new_code.splitlines()]
         if len(lhs) != len(set(lhs)):
             raise AssertionError(f"{row['id']}: duplicate definition after rename")
