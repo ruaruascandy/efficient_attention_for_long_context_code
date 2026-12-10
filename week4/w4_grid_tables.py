@@ -143,7 +143,8 @@ def main() -> int:
                 seen = {(r["group"], r["mode"]) for r in rows}
                 expected = {(g, m) for g in GROUPS for m in MODES}
                 if seen != expected:
-                    raise SystemExit(f"{sid}: missing/extra cells: {sorted(expected - seen)}")
+                    raise SystemExit(f"{sid}: missing cells: {sorted(expected - seen)}; "
+                                     f"extra cells: {sorted(seen - expected)}")
                 bases = sorted({r["base_program_id"] for r in rows})
                 stats = aggregate(rows)
                 missing = [(b, g, m) for b in bases for g in GROUPS for m in MODES
@@ -154,7 +155,9 @@ def main() -> int:
                           for b in bases for g in GROUPS for m in MODES}
                 if len(shapes) != 1:
                     raise SystemExit(f"{sid}: non-uniform cell/pair counts {sorted(shapes)}")
-                n_cell, pairs = next(iter(shapes))
+                per_base_n, per_base_pairs = next(iter(shapes))
+                n_cell = per_base_n * len(bases)
+                pairs = per_base_pairs * len(bases)
                 if len(rows) != n_cell * len(GROUPS) * len(MODES):
                     raise SystemExit(f"{sid}: {len(rows)} rows != "
                                      f"{n_cell} x {len(GROUPS)} x {len(MODES)}")
