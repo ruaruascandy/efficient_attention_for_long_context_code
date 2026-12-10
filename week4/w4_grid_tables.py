@@ -323,8 +323,8 @@ def main() -> int:
 
     # Cross-numbering effects: defslot/original and permuted/original.
     lines += ["# Numbering effects (paired by base)", "",
-              "| scope | naming | mode | group | defslot-original | permuted-original |",
-              "|---|---|---|---:|---:|---:|"]
+              "| scope | naming | mode | group | defslot-original single | permuted-original single | defslot-original twin | permuted-original twin |",
+              "|---|---|---|---:|---:|---:|---:|---:|"]
     scopes = [(batch, batch, None) for batch in batches]
     if merged_available:
         scopes.append(("merged", "merged", None))
@@ -353,18 +353,19 @@ def main() -> int:
                                     - series(base_stats, base_list, g, mode, kind))
                             add_cmp(comparisons, "numbering", scope_label, naming, numbering,
                                     g, mode, f"{numbering}-original", kind, vals, est)
-                    def ci_for(numbering):
+                    def ci_for(numbering, kind):
                         c = find_cmp(comparisons, "numbering", naming, numbering,
-                                     g, mode, f"{numbering}-original", "single",
+                                     g, mode, f"{numbering}-original", kind,
                                      batch=scope_label)
                         return fmt(c["estimate"], c["lo"], c["hi"]) if c else "-"
                     lines.append(f"| {scope_label} | {naming} | {mode} | {g} | "
-                                 f"{ci_for('defslot')} | {ci_for('permuted')} |")
+                                 f"{ci_for('defslot', 'single')} | {ci_for('permuted', 'single')} | "
+                                 f"{ci_for('defslot', 'twin')} | {ci_for('permuted', 'twin')} |")
 
     # Mask decomposition: three within-dataset contrasts.
-    lines += ["", "# Mask decomposition (single-item; paired by base)", "",
-              "| scope | naming | numbering | group | back-fwd | fwd4-fwd | fwd4-first4 |",
-              "|---|---|---|---:|---:|---:|---:|"]
+    lines += ["", "# Mask decomposition (paired by base)", "",
+              "| scope | naming | numbering | group | back-fwd single | fwd4-fwd single | fwd4-first4 single | back-fwd twin | fwd4-fwd twin | fwd4-first4 twin |",
+              "|---|---|---|---:|---:|---:|---:|---:|---:|"]
     for scope_label in ([f"{b}" for b in batches] + (["merged"] if merged_available else [])):
         for naming in namings:
             for numbering in numberings:
@@ -380,25 +381,28 @@ def main() -> int:
                         ("analyzer_fwd_first4-analyzer_fwd", "analyzer_fwd_first4=64", "analyzer_fwd=64"),
                         ("analyzer_fwd_first4-local_global", "analyzer_fwd_first4=64", "local_global=64:first:4"),
                     ):
-                        est = (metric(stats, bases, g, m1, "single")
-                               - metric(stats, bases, g, m2, "single"))
-                        vals = (series(stats, bases, g, m1, "single")
-                                - series(stats, bases, g, m2, "single"))
-                        add_cmp(comparisons, "mask", scope_label, naming, numbering,
-                                g, m1, contrast, "single", vals, est)
-                    def mask_ci(contrast):
-                        # The contrast starting mode differs; find by scope and fields.
+                        for kind in ("single", "twin"):
+                            est = (metric(stats, bases, g, m1, kind)
+                                   - metric(stats, bases, g, m2, kind))
+                            vals = (series(stats, bases, g, m1, kind)
+                                    - series(stats, bases, g, m2, kind))
+                            add_cmp(comparisons, "mask", scope_label, naming, numbering,
+                                    g, m1, contrast, kind, vals, est)
+                    def mask_ci(contrast, kind):
                         for cc in reversed(comparisons):
                             if (cc["scope"] == "mask" and cc["batch"] == scope_label
                                     and cc["naming"] == naming
                                     and cc["numbering"] == numbering and cc["group"] == g
-                                    and cc["contrast"] == contrast and cc["metric"] == "single"):
+                                    and cc["contrast"] == contrast and cc["metric"] == kind):
                                 return fmt(cc["estimate"], cc["lo"], cc["hi"])
                         return "-"
                     lines.append(f"| {scope_label} | {naming} | {numbering} | {g} | "
-                                 f"{mask_ci('analyzer_back-analyzer_fwd')} | "
-                                 f"{mask_ci('analyzer_fwd_first4-analyzer_fwd')} | "
-                                 f"{mask_ci('analyzer_fwd_first4-local_global')} |")
+                                 f"{mask_ci('analyzer_back-analyzer_fwd', 'single')} | "
+                                 f"{mask_ci('analyzer_fwd_first4-analyzer_fwd', 'single')} | "
+                                 f"{mask_ci('analyzer_fwd_first4-local_global', 'single')} | "
+                                 f"{mask_ci('analyzer_back-analyzer_fwd', 'twin')} | "
+                                 f"{mask_ci('analyzer_fwd_first4-analyzer_fwd', 'twin')} | "
+                                 f"{mask_ci('analyzer_fwd_first4-local_global', 'twin')} |")
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.with_suffix(".json").write_text(
