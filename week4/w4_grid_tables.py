@@ -26,7 +26,8 @@ GROUPS = ["32", "450", "1646", "4051"]
 DEFAULT_BATCHES = ["b1", "b2"]
 DEFAULT_NAMINGS = ["n", "d"]
 DEFAULT_NUMBERINGS = ["original", "defslot", "permuted"]
-NUMBERING_MODES = ["full", "window=64", "analyzer_fwd=64", "analyzer_back=64"]
+NUMBERING_MODES = ["full", "window=64", "analyzer_fwd=64", "analyzer_back=64",
+                    "analyzer_fwd_first4=64", "analyzer_back_first4=64"]
 B = 2000
 
 
@@ -68,23 +69,17 @@ def gap_label(rows: list[dict], g: str) -> str:
 
 def aggregate(rows: list[dict]):
     """Return base -> group -> mode -> (correct, n, both, pairs)."""
-    stats = defaultdict(lambda: defaultdict(dict))
+    buckets = defaultdict(list)
     for r in rows:
-        key = (r["base_program_id"], r["group"], r["mode"])
-        c, n, both, pairs = stats[r["base_program_id"]][r["group"]].get(
-            r["mode"], (0, 0, 0, 0))
-        stats[r["base_program_id"]][r["group"]][r["mode"]] = (
-            c + int(r["correct"]), n + 1, both, pairs)
-    for b, groups in stats.items():
-        for g, modes in groups.items():
-            for m, (c, n, _, _) in list(modes.items()):
-                rs = [r for r in rows if r["base_program_id"] == b and r["group"] == g
-                      and r["mode"] == m]
-                both, pairs, bad = pair_counts(rs)
-                if bad or n != 2 * pairs:
-                    raise SystemExit(f"{b} {g} {m}: incomplete twins ({bad}); "
-                                     f"rows={n}, complete={pairs}")
-                modes[m] = (c, n, both, pairs)
+        buckets[(r["base_program_id"], r["group"], r["mode"])].append(r)
+    stats = defaultdict(lambda: defaultdict(dict))
+    for (b, g, m), rs in buckets.items():
+        both, pairs, bad = pair_counts(rs)
+        correct = sum(int(r["correct"]) for r in rs)
+        if bad or len(rs) != 2 * pairs:
+            raise SystemExit(f"{b} {g} {m}: incomplete twins ({bad}); "
+                             f"rows={len(rs)}, complete={pairs}")
+        stats[b][g][m] = (correct, len(rs), both, pairs)
     return stats
 
 
@@ -100,12 +95,13 @@ def metric(stats, sample, g, m, kind):
 
 def add_cmp(out, scope, batch, naming, numbering, group, mode, contrast,
             metric_name, vals, estimate):
-    vals = [v for v in vals if v is not None]
+    vals = np.asarray(vals, dtype=float)
+    vals = vals[np.isfinite(vals)]
     out.append({"scope": scope, "batch": batch, "naming": naming,
                 "numbering": numbering, "group": group, "mode": mode,
                 "contrast": contrast, "metric": metric_name,
-                "estimate": estimate, "lo": pct(vals, 0.025) if vals else None,
-                "hi": pct(vals, 0.975) if vals else None, "bootstrap": len(vals)})
+                "estimate": estimate, "lo": pct(vals, 0.025) if len(vals) else None,
+                "hi": pct(vals, 0.975) if len(vals) else None, "bootstrap": len(vals)})
 
 
 def find_cmp(comps, scope, naming, numbering, group, mode, contrast, metric_name,
@@ -144,8 +140,26 @@ def main() -> int:
                 rows = load(path)
                 if not rows:
                     raise SystemExit(f"empty {path}")
-                datasets[sid] = {"stats": aggregate(rows), "rows": rows,
-                                 "bases": sorted({r["base_program_id"] for r in rows})}
+                seen = {(r["group"], r["mode"]) for r in rows}
+                expected = {(g, m) for g in GROUPS for m in MODES}
+                if seen != expected:
+                    raise SystemExit(f"{sid}: missing/extra cells: {sorted(expected - seen)}")
+                bases = sorted({r["base_program_id"] for r in rows})
+                stats = aggregate(rows)
+                missing = [(b, g, m) for b in bases for g in GROUPS for m in MODES
+                           if m not in stats.get(b, {}).get(g, {})]
+                if missing:
+                    raise SystemExit(f"{sid}: missing base/group/mode cells: {missing[:4]}")
+                shapes = {(stats[b][g][m][1], stats[b][g][m][3])
+                          for b in bases for g in GROUPS for m in MODES}
+                if len(shapes) != 1:
+                    raise SystemExit(f"{sid}: non-uniform cell/pair counts {sorted(shapes)}")
+                n_cell, pairs = next(iter(shapes))
+                if len(rows) != n_cell * len(GROUPS) * len(MODES):
+                    raise SystemExit(f"{sid}: {len(rows)} rows != "
+                                     f"{n_cell} x {len(GROUPS)} x {len(MODES)}")
+                datasets[sid] = {"stats": stats, "rows": rows, "bases": bases,
+                                 "cell_n": n_cell, "pairs": pairs}
 
     # One bootstrap index array per distinct base list; scalar series are cached.
     np_rng = np.random.default_rng(20261210)
@@ -189,9 +203,9 @@ def main() -> int:
                 rows = datasets[sid]["rows"]
                 stats = datasets[sid]["stats"]
                 bases = datasets[sid]["bases"]
-                # Dynamic denominators and gap labels.
-                n_cell = len(rows) // (len(GROUPS) * len(MODES))
-                complete = n_cell // 2
+                # Denominators were validated when the dataset was loaded.
+                n_cell = datasets[sid]["cell_n"]
+                complete = datasets[sid]["pairs"]
                 gaps = {g: gap_label(rows, g) for g in GROUPS}
                 lines += [f"## {sid}: main (correct / {n_cell})", "",
                           "| method | " + " | ".join(gaps[g] for g in GROUPS) + " |",
@@ -199,8 +213,7 @@ def main() -> int:
                 for m in MODES:
                     vals = []
                     for g in GROUPS:
-                        c = stats[bases[0]][g][m][0] if False else sum(
-                            stats[b][g][m][0] for b in bases)
+                        c = sum(stats[b][g][m][0] for b in bases)
                         vals.append(f"{c}/{n_cell}")
                     lines.append(f"| {m} | {' | '.join(vals)} |")
                 lines += ["", f"## {sid}: twin pairs both correct (pairs / {complete})", "",
@@ -231,7 +244,7 @@ def main() -> int:
                                 "cell_n": n_cell, "pairs": complete,
                                 "gaps": gaps,
                                 "cells": {f"{g}|{m}": {
-                                    "n": stats[bases[0]][g][m][1] if False else n_cell,
+                                    "n": n_cell,
                                     "correct": sum(stats[b][g][m][0] for b in bases),
                                     "both": sum(stats[b][g][m][2] for b in bases),
                                     "pairs": complete,
@@ -335,7 +348,6 @@ def main() -> int:
         for naming in namings:
             for mode in NUMBERING_MODES:
                 for g in GROUPS:
-                    cells = []
                     for numbering in [x for x in ("defslot", "permuted")
                                       if x in numberings]:
                         if scope_label == "merged":
@@ -346,6 +358,9 @@ def main() -> int:
                             base_stats = datasets[f"{scope_label}/{naming}/original"]["stats"]
                             other = datasets[f"{scope_label}/{naming}/{numbering}"]["stats"]
                             base_list = datasets[f"{scope_label}/{naming}/original"]["bases"]
+                        if set(other) != set(base_stats) or set(base_list) != set(other):
+                            raise SystemExit(f"{scope_label}/{naming}: base sets differ "
+                                             f"between {numbering} and original")
                         for kind in ("single", "twin"):
                             est = (metric(other, base_list, g, mode, kind)
                                    - metric(base_stats, base_list, g, mode, kind))
@@ -362,10 +377,10 @@ def main() -> int:
                                  f"{ci_for('defslot', 'single')} | {ci_for('permuted', 'single')} | "
                                  f"{ci_for('defslot', 'twin')} | {ci_for('permuted', 'twin')} |")
 
-    # Mask decomposition: three within-dataset contrasts.
+    # Mask decomposition: 2x2 back x first4, plus first4 vs local_global.
     lines += ["", "# Mask decomposition (paired by base)", "",
-              "| scope | naming | numbering | group | back-fwd single | fwd4-fwd single | fwd4-first4 single | back-fwd twin | fwd4-fwd twin | fwd4-first4 twin |",
-              "|---|---|---|---:|---:|---:|---:|---:|---:|"]
+              "| scope | naming | numbering | group | back-fwd single | fwd4-fwd single | fwd4-first4 single | back4-fwd4 single | back-fwd twin | fwd4-fwd twin | fwd4-first4 twin | back4-fwd4 twin |",
+              "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for scope_label in ([f"{b}" for b in batches] + (["merged"] if merged_available else [])):
         for naming in namings:
             for numbering in numberings:
@@ -380,6 +395,7 @@ def main() -> int:
                         ("analyzer_back-analyzer_fwd", "analyzer_back=64", "analyzer_fwd=64"),
                         ("analyzer_fwd_first4-analyzer_fwd", "analyzer_fwd_first4=64", "analyzer_fwd=64"),
                         ("analyzer_fwd_first4-local_global", "analyzer_fwd_first4=64", "local_global=64:first:4"),
+                        ("analyzer_back_first4-analyzer_fwd_first4", "analyzer_back_first4=64", "analyzer_fwd_first4=64"),
                     ):
                         for kind in ("single", "twin"):
                             est = (metric(stats, bases, g, m1, kind)
@@ -400,9 +416,11 @@ def main() -> int:
                                  f"{mask_ci('analyzer_back-analyzer_fwd', 'single')} | "
                                  f"{mask_ci('analyzer_fwd_first4-analyzer_fwd', 'single')} | "
                                  f"{mask_ci('analyzer_fwd_first4-local_global', 'single')} | "
+                                 f"{mask_ci('analyzer_back_first4-analyzer_fwd_first4', 'single')} | "
                                  f"{mask_ci('analyzer_back-analyzer_fwd', 'twin')} | "
                                  f"{mask_ci('analyzer_fwd_first4-analyzer_fwd', 'twin')} | "
-                                 f"{mask_ci('analyzer_fwd_first4-local_global', 'twin')} |")
+                                 f"{mask_ci('analyzer_fwd_first4-local_global', 'twin')} | "
+                                 f"{mask_ci('analyzer_back_first4-analyzer_fwd_first4', 'twin')} |")
 
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.with_suffix(".json").write_text(
