@@ -552,9 +552,9 @@ python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 \
 
 ```bash
 python w4_lora.py --model "$MODEL" --mask gold_union --distances 450 1646 4051 \
-  --epochs 5 --out results/lora_gu
+  --epochs 5 --grad-checkpoint --out results/lora_gu
 python w4_lora.py --model "$MODEL" --mask window --distances 450 1646 4051 \
-  --epochs 5 --out results/lora_win
+  --epochs 5 --grad-checkpoint --out results/lora_win
 ```
 
 - 默认 LoRA r=8、q_proj/v_proj、lr=1e-4、梯度累计 4、最多 5 轮；每轮在验证集上

@@ -37,7 +37,7 @@ Runbook: [LAB_SETUP_ZH.md](../runbooks/LAB_SETUP_ZH.md).
 | `results/lora_gu_seed1/`, `results/lora_gu_seed2/` | same | replication seeds 1 and 2, 1 epoch each |
 | `results/compare_lora_gu_seed1/`, `results/compare_lora_gu_seed2/` | paired | seed comparisons vs the frozen baseline |
 | `results/analyzer_union_check.json` | `data/` | analyzer spans vs gold (720/720 exact, token-equal) |
-| `results/analyzer_union_frozen_3b/` | `paired_test` | frozen `analyzer_union=64` (25/360 single, 7/180 pairs) |
+| `results/analyzer_union_frozen_3b/` | `paired_test` | frozen `analyzer_union=64` (25/360 single, 7/180 pairs); its old `summary.csv` predates the no-reach fix, so `0.000` visibility means skipped, not measured |
 | `results/eval_lora_analyzer/` | `paired_test` | gold adapter under `analyzer_union=64` (360/360, 180/180) |
 | `results/lora_win_450_1646/` | `data/`, paired_train 450+1646 | window+LoRA supplementary run (within the 2,269-token receptive field) |
 | `results/eval_lora_win_450_1646_on4051/` | paired_test 4051 | that adapter evaluated at an unseen distance; strict cutoff |

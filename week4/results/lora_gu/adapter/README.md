@@ -38,7 +38,7 @@ token global) on `week4/data/paired_train`, then evaluated on `paired_test`.
 | dropout | 0.0 |
 | lr / batch / accumulation | 1e-4 / 1 / 4 |
 | epochs | 5; epoch 1 selected |
-| validation | 72/72 pairs |
+| validation | 72 instances / 36 twin pairs, all correct |
 
 ## Evaluation
 
@@ -47,7 +47,6 @@ token global) on `week4/data/paired_train`, then evaluated on `paired_test`.
 | frozen, gold_union=64 | 25/360 | 7/180 |
 | this adapter, gold_union=64 | 360/360 | 180/180 |
 | this adapter, analyzer_union=64 | 360/360 | 180/180 |
-| this adapter, window=64 | 89/360 | 2/180 |
 | this adapter, window at 4051 | 5/120 | 0/60 |
 
 This is the **gold_union** adapter, not the window control. It is an upper-bound visibility experiment: gold/analyzer visibility uses

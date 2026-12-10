@@ -28,8 +28,11 @@ from pathlib import Path
 
 W4 = Path(__file__).resolve().parent
 PROJECT = W4.parent
+sys.path.insert(0, str(PROJECT / "week1"))
 sys.path.insert(0, str(PROJECT / "week3"))
+from dataset import interpret  # noqa: E402
 import w3_core as core  # noqa: E402
+import w4_analyzer  # noqa: E402
 
 NAME = re.compile(r"(?<![A-Za-z0-9_])([nd])(\d{6})(?![A-Za-z0-9_])")
 TOK = None
@@ -111,6 +114,15 @@ def build_base(rows: list[dict], numbering: str, trial: int) -> tuple[list[dict]
             raise AssertionError(f"{row['id']}: slot changed {slot} -> {new_slot}")
         if numbering != "original" and new_code[dspan[0]:dspan[1]] == code[dspan[0]:dspan[1]]:
             raise AssertionError(f"{row['id']}: definition span unchanged")
+        # Re-run both semantic checks on the renamed source, not just copy fields.
+        if interpret(new_code) != int(row["answer"]):
+            raise AssertionError(f"{row['id']}: interpreter answer changed")
+        aud = w4_analyzer.analyzer_audit(new_code, row["gold_static_spans"])
+        if not (aud["in_cone"] and aud["deepest"] and aud["unique"] and aud["block_subset"]):
+            raise AssertionError(f"{row['id']}: analyzer audit failed {aud}")
+        lhs = [line.split("=", 1)[0].strip() for line in new_code.splitlines()]
+        if len(lhs) != len(set(lhs)):
+            raise AssertionError(f"{row['id']}: duplicate definition after rename")
         rr = dict(row)
         rr["code"] = new_code
         rr["numbering"] = numbering

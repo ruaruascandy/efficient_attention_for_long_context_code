@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")"
 
 # Run 120,960 frozen forwards: 2 batches x 2 naming x 3 numbering x 7 modes x 1,440 rows.
 # Example: MODEL=$HOME/models/qwen25coder3b bash run_w4_grid.sh

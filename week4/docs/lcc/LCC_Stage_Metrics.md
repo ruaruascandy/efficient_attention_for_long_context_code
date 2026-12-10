@@ -1,8 +1,16 @@
 # LCC stage metrics
 
-Remote evidence rows: 27; budget: 64 tokens; same rows for all methods.
+Dev remote evidence rows: 27; budget: 64 tokens; same rows for all methods.
 
-## Overall
+## Internal held-out (199 rows from LCC test; n=199)
+
+| method | pool rate | rank given pool | final hit |
+|---|---:|---:|---:|
+| lexical | 100.0% | 11.6% | 11.6% |
+| distance | 100.0% | 26.1% | 26.1% |
+| learned | 100.0% | 16.1% | 16.1% |
+
+## Dev (30 reviewed; 27 with remote evidence)
 
 | method | pool rate | rank given pool | final hit |
 |---|---:|---:|---:|

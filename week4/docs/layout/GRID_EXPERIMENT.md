@@ -7,7 +7,7 @@ or first-four global tokens change the near/far pattern.
 ## Data
 
 - Batch b1: the original 90 base programs (seed base 20261208).
-- Batch b2: 90 new base programs (seed base 20261209).
+- Batch b2: 90 new base programs (seed base 20262208; at least `BASE_COUNT` away from b1).
 - Each base has 2 queries x 2 twins x 4 positions = 16 rows.
 - One naming/numbering data set has 1,440 rows.
 - Three numbering versions of the same programs:
@@ -17,6 +17,11 @@ or first-four global tokens change the near/far pattern.
     n/d prefixes are preserved.
 - Two naming sets: uniform n and filler-marked d.
 - The definition remains at the same slot, answer, prompt token length and actual gap.
+
+`build_w4_grid.sh` audits the original and both numbered variants with
+`w4_layout_audit.py`, then `w4_grid_data_audit.py` checks that b1 and b2 have
+zero generator-seed overlap and that every numbered row preserves its source
+slot, answer, token length and gap.
 
 ## Mask modes (7)
 
@@ -47,7 +52,9 @@ python w4_mask_audit.py --data-dir results/grid/b1/n/original --bases 3 \
   --out results/grid/mask_audit_3bases.json
 ```
 
-Expected: `passed: true`; every near row has `fwd_equals_window: true`.
+Expected: `passed: true`; every near row has `fwd_equals_window: true`; the audit
+also checks analyzer==gold, back==analyzer_union, first4 equivalence, causality
+and diagonal.
 
 ## Counts
 
@@ -67,9 +74,11 @@ python w4_layout_audit.py --data-dir results/grid/b1/n/original \
   --split layout_test --out results/grid/b1/n/original/audit.json
 python w4_mask_audit.py --data-dir results/grid/b1/n/original --bases 3 \
   --out results/grid/mask_audit_3bases.json
-NO_REACH=0 bash run_w4_grid.sh
+NO_REACH=1 bash run_w4_grid.sh
 python w4_grid_tables.py --data-root results/grid_runs \
   --out docs/layout/Grid_Results.md
+# denominators and gaps are inferred from per_item.csv; the JSON adds per-cell
+# metrics and base-program bootstrap intervals for near-far and analyzer contrasts
 ```
 
 For a smoke run use `BASE_COUNT=3` with new seed bases and inspect the audit; do

@@ -8,7 +8,14 @@ The existing analyzer_union=64 is analyzer_back (back=True, first4=False).
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import torch
+
+PROJECT = Path(__file__).resolve().parent.parent
+if str(PROJECT / "week3") not in sys.path:
+    sys.path.insert(0, str(PROJECT / "week3"))
 
 
 def analyzer_mask(n: int, w: int, analyzer_tokens, first4: bool = False,

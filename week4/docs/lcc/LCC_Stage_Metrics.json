@@ -81,6 +81,32 @@
       }
     }
   },
+  "test": {
+    "lexical": {
+      "n": 199,
+      "pool_rate": 1.0,
+      "rank_given_pool": 0.11557788944723618,
+      "final_hit": 0.11557788944723618,
+      "pool_n": 199,
+      "hit_n": 23
+    },
+    "distance": {
+      "n": 199,
+      "pool_rate": 1.0,
+      "rank_given_pool": 0.2613065326633166,
+      "final_hit": 0.2613065326633166,
+      "pool_n": 199,
+      "hit_n": 52
+    },
+    "learned": {
+      "n": 199,
+      "pool_rate": 1.0,
+      "rank_given_pool": 0.16080402010050251,
+      "final_hit": 0.16080402010050251,
+      "pool_n": 199,
+      "hit_n": 32
+    }
+  },
   "not_in_pool": [
     5224
   ],

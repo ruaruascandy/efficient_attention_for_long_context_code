@@ -32,7 +32,6 @@ def main() -> int:
     a = ap.parse_args()
 
     rank = json.loads(a.ranker.read_text(encoding="utf-8"))
-    cov = {int(r["index"]): r for r in json.loads(a.coverage.read_text(encoding="utf-8"))["rows"]}
     ann = {}
     with a.csv.open(encoding="utf-8-sig", newline="") as fh:
         for row in csv.DictReader(fh):
@@ -69,7 +68,22 @@ def main() -> int:
             }
         tables[subset_name] = block
     not_in_pool = sorted(r["index"] for r in out_rows if not r["in_pool"])
-    result = {"budget": a.budget, "n": n, "tables": tables,
+    test_rows = [r for r in rank["test"] if r.get("acceptable")]
+    test_out = []
+    for r in test_rows:
+        test_out.append({"in_pool": bool(r["candidate_coverage"]),
+                         "hit": {m: bool(r["metrics"][a.budget][m]["hit"]) for m in METHODS}})
+    test_tables = {}
+    for m in METHODS:
+        pooled = [r for r in test_out if r["in_pool"]]
+        hits = [r for r in test_out if r["hit"][m]]
+        test_tables[m] = {"n": len(test_out),
+                          "pool_rate": len(pooled) / len(test_out) if test_out else None,
+                          "rank_given_pool": (sum(1 for r in pooled if r["hit"][m]) / len(pooled)
+                                              if pooled else None),
+                          "final_hit": len(hits) / len(test_out) if test_out else None,
+                          "pool_n": len(pooled), "hit_n": len(hits)}
+    result = {"budget": a.budget, "n": n, "tables": tables, "test": test_tables,
               "not_in_pool": not_in_pool, "rows": out_rows}
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.with_suffix(".json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n",
@@ -78,10 +92,16 @@ def main() -> int:
     def pct(x):
         return "-" if x is None else f"{100*x:.1f}%"
     lines = ["# LCC stage metrics", "",
-             f"Remote evidence rows: {n}; budget: {a.budget} tokens; same rows for all methods.", "",
-             "## Overall", "",
+             f"Dev remote evidence rows: {n}; budget: {a.budget} tokens; same rows for all methods.", "",
+             f"## Internal held-out (199 rows from LCC test; n={len(test_out)})", "",
              "| method | pool rate | rank given pool | final hit |",
              "|---|---:|---:|---:|"]
+    for m in METHODS:
+        b = test_tables[m]
+        lines.append(f"| {m} | {pct(b['pool_rate'])} | {pct(b['rank_given_pool'])} | {pct(b['final_hit'])} |")
+    lines += ["", "## Dev (30 reviewed; 27 with remote evidence)", "",
+              "| method | pool rate | rank given pool | final hit |",
+              "|---|---:|---:|---:|"]
     for m in METHODS:
         b = tables["all"][m]
         lines.append(f"| {m} | {pct(b['pool_rate'])} | {pct(b['rank_given_pool'])} | {pct(b['final_hit'])} |")
