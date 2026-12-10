@@ -130,3 +130,4 @@ Selected lines are shown as line number @ distance; lower distance is nearer com
 - Features are computable before completion: tail identifier matches, definition-of-match, distance, line token cost.
 - The local window is free but line-expanded; the 64-139 token range is a line-billing convention, not a token-exact window.
 - This is a small pilot; use the internal held-out set as the primary check, not the dev wins/losses.
+- Pool/ranking/final decomposition, including not-in-pool failures and copy vs dependency rows, is in [LCC_Stage_Metrics.md](LCC_Stage_Metrics.md).

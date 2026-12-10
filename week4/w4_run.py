@@ -11,10 +11,13 @@ digit, so a model that cannot read that digit cannot get both twins right.
 
 Modes are Week-3's recipe language (see week3/w3_run.py):
     full | window=W | local_global=W:first:K | local_global=W:linestart:S |
-    block=L | gold_union=W | analyzer_union=W | random=W
+    block=L | gold_union=W | analyzer_union=W | random=W;
+    analyzer_fwd=W | analyzer_back=W | analyzer_fwd_first4=W |
+    analyzer_back_first4=W.
 
-analyzer_union=W uses the Week-2 analyzer (deepest dependency-cone nodes) instead
-of gold annotations; w4_analyzer.py checks that it matches the gold spans.
+analyzer_* modes use the Week-2 analyzer (deepest dependency-cone nodes) instead
+of gold annotations. analyzer_union is the backward-compatible alias for
+analyzer_back; the fwd/back and first4 toggles are audited by w4_mask_audit.py.
 """
 from __future__ import annotations
 
@@ -35,6 +38,7 @@ sys.path.insert(0, str(W4))
 import w3_core as core  # noqa: E402
 import w3_run as w3  # noqa: E402
 import w4_analyzer  # noqa: E402
+import w4_masks  # noqa: E402
 
 DEFAULT_MODES = "full,window=64,local_global=64:first:4,block=4,gold_union=64"
 
@@ -105,18 +109,26 @@ def main() -> int:
 
     recipes = []
     for spec in a.modes.split(","):
-        if spec.startswith("analyzer_union="):
-            recipes.append(("analyzer_union", {"w": int(spec.split("=", 1)[1])}))
+        if spec.startswith("analyzer_"):
+            name, _, width = spec.partition("=")
+            if not width:
+                raise SystemExit(f"missing width in mode: {spec}")
+            back = name in ("analyzer_union", "analyzer_back", "analyzer_back_first4")
+            first4 = name in ("analyzer_fwd_first4", "analyzer_back_first4")
+            if name not in ("analyzer_union", "analyzer_fwd", "analyzer_back",
+                            "analyzer_fwd_first4", "analyzer_back_first4"):
+                raise SystemExit(f"unknown analyzer mode: {spec}")
+            recipes.append(("analyzer", {"w": int(width), "first4": first4,
+                                         "back": back, "label": spec}))
         else:
             recipes.append(w3.parse_mode(spec))
-    labels = [f"analyzer_union={r[1]['w']}" if r[0] == "analyzer_union"
-              else w3.mode_label(r) for r in recipes]
+    labels = [r[1]["label"] if r[0] == "analyzer" else w3.mode_label(r) for r in recipes]
     a.out.mkdir(parents=True, exist_ok=True)
     per_item = a.out / "per_item.csv"
     fields = ["id", "base_program_id", "pair_id", "twin", "variant",
               "split", "distance_target", "distance_tokens", "family", "group",
               "style", "mode", "n_tokens", "n_code_tokens", "connections", "conn_frac",
-              "layers", "gold_n", "gold_gap", "gold_visible_frac", "gold_direct_frac",
+              "layers", "reach_measured", "gold_n", "gold_gap", "gold_visible_frac", "gold_direct_frac",
               "gold_min_hops", "gold_max_hops",
               "pred", "gold", "correct", "p_gold", "margin", "entropy", "sec"]
     t0 = time.time()
@@ -138,7 +150,7 @@ def main() -> int:
                 skipped += 1
                 continue
             analyzer_tokens = []
-            if any(r[0] == "analyzer_union" for r in recipes):
+            if any(r[0] == "analyzer" for r in recipes):
                 analyzer_tokens = w4_analyzer.analyzer_tokens(tok, row, prompt, offsets)
             line_chars = core.line_starts(prompt.text)
             tok_lines = core.char_to_token_starts(line_chars, offsets, 0)
@@ -147,8 +159,10 @@ def main() -> int:
                 # Seed from the program's own seed and the mask width, never from
                 # the id string (Week-3 reproducibility fix).
                 rand_key = f"{row.get('seed', row['id'])}|{recipe[1].get('w', 0)}"
-                if recipe[0] == "analyzer_union":
-                    mask = core.mask_local_global(n, recipe[1]["w"], analyzer_tokens, device)
+                if recipe[0] == "analyzer":
+                    mask = w4_masks.analyzer_mask(
+                        n, recipe[1]["w"], analyzer_tokens, device=device,
+                        first4=recipe[1]["first4"], back=recipe[1]["back"])
                 else:
                     mask = w3.build_mask(recipe, n, tok_lines, gold_tokens, device,
                                          seed=zlib_crc32(rand_key))
@@ -157,11 +171,13 @@ def main() -> int:
                 probs, margin, ent = w3.digit_scores(model, ids, mask, device, dids)
                 sec = time.time() - t1
                 pred = int(probs.argmax())
-                vis = {"gold_n": len(gold_tokens), "gold_visible_frac": float("nan"),
-                       "gold_direct_frac": float("nan"), "gold_min_hops": "", "gold_max_hops": ""}
+                vis = {"reach_measured": 0, "gold_n": len(gold_tokens),
+                       "gold_visible_frac": "", "gold_direct_frac": "",
+                       "gold_min_hops": "", "gold_max_hops": ""}
                 if not a.no_reach:
                     gv = core.gold_visibility(mask, gold_tokens, n - 1, layers)
-                    vis = {"gold_n": gv["gold_n"], "gold_visible_frac": gv["gold_visible_frac"],
+                    vis = {"reach_measured": 1, "gold_n": gv["gold_n"],
+                           "gold_visible_frac": gv["gold_visible_frac"],
                            "gold_direct_frac": gv["gold_direct_frac"],
                            "gold_min_hops": gv["gold_min_hops"], "gold_max_hops": gv["gold_max_hops"]}
                 writer.writerow({
@@ -187,7 +203,8 @@ def main() -> int:
 
     # summary: per distance and overall, per mode -------------------------------
     agg = collections.defaultdict(lambda: {"n": 0, "correct": 0, "conn": 0.0, "vis": 0.0,
-                                            "direct": 0.0, "gap": 0.0, "tok": 0.0})
+                                            "direct": 0.0, "gap": 0.0, "tok": 0.0,
+                                            "reach": 0})
     with per_item.open(encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             for key in (("all", r["mode"]), (r["group"], r["mode"])):
@@ -195,6 +212,7 @@ def main() -> int:
                 g["n"] += 1
                 g["correct"] += int(r["correct"])
                 g["conn"] += float(r["connections"])
+                g["reach"] += int(r.get("reach_measured", 0))
                 if r["gold_visible_frac"] not in ("", "nan"):
                     g["vis"] += float(r["gold_visible_frac"])
                 if r["gold_gap"] not in ("", "nan"):
@@ -205,15 +223,17 @@ def main() -> int:
     summary = a.out / "summary.csv"
     with summary.open("w", newline="", encoding="utf-8") as fh:
         wr = csv.writer(fh)
-        wr.writerow(["group", "mode", "n", "accuracy", "wilson_lo", "wilson_hi",
+        wr.writerow(["group", "mode", "n", "n_reach", "accuracy", "wilson_lo", "wilson_hi",
                      "mean_connections", "mean_gold_visible_frac", "mean_gold_direct_frac",
                      "mean_gold_gap", "mean_tokens"])
         for (group, mode), g in sorted(agg.items(), key=lambda kv: (str(kv[0][0]), kv[0][1])):
             lo, hi = core.wilson(g["correct"], g["n"])
-            wr.writerow([group, mode, g["n"], f"{g['correct'] / g['n']:.4f}",
+            reach = g["reach"]
+            vis = f"{g['vis'] / reach:.3f}" if reach else ""
+            direct = f"{g['direct'] / reach:.3f}" if reach else ""
+            wr.writerow([group, mode, g["n"], reach, f"{g['correct'] / g['n']:.4f}",
                          f"{lo:.4f}", f"{hi:.4f}", f"{g['conn'] / g['n']:.1f}",
-                         f"{g['vis'] / g['n']:.3f}", f"{g['direct'] / g['n']:.3f}",
-                         f"{g['gap'] / g['n']:.1f}", f"{g['tok'] / g['n']:.1f}"])
+                         vis, direct, f"{g['gap'] / g['n']:.1f}", f"{g['tok'] / g['n']:.1f}"])
     meta = {
         "model": a.model, "random_model": a.random_model, "split": a.split,
         "data_dir": str(a.data_dir), "distances": a.distances, "style": a.style,

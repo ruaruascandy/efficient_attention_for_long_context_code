@@ -69,6 +69,8 @@ python w4_run.py --model "$MODEL" \
 
 Do not run this before both audits pass and the test manifests are frozen.
 
+Next phase: [numbering and mask grid](GRID_EXPERIMENT.md).
+
 ## Rebuild the result tables
 
 The two committed per-item CSVs are sufficient; no GPU is needed.

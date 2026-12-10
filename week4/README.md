@@ -9,7 +9,8 @@
 | The whole week, one document | [中文总结](docs/summary/WEEK4_WORK_SUMMARY_ZH.md) · [English summary](docs/summary/WEEK4_WORK_SUMMARY_EN.md) |
 | Paired counterfactual baseline and O2 | [paired results index](docs/paired/RESULTS.md) · [O2 中文](docs/paired/O2_Results_ZH.md) · [O2 English](docs/paired/O2_Results_EN.md) |
 | Four-position equal-length test | [design](docs/layout/LAYOUT_EXPERIMENT.md) · [result tables](docs/layout/Layout_Test_Results.md) |
-| LCC real-code evidence selection | [acceptance](docs/lcc/LCC_Acceptance_Report.md) · [coverage](docs/lcc/LCC_Coverage_Report.md) · [reranker](docs/lcc/LCC_Ranker_Report.md) |
+| Numbering x mask grid (next phase) | [design and commands](docs/layout/GRID_EXPERIMENT.md) |
+| LCC real-code evidence selection | [acceptance](docs/lcc/LCC_Acceptance_Report.md) · [coverage](docs/lcc/LCC_Coverage_Report.md) · [reranker](docs/lcc/LCC_Ranker_Report.md) · [stage metrics](docs/lcc/LCC_Stage_Metrics.md) |
 | Run it on a fresh Linux box | [lab runbook (Chinese)](docs/runbooks/LAB_SETUP_ZH.md) |
 
 ## The three experiments
@@ -51,5 +52,5 @@ python w4_layout_tables.py --data-root results \
 - `manifests/`: data identity and audit records.
 - `annotations/`: LCC human annotations.
 - `results/`: committed per-item and comparison outputs; large weights/results not tracked.
-- `w4_*.py` / `lcc_*.py`: experiment, evaluation and table-generation scripts.
+- `w4_*.py` / `lcc_*.py`: experiment, evaluation and table-generation scripts; `build_w4_grid.sh` and `run_w4_grid.sh` build/run the numbering x mask grid.
 - `test_week4.py`: unit tests.

@@ -11,7 +11,8 @@ columns and verdicts, with `evidence_note` translated.
 ## Coverage analysis
 
 Strict analyzer vs relaxed structural vs lexical coverage is produced by `lcc_coverage.py`;
-the lab-run outputs are committed: [LCC_Coverage_Report.md](LCC_Coverage_Report.md)
+the lab-run outputs are committed: [LCC_Coverage_Report.md](LCC_Coverage_Report.md);
+stage metrics are in [LCC_Stage_Metrics.md](LCC_Stage_Metrics.md)
 and `results/lcc_coverage.json` for per-sample candidates, selected lines and cost.
 
 ## Columns

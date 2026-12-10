@@ -922,7 +922,8 @@ python lcc_ranker.py --data results/lcc_rank_data_v3
 旧 295 条排除样本不随仓库提供。先在有空数据的实验室生成并提交索引/哈希清单：
 
 ```bash
-python lcc_rank_manifest.py --data results/lcc_rank_data
+python lcc_rank_manifest.py --data results/lcc_rank_data \
+  --out manifests/lcc/LCC_Ranker_2000_Manifest.json
 ```
 
 清单文件是 `manifests/lcc/LCC_Ranker_2000_Manifest.json`。干净检出用清单重建排除数据：

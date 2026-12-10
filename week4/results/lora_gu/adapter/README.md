@@ -50,7 +50,7 @@ token global) on `week4/data/paired_train`, then evaluated on `paired_test`.
 | this adapter, window=64 | 89/360 | 2/180 |
 | this adapter, window at 4051 | 5/120 | 0/60 |
 
-This is an upper-bound visibility experiment: gold/analyzer visibility uses
+This is the **gold_union** adapter, not the window control. It is an upper-bound visibility experiment: gold/analyzer visibility uses
 annotations or a restricted synthetic analyzer and is not a deployable selector.
 
 ## Load

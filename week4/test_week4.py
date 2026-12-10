@@ -355,5 +355,16 @@ class PairedAnalysisTests(unittest.TestCase):
             self.assertAlmostEqual(float(win["pred_flip_rate"]), 0.0)
 
 
+class GridStatsTests(unittest.TestCase):
+    def test_incomplete_twin_is_not_both_correct(self):
+        t = __import__("w4_layout_tables")
+        rows = [{"base_program_id": "b0", "variant": "A", "twin": "0", "correct": "1"}]
+        self.assertEqual(t.pair_counts(rows), (0, 0, 1))
+        rows.append({"base_program_id": "b0", "variant": "A", "twin": "1", "correct": "1"})
+        self.assertEqual(t.pair_counts(rows), (1, 1, 0))
+        rows[1]["correct"] = "0"
+        self.assertEqual(t.pair_counts(rows), (0, 1, 0))
+
+
 if __name__ == "__main__":
     unittest.main()

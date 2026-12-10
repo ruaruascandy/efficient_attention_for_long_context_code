@@ -1,0 +1,386 @@
+{
+  "budget": "64",
+  "n": 27,
+  "tables": {
+    "all": {
+      "lexical": {
+        "n": 27,
+        "pool_rate": 0.9629629629629629,
+        "rank_given_pool": 0.46153846153846156,
+        "final_hit": 0.4444444444444444,
+        "pool_n": 26,
+        "hit_n": 12
+      },
+      "distance": {
+        "n": 27,
+        "pool_rate": 0.9629629629629629,
+        "rank_given_pool": 0.46153846153846156,
+        "final_hit": 0.4444444444444444,
+        "pool_n": 26,
+        "hit_n": 12
+      },
+      "learned": {
+        "n": 27,
+        "pool_rate": 0.9629629629629629,
+        "rank_given_pool": 0.6538461538461539,
+        "final_hit": 0.6296296296296297,
+        "pool_n": 26,
+        "hit_n": 17
+      }
+    },
+    "copyable": {
+      "lexical": {
+        "n": 3,
+        "pool_rate": 0.6666666666666666,
+        "rank_given_pool": 0.0,
+        "final_hit": 0.0,
+        "pool_n": 2,
+        "hit_n": 0
+      },
+      "distance": {
+        "n": 3,
+        "pool_rate": 0.6666666666666666,
+        "rank_given_pool": 0.5,
+        "final_hit": 0.3333333333333333,
+        "pool_n": 2,
+        "hit_n": 1
+      },
+      "learned": {
+        "n": 3,
+        "pool_rate": 0.6666666666666666,
+        "rank_given_pool": 0.5,
+        "final_hit": 0.3333333333333333,
+        "pool_n": 2,
+        "hit_n": 1
+      }
+    },
+    "dependency": {
+      "lexical": {
+        "n": 24,
+        "pool_rate": 1.0,
+        "rank_given_pool": 0.5,
+        "final_hit": 0.5,
+        "pool_n": 24,
+        "hit_n": 12
+      },
+      "distance": {
+        "n": 24,
+        "pool_rate": 1.0,
+        "rank_given_pool": 0.4583333333333333,
+        "final_hit": 0.4583333333333333,
+        "pool_n": 24,
+        "hit_n": 11
+      },
+      "learned": {
+        "n": 24,
+        "pool_rate": 1.0,
+        "rank_given_pool": 0.6666666666666666,
+        "final_hit": 0.6666666666666666,
+        "pool_n": 24,
+        "hit_n": 16
+      }
+    }
+  },
+  "not_in_pool": [
+    5224
+  ],
+  "rows": [
+    {
+      "index": 186,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 407,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 1332,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": false,
+        "learned": true
+      }
+    },
+    {
+      "index": 1373,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 1672,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": true
+      }
+    },
+    {
+      "index": 2066,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 2340,
+      "copyable": true,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 2368,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 2417,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 2539,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": false
+      }
+    },
+    {
+      "index": 3277,
+      "copyable": true,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 3343,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 3444,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 3908,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 4349,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": true
+      }
+    },
+    {
+      "index": 4905,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 5224,
+      "copyable": true,
+      "target_type": "code",
+      "in_pool": false,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 5386,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 6178,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": true
+      }
+    },
+    {
+      "index": 6632,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": true
+      }
+    },
+    {
+      "index": 7144,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 7780,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 7988,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": false,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 8794,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": false,
+        "learned": true
+      }
+    },
+    {
+      "index": 8798,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    },
+    {
+      "index": 9733,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": false,
+        "learned": false
+      }
+    },
+    {
+      "index": 9948,
+      "copyable": false,
+      "target_type": "code",
+      "in_pool": true,
+      "hit": {
+        "lexical": true,
+        "distance": true,
+        "learned": true
+      }
+    }
+  ]
+}

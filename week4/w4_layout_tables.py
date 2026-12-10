@@ -11,6 +11,7 @@ import argparse
 import csv
 import json
 import random
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -30,11 +31,23 @@ def acc(rows: list[dict]) -> tuple[int, int]:
     return sum(int(r["correct"]) for r in rows), len(rows)
 
 
-def twin_both(rows: list[dict]) -> tuple[int, int]:
+def pair_counts(rows: list[dict]) -> tuple[int, int, int]:
+    """Return (both correct, complete pairs, incomplete pairs).
+
+    An incomplete pair is never counted as both-correct; callers must also
+    distinguish it from a complete pair that happened to be wrong.
+    """
     by = defaultdict(dict)
     for r in rows:
         by[(r["base_program_id"], r["variant"])][int(r["twin"])] = int(r["correct"])
-    return sum(1 for d in by.values() if len(d) == 2 and d[0] and d[1]), len(by)
+    complete = [d for d in by.values() if len(d) == 2]
+    both = sum(1 for d in complete if d[0] and d[1])
+    return both, len(complete), len(by) - len(complete)
+
+
+def twin_both(rows: list[dict]) -> tuple[int, int]:
+    both, complete, _ = pair_counts(rows)
+    return both, complete
 
 
 def mean_gap(rows: list[dict]) -> float:
@@ -54,8 +67,21 @@ def main() -> int:
     a = ap.parse_args()
 
     data = {}
+    incomplete = {}
     for naming in ("n", "d"):
         data[naming] = load(a.data_root / f"layout_{naming}" / "per_item.csv")
+        for g in GROUPS:
+            for mode in MODES:
+                rs = [r for r in data[naming] if r["group"] == g and r["mode"] == mode]
+                if not rs:
+                    raise SystemExit(f"missing rows: {naming} {g} {mode}")
+                _, complete, bad = pair_counts(rs)
+                if bad:
+                    incomplete[(naming, g, mode)] = bad
+    if incomplete:
+        for key, n in sorted(incomplete.items()):
+            print(f"INCOMPLETE PAIRS: {key}: {n}", file=sys.stderr)
+        raise SystemExit("refusing to build tables with incomplete twin pairs")
     rng = random.Random(20261209)
 
     # cluster values: base -> (naming, group, mode) -> [(correct, total)] etc.
