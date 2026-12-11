@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "reports": {
+    "b1/n": {
+      "rows": 1440,
+      "bases": 90,
+      "seeds": 90
+    },
+    "b1/d": {
+      "rows": 1440,
+      "bases": 90,
+      "seeds": 90
+    },
+    "b2/n": {
+      "rows": 1440,
+      "bases": 90,
+      "seeds": 90
+    },
+    "b2/d": {
+      "rows": 1440,
+      "bases": 90,
+      "seeds": 90
+    }
+  },
+  "seed_overlap": {
+    "b1/b2/n": [],
+    "b1/b2/d": []
+  },
+  "failures": []
+}
