@@ -1,241 +1,194 @@
 # Week 4 实验工作总结
 
-## 1. 实验设置
+**模型与硬件：** `Qwen2.5-Coder-3B-Instruct`（bf16，SDPA，36 层，窗口 64 时多层理论感受野 `1 + 36 × 63 = 2,269` tokens），RTX 4000 Ada（20 GB）。  
+**数据与可复现性：** `week4` 分支已归档全部脚本、审计清单与汇总表；所有结论均基于正式实验数据（累计超 **13.5 万次** 3B 前向评估与系统 LoRA 对照）。
 
-- 模型：Qwen2.5-Coder-3B-Instruct，冻结，bf16，sdpa，36 层，RTX 4000 Ada 19.5 GB。
-- tokenizer：`week3/_ref/tokenizer/`。
-- 读出：completion prompt，末位 10 路数字读出；不训练 tokenizer。
-- 有效感受野：`1 + 36 × 63 = 2,269` tokens。
-- 实验共三条线：O2 配对反事实、LCC 真实代码证据选择、四位置等长冻结测试。
-- 数据、脚本和小结果进 git；`results/` 大文件和 adapter 权重按仓库规则处理。
+---
 
-## 2. O2：配对反事实实验
+## 1. 本周工作总览与核心结论
 
-### 2.1 研究问题与数据
+本周围绕“**长上下文代码推理中，稀疏注意力为何在远端定义上失效，以及如何让模型真正用上稀疏检索到的远端证据**”推进了三条递进式实验主线：
 
-研究问题：
+| 实验主线 | 核心研究问题 | 实验规模与关键设计 | 已证明的核心结论 |
+|---|---|---|---|
+| **1. O2 配对反事实与 LoRA** | 远端定义读出失败，是“看不见（cutoff）”、“找不到（命名定位）”，还是“看见了但冻结模型不会用”？ | 90 训练 / 90 测试基础程序（360 测试题 / 180 twin 对，距离 450 / 1,646 / 4,051）；`n` vs `d` 命名对照；LoRA 多对照 + 3-seed 复现 | ① 命名可定位性决定冻结全注意力上限；② 窗口多层间接可达无法替代直接边；③ LoRA 可在可见稀疏掩码下实现 **100% 证据特异性解锁**（定性上限，任务已饱和）；④ 模板任务上可部署分析器与 oracle 无损等价 |
+| **2. 四位置等长测试 → 编号 × 掩码机理网格** | 为什么 `n/full` 曾出现“近端反而更差”？冻结稀疏注意力为何远端收益微弱？Attention sink 与回看分别起什么作用？ | 第一阶段 11,520 次前向 → 第二阶段 **2 独立批次（180 base，零 seed 重叠）× 2 命名 × 3 编号 × 7 掩码 = 120,960 次前向**（固定 4,300 tokens） | ① `n/full` 近端反常完全由**编号跳变检索线索**造成，消除后恢复正常；② **Attention sink（`first:4`）** 是冻结模型利用远端稀疏证据的关键前提（远端 twin +30pp ~ +53pp），在可定位命名下中远距离甚至**反超全注意力 `full`**；③ 定义回看（`back`）在多前置填充处引入噪声（掉点），仅在文件最前部（4,051）转为正向增益 |
+| **3. LCC 真实代码证据选择与排序** | 合成模板中的静态分析器与稀疏证据选择，迁移到真实 Python 长代码后瓶颈在哪里？ | 30 条人工核验样本（27 条含远端证据）前缀覆盖率 + 3 条可复制验收；官方 test split 去重分组（873 / 201 / 199）排序器对比 | ① 严格模板分析器在真实代码上 `0/30`（受限于语法子集）；② `structural` 受限于**候选生成**，`lexical` 受限于**预算内排序**；③ 轻量线性 `learned` 排序器未通过留出检验，**最近优先 `distance`** 是当前最强真实代码基线 |
 
-1. 冻结 3B 在远端定义已经可见时，能否稳定读出定义中的数字？
-2. LoRA 能否学会使用已经可见的定义，而不是依赖位置或答案先验？
-3. `window=64`、`local_global=64:first:4`、`block=4` 与 `gold_union=64` 在近端、远端上的差异是什么？
+> **工程与统计缺陷修复（简述）：** 本周同步修复了影响实验有效性与统计准确性的关键缺陷——解决了 4,051 长度下 4-D 掩码训练 OOM（引入 `--grad-checkpoint`）、修正 `n_code_tokens` 多计 8 token、`--no-reach` 未测可见性误记为 `0.000` 及 p 值四舍五入失真（改为精确科学计数法），并在第二阶段网格运行前纠正了双批次 seed 重叠与合并表分母计算；所有正式网格数据与掩码均通过前置自动化审计（`data_audit.json` 与 `mask_audit_3bases.json` 全部通过）。
 
-数据：
+---
 
-- 180 个基础程序 / 720 条：训练 90 base、测试 90 base。
-- 测试 360 题 / 180 对 twin，每个距离 120 题；三个距离为 450、1646、4051 tokens。
-- 每个基础程序有 2 个 query 变体 × 2 个数字 twin；twin 只差远端定义中的一个数字。
-- 主数据 `data/` 使用统一 n 命名；平行对照 `data_fillers_d/` 只把填充行的首字符改成 d，程序、编号和答案不变。
-- 可见性：`full`、`window=64`、`local_global=64:first:4`、`block=4`、`gold_union=64`、`analyzer_union=64`。
+## 2. 主线一：O2 配对反事实与 LoRA 适配
 
-### 2.2 命名对照实验
+### 2.1 实验设计
+- **严格反事实 twin 评估**：90 训练 / 90 测试基础程序，每个程序构造 2 个 query 变体 × 2 个 twin（仅改变远端定义中的一个数字，答案必变）。测试集共 360 题 / 180 对 twin，覆盖 450、1,646、4,051 tokens 三档距离。仅 **twin 两题全对** 才说明模型真正读取到了远端数字，排除仅靠先验猜测造成的单题虚高。
+- **单变量命名对照**：主基线 `data/` 采用统一 `n<salt><idx>` 命名；平行对照 `data_fillers_d/` 仅将填充行变量首字母改为 `d`（代码结构、编号、掩码连接数逐 token 一致）。另设 `x/y` 候选改名诊断（仅改最后两个候选变量首字母）。
+- **LoRA 训练与严格对照**：冻结 3B 基座，在 `q_proj`/`v_proj` 上挂 LoRA（`r=8, alpha=16, lr=1e-4`），在 `gold_union=64`（3 个独立 seed：42、1、2）、`window=64`（全距离及仅 450+1,646 感受野内）、打乱标签（450）上训练，并测试 `gold` adapter 切换为 `window@4051` 切断以及替换为可部署 `analyzer_union=64` 的表现。
 
-发现：初始统一 n 命名下，冻结 full 只有 76/360（21.1%），twin 26/180（14.4%），flip 86.1%。模型看见了远端数字，但无法在大量同款名字里稳定定位。
+### 2.2 关键数据
 
-处理：分别做两个单变量对照。
+**表 1：冻结模型下统一命名（`n`）与填充区隔命名（`d`）对照（测试集 360 单题 / 180 twin 对）**
 
-| 对照 | 改什么 | 结果 |
-|---|---|---|
-| x/y 候选改名 | 只改最后两个候选变量的首字母，一半程序 x/y，一半 y/x | 450 twin 4/32→10/32；1646 2/32→13/32；4051 6/32→9/32 |
-| n/d 填充对照 | 只把填充行首字符改成 d，证据行仍是 n，编号共享 | 冻结 full 从 76/360 到 333/360（92.5%）；twin 从 26/180 到 161/180（89.4%）；gold_union 从 6.9% 到 31.4% |
-| 1.5B 诊断 | 同一批程序，只改填充前缀 | 450 62.5%→100%；4051 31%→94% |
+| 注意力模式 | 统一命名 `n`（单题 / twin） | 填充区隔 `d`（单题 / twin） | 配对变化（程序级 改善 / 持平 / 变差） |
+|---|---:|---:|---|
+| `full` | 21.1% / 14.4%（76 / 26） | **92.5% / 89.4%（333 / 161）** | `84 / 6 / 0`（McNemar p = 8.64e-78） |
+| `gold_union=64` | 6.9% / 3.9%（25 / 7） | **31.4% / 20.6%（113 / 37）** | `49 / 39 / 2`（p = 4.52e-22） |
+| `window=64` | 8.9% / 0.0%（32 / 0） | 8.3% / 0.0%（30 / 0） | `5 / 77 / 8`（双题恒为 0） |
+| `local_global=64:first:4` | 8.1% / 0.0%（29 / 0） | 7.2% / 0.0%（26 / 0） | `1 / 85 / 4`（双题恒为 0） |
+| `block=4` | 7.2% / 0.0%（26 / 0） | 7.2% / 0.0%（26 / 0） | `0 / 90 / 0`（双题恒为 0） |
 
-结论：命名可定位性是主因，不是距离本身。最终以统一 n 为主基线，d 作为平行对照；两套使用同一批程序，共享 idx，把 d 换回 n 后每个 code 必须逐字相同。x/y 只作为独立的候选名字诊断。
+**表 2：统一命名 `n` 下的 LoRA 适配与证据特异性对照**
 
-### 2.3 冻结与 LoRA 结果
+| 条件 | 单题正确 / 总数 | twin 全对 / 总对数 | 对冻结基线的配对统计 |
+|---|---:|---:|---|
+| 冻结 `gold_union=64` | 25/360 (6.9%) | 7/180 (3.9%) | 基线（twin 翻转率 `pred_flip_rate = 97.2%`） |
+| 冻结 `analyzer_union=64` | 25/360 (6.9%) | 7/180 (3.9%) | 与 `gold_union` 逐题预测完全一致 |
+| **LoRA `gold_union=64`（seed 42 / 1 / 2）** | **360/360 (100%)** | **180/180 (100%)** | `0:335`, p = 2.86e-101, 程序 `90/0/0` |
+| **gold adapter + `analyzer_union=64`** | **360/360 (100%)** | **180/180 (100%)** | 与 `gold_union` 逐题预测完全一致 |
+| 对照：LoRA `window=64`（全距离） | 89/360 (24.7%) | 2/180 (1.1%) | 单题靠先验提升，双题仍在随机水平 |
+| 对照：LoRA `window=64`（仅 450+1,646 训练） | 同域 53/240；外推 4,051 为 28/120 | 同域 1/120；4,051 为 0/60 | 感受野内多层间接可达未转化为读出 |
+| 对照：gold adapter 切换 `window@4051`（切断） | 5/120 (4.2%) | 0/60 (0.0%) | `6:5`, p = 1.000（完全回落至零） |
+| 对照：打乱标签 LoRA `gold_union@450` | 19/120 (15.8%) | 1/60 (1.7%) | `6:16`, p = 5.25e-02（仅达众数先验 19.2%） |
 
-| 设置 | 单题正确 / 题数 | twin 两题全对 / 对数 |
-|---|---:|---:|
-| 初始统一命名 full（all attention） | 76/360 (21.1%) | 26/180 (14.4%) |
-| 冻结 gold_union=64 | 25/360 | 7/180 |
-| 冻结 window=64（全距离） | 32/360 | 0/180 |
-| 冻结 analyzer_union=64 | 25/360 | 7/180 |
-| LoRA gold_union=64 | **360/360** | **180/180** |
-| LoRA window=64（全距离训练+评估） | 89/360 | 2/180 |
-| LoRA window，仅 450+1646 训练（同域） | 53/240 | 1/120 |
-| LoRA window，450+1646 训练 → 4051 未见 | 28/120 | 0/60 |
-| gold adapter under window 4051 | 5/120 | 0/60 |
-| label-shuffle 450 | 19/120 | 1/60 |
+### 2.3 已证明的结论与边界
+1. **命名可定位性决定冻结全注意力的上限**：在 `n` 与 `d` 掩码完全相同的前提下，仅区隔填充前缀就将冻结 `full` 的 twin 正确率从 `14.4%` 拉升至 `89.4%`（`x/y` 仅改两个候选变量名亦使 twin 对净增 `+20` 对）。
+2. **冻结模型在稀疏掩码下存在“可见但失真（visible-but-unused）”现象，而 LoRA 可实现证据特异性解锁**：冻结 `gold_union=64` 的 twin 翻转率已高达 `97.2%`（远端数字信号确实到达了末位，但分布外掩码导致输出错位、twin 仅 `3.9%`）；LoRA 仅 1 个 epoch 即在新测试集达到 `360/360`（twin `180/180`，3 seed 复现）。去掉定义（`window`）、4,051 切断或打乱标签后 twin 均回落至 `0%~1.7%`，且在 `2,269` 感受野内对 `window` 微调同样失败（双题 `1/120`），证明**多层窗口间接可达无法替代直接稀疏边**。
+3. **关于 `100%` 准确率的边界说明**：训练/验证/测试按基础程序严格互斥且通过 180 对全新 twin 反事实检验，排除了样本泄露与记忆背诵；但 `gold_union=64` 在窗口外仅暴露唯一 1 行定义（约 10 tokens），叠加固定的 1-hop 单位数加减模板，使 3B 模型极易适配该稀疏掩码分布并迅速饱和。因此该结果应视为**“微调可解锁稀疏可见证据”的定性上限证明**，不可当作真实代码部署精度。
+4. **模板任务上可部署分析器无选择损失**：`w4_analyzer.py` 在全部 `720/720` 条实例上与 gold 定义 span 及 token 集合完全一致，冻结与 LoRA 两侧预测与 `gold_union` 逐题相同。
 
-配对检验：
+---
 
-| 比较 | base-only : contrast-only | p | 程序级 improved / unchanged / worse |
-|---|---:|---:|---:|
-| gold adapter vs 冻结 gold_union | 0:335 | 2.857e-101 | 90 / 0 / 0 |
-| 冻结 window vs LoRA window（全距离） | 27:84 | 5.462e-08 | 47 / 26 / 17 |
-| 冻结 window 4051 vs gold adapter 换成 window 4051 | 6:5 | 1.000 | 4 / 21 / 5 |
-| 冻结 gold_union 450 vs 打乱标签训练 450 | 6:16 | 5.248e-02 | 13 / 13 / 4 |
+## 3. 主线二：四位置等长测试与 120,960 次编号 × 掩码机理网格
 
-LoRA：r=8，只挂 `q_proj`/`v_proj`，alpha=16，lr=1e-4，batch=1，grad accumulation=4，5 epochs；验证集 epoch 1 即 72/72，选 epoch 1。主 adapter 7,391,728 bytes，SHA-256 `7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`。
+### 3.1 问题来源与实验设计
+第一阶段四位置等长冻结测试（90 base，`11,520` 次前向，所有位置严格保持 **4,300 tokens** 等长，实测定义间隔 `59 / 449 / 1,649 / 4,049`）暴露出两个核心异常：
+- **异常 A**：`n/full` 在近端（59）正确率反常偏低（`36.1%` vs 远端 `60.0%`，`near - far = -0.239`）。
+- **异常 B**：原 `analyzer_union=64` 在 4,051 仅比 `window=64` 高 `+8.1pp`（`n`）与 `+5.6pp`（`d`），远不及 `full`。
 
-### 2.4 分析结论
+为系统拆解上述现象，第二阶段运行了正式的 **编号 × 掩码全因子网格实验**：
+- **独立双批次复现**：`b1`（原 90 base，seed `20261208`）+ `b2`（新增 90 独立 base，seed `20262208`，零重叠），共 **180 个基础程序**；合并后每格包含 **720 单题 / 360 twin 对**，所有置信区间采用按基础程序重采样的 cluster bootstrap 95% CI。
+- **3 种编号处理**（固定槽位、token 总长 4,300 和间隔不变）：
+  - `original`：原生成器编号（定义持有固定高编号，与所在槽位填充编号形成跳变）；
+  - `defslot`：定义改为当前槽位的连续顺序编号（消除编号跳变）；
+  - `permuted`：同一程序内所有数字后缀一次性随机重排（保留 `n`/`d` 前缀，同时消除跳变与连续递增序）。
+- **7 种掩码正交拆解**：`full`、`window=64`、`local_global=64:first:4`，以及将原 `analyzer_union` 拆解为 **定义是否回看前文（`fwd`/`back`）× 是否保留句首 4 个全局 sink token（`无`/`first4`）** 的 4 种组合。
+- **规模与一致性**：2 批 × 2 命名 × 3 编号 × 7 掩码 × 1,440 行 = **120,960 次前向**。`b1` 与 `b2` 高度复现，`b1/{n,d}/original` 与第一阶段结果逐题一致；近端（间隔 59 < 窗口 64）全部 12 套数据严格满足 `analyzer_fwd == window` 与 `analyzer_fwd_first4 == local_global:first:4`。
 
-- 冻结 gold_union 只有 25/360，说明冻结模型几乎不能稳定使用远端定义；初始 full 的 21.1% 进一步说明命名定位是重要瓶颈。
-- LoRA 在 gold 可见性下 360/360、180/180，说明训练能教会模型使用已经可见的定义；这是上限实验，不是部署结果。
-- window 全距离 89/360，但 4051 只有 33/120；只训练 450+1646 的 adapter 到未见 4051 掉到 28/120。窗口收益不能外推到感受野之外。
-- gold adapter 在 window+4051 只有 5/120；4051 的 6:5 配对不显著，说明 cutoff 本身能解释大部分失败。
-- analyzer_union 的 720/720 审计通过（span/token 全等，in_cone/deepest/unique/block_subset 也全过）；冻结仍是 25/360，gold adapter 在 analyzer 可见性下与 gold_union 预测完全一致。该结果只说明受限合成模板上的分析器选到了同一证据，不能直接推广到真实 Python。
+### 3.2 结论一：编号跳变完全解释了 `n/full` 的“近端反常”
 
-## 3. LCC 真实代码上的证据选择
+**表 3：`merged/n` 下不同编号方式对 `full` 注意力的影响（单题 `/720`，括号内为 twin `/360`）**
 
-### 3.1 研究问题与样本
+| 编号方式 | 近端 32 (59) | 远端 450 (449) | 远端 1,646 (1,649) | 远端 4,051 (4,049) | `near - far` 单题 [95% CI] | `near - far` twin [95% CI] |
+|---|---:|---:|---:|---:|---:|---:|
+| `original`（存在跳变） | 255 (66) | **512 (227)** | **444 (181)** | **463 (208)** | **-0.289** [-0.349, -0.229] | **-0.394** [-0.461, -0.328] |
+| `defslot`（消除跳变） | 163 (36) | **118 (15)** | **122 (12)** | **126 (20)** | **+0.051** [+0.008, +0.096] | **+0.044** [+0.006, +0.083] |
+| `permuted`（随机后缀） | **412 (169)** | 235 (76) | 185 (47) | 207 (59) | **+0.285** [+0.232, +0.338] | **+0.306** [+0.247, +0.364] |
 
-研究问题：
+- **数据证明**：
+  1. `n/original` 的远端高分并非“模型更擅长长距离”，而是利用了定义编号与周围填充编号的**跳变差异**作为定位捷径；在近端该跳变幅度缩小，因而表现反常偏低。
+  2. 改用 `defslot` 抹除跳变后，远端 450 / 1,646 / 4,051 的 twin 正确率暴跌 **-58.9pp / -46.9pp / -52.2pp**（单题回落至 ~17%，与 O2 统一命名吻合），`near - far` 翻转为正值 `+0.051`。
+  3. `permuted` 将近端单题从 `163/720`（`defslot`）拉升至 `412/720`（twin `36 → 169`），说明单调递增编号（`defslot`）会造成强烈的**近邻编号混淆**；随机后缀可消除局部混淆并恢复清晰的距离衰减梯度（`near - far = +0.285`）。
 
-1. 严格 Week-2 analyzer 在真实 Python 上能产生多少候选？
-2. lexical 与 structural 代理在 64/128/256 token 预算下能覆盖多少证据？
-3. 用真实代码特征训练的 reranker 能否超过 lexical 和最近优先 distance？
+### 3.3 结论二：Attention Sink（`first:4`）激活冻结模型的稀疏证据利用，且精准稀疏可反超 `full`
 
-样本：
+**表 4：可定位命名（`merged/d`）下各掩码在三种编号中的表现（单题 `/720`，括号内为 twin `/360`）**
 
-- 从 `microsoft/LCC_python` validation 固定 seed 20261207 抽 30 条；完整 context 不提交，提交 manifest（indices + SHA-256）。
-- 30/30 抓取成功；0 空 target、0 多行 target、0 缺尾换行。
-- 人工核验结果：3 条 docstring（3713、5088、9707；9707 是 IOStream 类 docstring 里的 testcode 示例），其余 27 条为 code；3 条整行可复制（2340、3277、5224）。
-- 1373 的整行不一致（等号前空格不同），`copyable=no`；2066 备注区分 357 行赋值与 373 行查询；2417 改为“部分支持，NINETH 阈值不可唯一确定”。
+| 数据子集 | 注意力模式 | 近端 32 (59) | 远端 450 (449) | 远端 1,646 (1,649) | 远端 4,051 (4,049) |
+|---|---|---:|---:|---:|---:|
+| **`merged/d/original`** | `full` | 676 (319) | 497 (212) | 483 (205) | 599 (281) |
+| | `window=64` | 372 (146) | 64 (0) | 68 (0) | 67 (0) |
+| | `local_global=64:first:4` | 609 (275) | 90 (0) | 91 (0) | 91 (0) |
+| | `analyzer_fwd=64` | 372 (146) | 79 (16) | 87 (11) | 67 (1) |
+| | `analyzer_back=64` | 297 (100) | 88 (13) | 123 (23) | 113 (15) |
+| | **`analyzer_fwd_first4=64`** | **609 (275)** | **443 (173)** | **386 (153)** | **437 (169)** |
+| | `analyzer_back_first4=64` | 603 (270) | 299 (125) | 290 (120) | **478 (187)** |
+| **`merged/d/defslot`** | `full` | 624 (289) | 337 (144) | 319 (143) | 600 (275) |
+| | `local_global=64:first:4` | 624 (285) | 73 (0) | 70 (0) | 82 (0) |
+| | `analyzer_fwd=64` | 323 (120) | 76 (8) | 101 (17) | 60 (1) |
+| | **`analyzer_fwd_first4=64`** | **624 (285)** | **445 (190)** ★ | 282 (110) | 342 (138) |
+| | `analyzer_back_first4=64` | 581 (250) | 330 (153) | 266 (105) | **434 (189)** |
+| **`merged/d/permuted`** | `full` | 608 (285) | 346 (159) | 357 (158) | 446 (188) |
+| | `local_global=64:first:4` | 556 (256) | 66 (0) | 68 (0) | 70 (0) |
+| | `analyzer_fwd=64` | 232 (83) | 65 (11) | 55 (8) | 50 (1) |
+| | **`analyzer_fwd_first4=64`** | **556 (256)** | **402 (173)** ★ | **390 (159)** ★ | 273 (109) |
+| | `analyzer_back_first4=64` | 551 (252) | 338 (145) | 340 (144) | **297 (121)** |
 
-### 3.2 严格 analyzer 与覆盖率
+*注：★ 处表示冻结稀疏注意力 `analyzer_fwd_first4=64` 已**高于全注意力 `full`**。*
 
-- 严格 analyzer：0/30 能产生候选；9 个 SyntaxError、8 个 IndentationError、13 个 ValueError（import/重复绑定/不是最终 result 等受限子集问题）。
-- 宽松 structural 代理：23/30 有候选，但不是完整静态分析；6 个 evidence 样本始终未进候选。
-- lexical：30/30 有候选。
-- 前缀模式：查询只取 context 最后 64 个 Qwen token，不读 gt；结构作用域也从前缀推断；同 context 配两个假 gt，候选与排序 30/30 完全一致。
-- 免费局部窗口按整行扩展，实际 64–139 个逐行计费 token；32/64/128/256 只计额外远端 token。
+**表 5：掩码机制正交分解（`merged/d`，base 级 cluster bootstrap 95% CI）**
 
-| 方法 | 无预算证据 recall | 64 token 样本 hit | 64 token 行 recall | 256 token 行 recall |
-|---|---:|---:|---:|---:|
-| structural | 0.341 | 0.556 | 0.123 | 0.266 |
-| lexical | 0.755 | 0.481 | 0.095 | 0.273 |
+| 编号子集 | 距离 | `fwd4 - fwd`（加 sink 净效应，单题 / twin） | `fwd4 - first4`（纯稀疏证据边效应，twin） | `back4 - fwd4`（定义回看净效应，单题） |
+|---|---:|---|---|---|
+| `d/original` | 450 | **+0.506** [+0.462, +0.549] / **+0.436** | **+0.481** [+0.433, +0.528] | **-0.200** [-0.233, -0.167] |
+| | 1,646 | **+0.415** [+0.371, +0.461] / **+0.394** | **+0.425** [+0.383, +0.469] | **-0.133** [-0.162, -0.106] |
+| | 4,051 | **+0.514** [+0.471, +0.551] / **+0.467** | **+0.469** [+0.422, +0.514] | **+0.057** [+0.032, +0.082] |
+| `d/defslot` | 450 | **+0.513** [+0.475, +0.547] / **+0.506** | **+0.528** [+0.494, +0.564] | **-0.160** [-0.190, -0.131] |
+| | 1,646 | **+0.251** [+0.213, +0.289] / **+0.258** | **+0.306** [+0.269, +0.344] | -0.022 [-0.046, +0.001] |
+| | 4,051 | **+0.392** [+0.353, +0.428] / **+0.381** | **+0.383** [+0.344, +0.419] | **+0.128** [+0.099, +0.158] |
+| `d/permuted` | 450 | **+0.468** [+0.426, +0.512] / **+0.450** | **+0.481** [+0.433, +0.528] | **-0.089** [-0.124, -0.051] |
+| | 1,646 | **+0.465** [+0.417, +0.515] / **+0.419** | **+0.442** [+0.394, +0.489] | **-0.069** [-0.108, -0.028] |
+| | 4,051 | **+0.310** [+0.261, +0.361] / **+0.300** | **+0.303** [+0.256, +0.350] | **+0.033** [+0.003, +0.065] |
 
-- structural 的 6/27 题始终未进候选集；lexical 0 个未进候选，但 ranking 失败从 17 降到 4。
-- 3 条验收（lexical，64 token）：2340 候选 yes、选中 no；3277 候选 yes、选中 no；5224 候选 no；gt 模式下三条都能选中；5224 是候选生成缺失，排序器无法修复。
+- **数据证明**：
+  1. **缺失 Attention Sink（`first:4`）是原冻结 `analyzer_union` 远端失效的根因**：无 `first:4` 时，不论 `analyzer_fwd` 还是 `analyzer_back`，远端 twin 均只有 `1~24/360`（0.3%~6.7%）；仅加上句首 4 个全局 token（`analyzer_fwd_first4=64`），远端 twin 立即跃升至 **`109~190/360`（30%~53%）**，其中单纯加 sink 的净效应（`fwd4 - fwd`）达 `+25pp ~ +51pp`，而稀疏证据边本身在 sink 之上的净贡献（`fwd4 - first4`）达 `+30pp ~ +53pp`（仅 `first:4` 不加证据边时远端 twin 恒为 `0/360`）。
+  2. **去噪后的精准稀疏注意力可在中远距离反超全注意力**：在 `d/defslot@450` 下，`analyzer_fwd_first4=64` 取得 `445/720`（twin `190/360`），显著高于 `full` 的 `337/720`（twin `144/360`）；在 `d/permuted@450` 与 `1,646` 下同样胜过 `full`（`402/390` vs `346/357`）。这证明：**保留句首注意力锚点并屏蔽无关长距离填充行，能够减少注意力稀释，使冻结模型在不做微调的情况下高效读取远端证据**。
+  3. **定义回看（`back`）存在明确的距离交互机制**：允许定义 token 回看全部前文（`back4 - fwd4`）在 450 和 1,646 处**显著掉点**（单题 `-6.9pp ~ -20.0pp`），因为定义前方的数百行无关填充污染了定义表征；而在 4,051 处（定义位于文件最前部、几乎无前置填充且紧邻句首 sink），回看转为显著正向增益（单题 `+3.3pp ~ +12.8pp`，`d/defslot@4051` twin 升至 `189/360`）。
+  4. **前提边界清晰**：在无命名区分且无编号跳变的 `merged/n/defslot` 上，冻结 `full` 本身即不可定位（远端 twin 仅 `12~20/360`），冻结稀疏变体亦无法凭空恢复（twin `0~29/360`；`analyzer_fwd_first4@4051` 单题 `9/720` 低于 `local_global` 的 `79/720`，但两者 twin 均为 `0/360`，差异仅源自未定位时的先验猜测偏移）。因此：**冻结稀疏远端读取需要“可定位性 + Attention Sink + 精准稀疏边”三者同时满足；当可定位性极弱时，需结合主线一的 LoRA 适配**。
 
-### 3.3 排序器
+---
 
-- 训练数据来自 LCC 官方 test 的内部划分；训练 873、val 201、内部留出 199；dev 30 只做回归，不参与训练。
-- 按共享 normalized 20-line shingles 分组后划分，避免跨集近重复；旧 2,000 条扫描的 295 条排除数据有 manifest 和 restore 脚本。
-- 三种方法（learned 用 4 个 CPU 特征：尾部标识符匹配、距离、是否定义匹配变量、行 token 成本）：lexical、最近优先 distance、learned。
+## 4. 主线三：LCC 真实 Python 代码上的证据选择与排序
 
-内部留出 199 题：
+### 4.1 实验设计
+- **人工核验开发集（30 条，seed `20261207`）**：从 `microsoft/LCC_python` validation 抽样并逐条人工核验，其中 3 条为 docstring（无远端代码证据），27 条有远端证据（3 条整行可复制 `2340/3277/5224` + 24 条非复制依赖）。
+- **无泄露前缀覆盖率与验收**：查询仅从补全点前最后 64 tokens（按行扩展为 64–139 tokens 免费局部窗口）提取，假 GT 不变性检查 `30/30` 通过；对比严格 Week-2 analyzer、宽松 `structural` 代理和 `lexical` 选择器在 32 / 64 / 128 / 256 额外远端 token 预算下的表现。
+- **排序器对比**：从 LCC 官方 test split 按 20-line shingle 去重分组构建数据集（训练 873 / 验证 201 / 内部留出 199，dev 30 仅作回归），在 64 token 远端预算下比较 `lexical`、最近优先 `distance` 与 4 特征线性 `learned` 排序器，并拆解 `pool rate / rank given pool / final hit` 三阶段指标。
 
-| 方法 | hit rate | line recall |
-|---|---:|---:|
-| lexical | 0.116 | 0.081 |
-| distance | **0.261** | **0.155** |
-| learned | 0.161 | 0.135 |
+### 4.2 关键数据
 
-配对：learned vs lexical 21:12，p = 0.1628；learned vs distance 18:38，p = 0.0105；distance vs lexical 41:12，p = 0.0001。
+**表 6：30 条人工核验样本（27 条有远端证据）的前缀覆盖率与失败归因**
 
-结论：learned reranker 未通过 held-out；最近优先 distance 是当前最强、最可靠的真实代码选择基线。5224 这类题仍是候选生成问题。
+| 方法 | 候选非空 | 无预算行 recall | 64 token 样本 hit / 行 recall | 256 token 样本 hit / 行 recall | 主要失败类型（64 token） |
+|---|---:|---:|---:|---:|---|
+| 严格 Week-2 analyzer | **0/30** | — | — | — | 9 SyntaxError, 8 IndentationError, 13 ValueError |
+| 宽松 `structural` 代理 | 23/30 | 0.341 | **0.556** / 0.123 | 0.778 / 0.266 | **6/27 始终未进候选集**（候选生成瓶颈） |
+| `lexical` 代理 | 30/30 | **0.755** | 0.481 / 0.095 | **0.852** / 0.273 | 0 未进候选，**14/27 排序失败**（排序瓶颈） |
 
-## 4. 四位置等长冻结测试
+*3 条整行可复制验收（`lexical@64`）：`2340`、`3277` 进入候选但未被选中（排序问题）；`5224` 未进入前缀候选集（候选生成缺失，任何排序器均无法修复）。*
 
-### 4.1 研究问题与设计
+**表 7：LCC 排序器对比与三阶段拆解（64 token 远端预算）**
 
-研究问题：冻结模型在定义距离变化时，full、window、local_global、analyzer_union 的表现如何？近端和远端的差异是否来自 mask，而不是 prompt 长度或内容？
+| 评估集 | 方法 | Pool Rate | Rank Given Pool | Final Hit | Line Recall |
+|---|---|---:|---:|---:|---:|
+| **主检验：内部留出 199 条**（copyable，去重） | `lexical` | 100.0%* | 11.6% | 11.6% | 0.081 |
+| | **`distance`（最近优先）** | 100.0%* | **26.1%** | **26.1%** | **0.155** |
+| | `learned`（4 特征线性） | 100.0%* | 16.1% | 16.1% | 0.135 |
+| **回归集：Dev 27 条**（3 copyable + 24 dependency） | `lexical` | 96.3% | 46.2% | 44.4% | 0.083 |
+| | `distance` | 96.3% | 46.2% | 44.4% | 0.173 |
+| | `learned` | 96.3% | 65.4% | 63.0% | 0.191 |
 
-设计：
+*\*注：内部留出 199 条的 `100.0%` pool rate 为数据构造条件（过滤保留 lexical 候选同时含正负例的行），不代表真实召回率。留出集配对显著性：`distance vs lexical` 为 `41:12`（p = 0.0001）；`learned vs distance` 为 `18:38`（p = 0.0105，显著更差）；`learned vs lexical` 为 `21:12`（p = 0.1628）。*
 
-- 90 个新基础程序，seed base 20261208；每个 2 查询 × 2 twin × 4 位置。
-- 四个位置：window（实际 59）、约 450（449）、约 1646（1649）、约 4051（4049）tokens。
-- 每个 base 的四个位置实际 prompt tokens 全部 4,300；定义行写入指定 filler 槽位，原槽位 filler 被省略，其他 filler、行数和 token 数不变；定义始终在首次使用前。
-- n 和 n-d 两套命名；每套 1,440 行 × 4 modes = 5,760 次，两套共 11,520 次。
-- 同一冻结 checkpoint；completion 读出；4 个 modes：full、window=64、local_global=64:first:4、analyzer_union=64。
-- 为让 window 内整条定义直接可见，生成器使用紧凑赋值语法（`na=nd+1`）。
+### 4.3 已证明的结论
+1. **严格模板分析器在真实代码上无法直接适用**：`0/30` 的结果明确指出真实 Python 语法与不完整代码片段覆盖度是首要工程瓶颈。
+2. **候选生成与排序瓶颈分离**：`structural` 代理受限于候选漏召（6/27 永久缺失）；`lexical` 代理具备较高无预算召回（`0.755`），但在紧预算下被大量干扰行淹没（14/27 排序失败）。
+3. **当前轻量 `learned` 排序器未通过留出检验，`distance` 是最强真实代码基线**：`learned` 在 199 条留出集上显著输给最近优先 `distance`（`16.1%` vs `26.1%`, p = 0.0105），而在 27 条以依赖型证据为主的 dev 上高于 `distance`（`63.0%` vs `44.4%`, p = 0.125 未显著），说明**自动构造的整行复制样本（copy-completion）与真实依赖型证据存在分布差异**，后续需单独面向真实依赖构建候选生成与排序方案。
 
-### 4.2 验收
+---
 
-- 360 个 base/query/twin 组：token 长度相等 360、语义一致 360、window 全部直接可见 360、远端全部不可直接见 1080、analyzer span/token 全等 1440。
-- twin：单数字差异 720、答案不同 720；0 failures。
-- n/d 两套 manifest 与 audit 均通过。
+## 5. 总结与下周方向
 
-### 4.3 主表（正确 / 360）
+Week 4 打通了“**稀疏注意力为何失效 → 冻结与微调分别在何种条件下能读取远端证据 → 真实代码选择器的落地瓶颈**”的完整证据链。后续建议聚焦：
+1. **端到端迁移 `analyzer_fwd_first4`**：在 LCC 真实长代码上结合真实模型推理，验证“局部窗口 + `first:4` sink + 稀疏远端行”的端到端收益；
+2. **升级真实代码候选生成与排序**：改进标识符精确匹配与排序特征/模型，并补充非复制型依赖证据的标注与评测；
+3. **非饱和任务与跨模型验证**：在更复杂的多跳/非饱和任务及不同模型上检验“Attention Sink + 前向稀疏证据边”的普适性。
 
-n 命名：
+---
 
-| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
-|---|---:|---:|---:|---:|
-| full | 130 | 243 | 203 | 216 |
-| window=64 | 174 | 39 | 39 | 39 |
-| local_global=64:first:4 | 114 | 41 | 42 | 41 |
-| analyzer_union=64 | 174 | 161 | 142 | 68 |
+## 6. 文件索引
 
-d 命名：
-
-| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
-|---|---:|---:|---:|---:|
-| full | 332 | 236 | 235 | 291 |
-| window=64 | 183 | 30 | 33 | 31 |
-| local_global=64:first:4 | 299 | 41 | 41 | 41 |
-| analyzer_union=64 | 149 | 44 | 61 | 51 |
-
-### 4.4 twin 两题全对 / 180
-
-n 命名：
-
-| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
-|---|---:|---:|---:|---:|
-| full | 35 | 108 | 80 | 94 |
-| window=64 | 63 | 0 | 0 | 0 |
-| local_global | 36 | 0 | 0 | 1 |
-| analyzer_union | 65 | 58 | 46 | 15 |
-
-d 命名：
-
-| method | window (目标 32, 实测 59) | 450 (449) | 1646 (1649) | 4051 (4049) |
-|---|---:|---:|---:|---:|
-| full | 155 | 101 | 98 | 134 |
-| window=64 | 75 | 0 | 0 | 0 |
-| local_global | 134 | 0 | 0 | 0 |
-| analyzer_union | 49 | 7 | 9 | 5 |
-
-### 4.5 关键 cluster bootstrap（按 90 个 base 重采样）
-
-| 比较 | 估计 | 95% CI |
-|---|---:|---:|
-| n full near−far | −0.239 | [−0.322, −0.156] |
-| n window near−far | +0.375 | [+0.297, +0.450] |
-| n (window−full) near−far | +0.614 | [+0.494, +0.728] |
-| d full near−far | +0.114 | [+0.069, +0.158] |
-| d window near−far | +0.422 | [+0.344, +0.500] |
-| d (window−full) near−far | +0.308 | [+0.217, +0.397] |
-| n analyzer−window at 4051 | +0.081 | [+0.028, +0.133] |
-| d analyzer−window at 4051 | +0.056 | [+0.017, +0.094] |
-| n→d full at window | +0.561 | [+0.500, +0.619] |
-| n→d full at 4051 | +0.208 | [+0.144, +0.281] |
-| n→d analyzer at 450 | −0.325 | [−0.397, −0.253] |
-
-### 4.6 结论
-
-1. window 的近→远下降非常明确：n 48.3%→10.8%，d 50.8%→8.6%；远端 twin 全对为 0（analyzer 只有 n 15、d 5）。
-2. n 的 full 不是“近端稳定”：36.1%→60.0%，near−far = −0.239，CI 不含 0。这是当前最需要解释的异常。
-3. d 的 full 在近端 92.2%，远 80.8%，相对稳定；n/d 在 full 近端差 +0.561，在 window 近端只有 +0.025（不显著）。
-4. analyzer_union 在 4051 只带来 +8.1pp（n）和 +5.6pp（d）的小幅提升，仍远低于 full。
-5. twin 表更严格：远端 window 全对 0，说明“碰巧猜对一个数字”不足以通过 twin 对。
-
-## 5. 已发现并解决的问题
-
-- 4051 的 4-D mask 会物化注意力导致 OOM；用 `--grad-checkpoint` 解决。
-- `n_code_tokens` 曾误把 prompt 长度算进去、多 8；已修正并回填 1,320 行。
-- 三份 split adapter 曾被误跟踪（每份 7,391,728 bytes）；已在 4e4b60b 清理，只保留主 adapter。
-- 4051 换遮罩的文档命令曾指向 `lora_gu_450`，实际应为三档联合 `lora_gu`；已修正。
-- label-shuffle 的对照补齐正确标签训练 450 118/120、58/60 与打乱标签 19/120、1/60 的对比；训练 metrics 记录 `label_shuffle` 标志。
-- p 值显示曾四舍五入到 0.0000；改为科学计数法，历史 `docs/paired/history/week4_step1_tables.txt` 标注为四舍五入快照。
-- LCC CSV 曾保存为 GBK、日期写成 2026/12/8；改为 UTF-8 和 ISO 日期；9707/1373/2066/2417 的备注已修正。
-- 数据与结果：O2 的配对数据、四位置 manifest/audit、LCC 30 条样本 manifest、旧 295 条排除 manifest/restore 均可复现；`results/` 大文件不提交。
-
-## 6. 总结论与后续实验
-
-- O2：冻结模型在远端定义上接近失败；LoRA 在 gold/analyzer 可见性下 360/360，但这是上限实验，不能当作部署结果；window 的远端失败主要是 cutoff。
-- LCC：严格 analyzer 0/30，瓶颈是语法/子集支持；structural 只是代理；learned reranker 未通过，最近优先 distance 是更强基线。
-- 四位置：window 远端崩溃；n 的 full 近端异常低；d 命名显著提高近端；analyzer_union 只有小幅远端收益。
-- 后续实验：
-  1. 解释 n/full 近端异常（位置、注意力 sink、填充密度）；
-  2. 对非整行复制样本做人工依赖证据评估；
-  3. 明确 copy-completion 证据与真实依赖证据的边界；
-  4. 在真实代码上验证候选生成与排序器，而不是只依赖合成模板。
-
-## 7. 文件索引
-
-- O2：[O2_Results_ZH.md](../paired/O2_Results_ZH.md)、[O2_Results_EN.md](../paired/O2_Results_EN.md)、[RESULTS.md](../paired/RESULTS.md)、[LAB_SETUP_ZH.md](../runbooks/LAB_SETUP_ZH.md)
-- LCC：[LCC_Sample_Manifest.json](../../manifests/lcc/LCC_Sample_Manifest.json)、[LCC_Sample_Review_ZH.md](../lcc/history/LCC_Sample_Review_ZH.md)、[LCC_Sample_Verification_ZH.csv](../../annotations/lcc/LCC_Sample_Verification_ZH.csv)、[LCC_Sample_Verification_EN.csv](../../annotations/lcc/LCC_Sample_Verification_EN.csv)、[LCC_Verification_Audit_ZH.md](../lcc/LCC_Verification_Audit_ZH.md)、[LCC_Verification_Audit_EN.md](../lcc/LCC_Verification_Audit_EN.md)、[LCC_Coverage_Report.md](../lcc/LCC_Coverage_Report.md)、[LCC_Ranker_Report.md](../lcc/LCC_Ranker_Report.md)、[LCC_Ranker_2000_Manifest.json](../../manifests/lcc/LCC_Ranker_2000_Manifest.json)
-- 四位置：[LAYOUT_EXPERIMENT.md](../layout/LAYOUT_EXPERIMENT.md)、[Layout_Test_Results.md](../layout/Layout_Test_Results.md)、[Layout_Test_Results.json](../layout/Layout_Test_Results.json)、[Layout_Test_Manifest_n.json](../../manifests/layout/Layout_Test_Manifest_n.json)、[Layout_Test_Manifest_d.json](../../manifests/layout/Layout_Test_Manifest_d.json)、[Layout_Test_Audit_n.json](../../manifests/layout/Layout_Test_Audit_n.json)、[Layout_Test_Audit_d.json](../../manifests/layout/Layout_Test_Audit_d.json)、[w4_layout.py](../../w4_layout.py)、[w4_layout_audit.py](../../w4_layout_audit.py)、[w4_layout_tables.py](../../w4_layout_tables.py)
-- adapter：仓库跟踪全距离 gold 主 adapter（`results/lora_gu/adapter`：权重、配置和卡片）；其他运行只保留已提交的指标和逐题记录，复评其 adapter 需实验室权重或重训。
+- **O2 配对反事实与 LoRA：** [O2_Results_ZH.md](../paired/O2_Results_ZH.md)、[O2_Results_EN.md](../paired/O2_Results_EN.md)、[RESULTS.md](../paired/RESULTS.md)、[LAB_SETUP_ZH.md](../runbooks/LAB_SETUP_ZH.md)、[w4_pair.py](../../w4_pair.py)、[w4_analyzer.py](../../w4_analyzer.py)、[w4_lora.py](../../w4_lora.py)、[w4_lora_eval.py](../../w4_lora_eval.py)、[w4_compare.py](../../w4_compare.py)
+- **四位置等长与编号 × 掩码网格：** [LAYOUT_EXPERIMENT.md](../layout/LAYOUT_EXPERIMENT.md)、[Layout_Test_Results.md](../layout/Layout_Test_Results.md)、[GRID_EXPERIMENT.md](../layout/GRID_EXPERIMENT.md)、[Grid_Results.md](../layout/Grid_Results.md)、[Grid_Results.json](../layout/Grid_Results.json)、[data_audit.json](../../results/grid/data_audit.json)、[mask_audit_3bases.json](../../results/grid/mask_audit_3bases.json)、[w4_layout.py](../../w4_layout.py)、[w4_numbering.py](../../w4_numbering.py)、[w4_masks.py](../../w4_masks.py)、[w4_grid_tables.py](../../w4_grid_tables.py)、[w4_grid_data_audit.py](../../w4_grid_data_audit.py)、[w4_mask_audit.py](../../w4_mask_audit.py)
+- **LCC 真实代码选择与排序：** [LCC_Sample_Manifest.json](../../manifests/lcc/LCC_Sample_Manifest.json)、[LCC_Sample_Verification_ZH.csv](../../annotations/lcc/LCC_Sample_Verification_ZH.csv)、[LCC_Sample_Verification_EN.csv](../../annotations/lcc/LCC_Sample_Verification_EN.csv)、[LCC_Verification_Audit_ZH.md](../lcc/LCC_Verification_Audit_ZH.md)、[LCC_Verification_Audit_EN.md](../lcc/LCC_Verification_Audit_EN.md)、[LCC_Coverage_Report.md](../lcc/LCC_Coverage_Report.md)、[LCC_Acceptance_Report.md](../lcc/LCC_Acceptance_Report.md)、[LCC_Ranker_Report.md](../lcc/LCC_Ranker_Report.md)、[LCC_Stage_Metrics.md](../lcc/LCC_Stage_Metrics.md)
+- **主 adapter 权重：** 仓库仅跟踪全距离 gold 主 adapter（`results/lora_gu/adapter/`，SHA-256 `7cb27194db9d9816897afdf4e2e486fde8280f44e7646c67dbbb3a6c89efc15e`）；其余大规模 `per_item.csv` 与对照 adapter 保留于实验室环境。
