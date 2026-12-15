@@ -1,0 +1,54 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "data_dir": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week4/data",
+  "adapter": "results/lora_gu_seed1/adapter",
+  "adapter_sha256": "8548f557936141ebedc00d00fdaf3d0bac169d7646e5e583c3be710b800e561b",
+  "mask": "gold_union",
+  "mode": "gold_union=64",
+  "window": 64,
+  "distances": [
+    450,
+    1646,
+    4051
+  ],
+  "train_instances": 288,
+  "val_instances": 72,
+  "test_instances": 360,
+  "epochs": 1,
+  "lr": 0.0001,
+  "r": 8,
+  "alpha": 16,
+  "seed": 1,
+  "grad_accum": 4,
+  "grad_checkpoint": true,
+  "label_shuffle": false,
+  "command": "w4_lora.py --model /user/HS400/yc01972/models/qwen25coder3b --mask gold_union --distances 450 1646 4051 --epochs 1 --grad-checkpoint --seed 1 --out results/lora_gu_seed1",
+  "selected_epoch": 1,
+  "val_pair_acc": 1.0,
+  "test": {
+    "n": 360,
+    "single_correct": 360,
+    "single_acc": 1.0,
+    "pairs": 180,
+    "pair_both": 180,
+    "pair_acc": 1.0,
+    "by_distance": {
+      "1646": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      },
+      "4051": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      },
+      "450": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      }
+    }
+  },
+  "out": "results/lora_gu_seed1"
+}

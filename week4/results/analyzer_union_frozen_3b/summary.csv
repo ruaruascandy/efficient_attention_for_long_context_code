@@ -1,0 +1,5 @@
+group,mode,n,accuracy,wilson_lo,wilson_hi,mean_connections,mean_gold_visible_frac,mean_gold_direct_frac,mean_gold_gap,mean_tokens
+1646,analyzer_union=64,120,0.0833,0.0459,0.1466,136145.7,0.000,0.000,1649.0,1883.9
+4051,analyzer_union=64,120,0.0500,0.0231,0.1048,310645.6,0.000,0.000,4047.0,4241.2
+450,analyzer_union=64,120,0.0750,0.0400,0.1364,47085.2,0.000,0.000,450.0,680.2
+all,analyzer_union=64,360,0.0694,0.0475,0.1005,164625.5,0.000,0.000,2048.7,2268.4

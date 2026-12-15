@@ -1,0 +1,3 @@
+mode,distance,n_instances,base_acc,contrast_acc,n_pairs,base_pair_acc,contrast_pair_acc,base_only,contrast_only,mcnemar_p
+gold_union=64,all,120,0.0750,0.1583,60,0.0167,0.0167,6,16,5.248e-02
+gold_union=64,450,120,0.0750,0.1583,60,0.0167,0.0167,6,16,5.248e-02

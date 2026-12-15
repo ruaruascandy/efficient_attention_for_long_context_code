@@ -16,6 +16,15 @@ regenerated_data/
 # Weights and archives
 *.pt
 *.zip
+*.tgz
+*.safetensors
+
+# Adapter directories are ignored by default; the one tracked exception is the main
+# results/lora_gu/adapter/ (weights, config and card), added explicitly with git add -f.
+results/**/adapter/
+week4/results/**/adapter/
+week3/_ref/qwen*/
+week3/dist/
 
 # Editor / OS
 .idea/

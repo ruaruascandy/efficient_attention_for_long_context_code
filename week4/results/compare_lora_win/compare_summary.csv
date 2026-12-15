@@ -1,0 +1,5 @@
+mode,distance,n_instances,base_acc,contrast_acc,n_pairs,base_pair_acc,contrast_pair_acc,base_only,contrast_only,mcnemar_p
+window=64,all,360,0.0889,0.2472,180,0.0000,0.0111,27,84,5.462e-08
+window=64,1646,120,0.1083,0.2583,60,0.0000,0.0167,11,29,6.427e-03
+window=64,4051,120,0.0500,0.2750,60,0.0000,0.0000,5,32,7.428e-06
+window=64,450,120,0.1083,0.2083,60,0.0000,0.0167,11,23,5.761e-02

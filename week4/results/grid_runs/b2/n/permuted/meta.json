@@ -1,0 +1,26 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "random_model": false,
+  "split": "layout_test",
+  "data_dir": "results/grid/b2/n/permuted",
+  "distances": null,
+  "style": "completion",
+  "modes": [
+    "full",
+    "window=64",
+    "local_global=64:first:4",
+    "analyzer_fwd=64",
+    "analyzer_back=64",
+    "analyzer_fwd_first4=64",
+    "analyzer_back_first4=64"
+  ],
+  "layers": 36,
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "device": "cuda",
+  "torch": "2.6.0+cu124",
+  "items": 1440,
+  "skipped": 0,
+  "seconds": 6469.4,
+  "item_seconds": 0.642
+}

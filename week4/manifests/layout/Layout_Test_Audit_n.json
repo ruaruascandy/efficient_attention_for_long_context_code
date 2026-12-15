@@ -1,0 +1,16 @@
+{
+  "n_rows": 1440,
+  "failures": [],
+  "by_base": {},
+  "passed": true,
+  "summary": {
+    "base_variant_twin_groups": 360,
+    "token_length_equal": 360,
+    "semantics_ok": 360,
+    "window_direct": 360,
+    "remote_no_direct": 1080,
+    "analyzer_ok": 1440,
+    "twin_one_digit": 720,
+    "twin_answer_differ": 720
+  }
+}

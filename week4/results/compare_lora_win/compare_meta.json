@@ -1,0 +1,8 @@
+{
+  "base": "results/main_uniform_frozen_3b/per_item.csv",
+  "contrast": "results/lora_win/per_item_test.csv",
+  "cells_compared": 360,
+  "intersected": false,
+  "cells_dropped": 0,
+  "note": "cells = (mode, instance) pairs; mcnemar_p is a per-item exact test; program_level.csv aggregates the 4 instances of each base program"
+}

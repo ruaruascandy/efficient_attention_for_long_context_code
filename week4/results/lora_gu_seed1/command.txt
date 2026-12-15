@@ -1,0 +1,1 @@
+w4_lora.py --model /user/HS400/yc01972/models/qwen25coder3b --mask gold_union --distances 450 1646 4051 --epochs 1 --grad-checkpoint --seed 1 --out results/lora_gu_seed1

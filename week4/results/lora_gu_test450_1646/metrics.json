@@ -1,0 +1,40 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "mask": "gold_union",
+  "mode": "gold_union=64",
+  "window": 64,
+  "distances": [
+    450,
+    1646
+  ],
+  "train_instances": 192,
+  "val_instances": 48,
+  "test_instances": 240,
+  "epochs": 1,
+  "lr": 0.0001,
+  "r": 8,
+  "alpha": 16,
+  "selected_epoch": 1,
+  "val_pair_acc": 1.0,
+  "test": {
+    "n": 240,
+    "single_correct": 240,
+    "single_acc": 1.0,
+    "pairs": 120,
+    "pair_both": 120,
+    "pair_acc": 1.0,
+    "by_distance": {
+      "1646": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      },
+      "450": {
+        "n": 120,
+        "single_correct": 120,
+        "single_acc": 1.0
+      }
+    }
+  },
+  "out": "results/lora_gu_test450_1646"
+}
