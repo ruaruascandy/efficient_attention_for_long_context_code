@@ -440,6 +440,18 @@ class BudgetTests(unittest.TestCase):
             self.assertLessEqual(len(set(c["selected_tokens"])), int(c["budget"] or 0)
                                  if c["budget"] is not None else 10**9)
 
+    def test_v2_condition_window(self):
+        import w5_lcc_eval_v2 as L2
+
+        self.assertEqual(L2.condition_window(
+            {"condition": "baseline", "spec": "full"}, 64), "")
+        self.assertEqual(L2.condition_window(
+            {"condition": "baseline", "spec": "window=128"}, 64), 128)
+        self.assertEqual(L2.condition_window(
+            {"condition": "baseline", "spec": "local_global=192:first:4"}, 64), 192)
+        self.assertEqual(L2.condition_window(
+            {"condition": "selected", "spec": "x"}, 64), 64)
+
     def test_reaggregate_ppl_definitions(self):
         import math
         import w5_reaggregate as R

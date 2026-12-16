@@ -168,6 +168,16 @@ def mask_for_condition(cond: dict, n: int, device, window: int, ctx_len: int):
     return m
 
 
+def condition_window(cond: dict, default_width: int):
+    """Width actually used by a condition (Full has no finite width)."""
+    if cond.get("condition") != "baseline":
+        return default_width
+    spec = str(cond.get("spec", ""))
+    if spec == "full" or "=" not in spec:
+        return ""
+    return int(spec.split("=", 1)[1].split(":", 1)[0])
+
+
 def generate_line(model, tok, ctx_ids: list[int], cond: dict, window: int,
                   max_new: int, device, gen_max_chars: int = 400) -> tuple[str, str]:
     stop = set(encode_ids(tok, "\n"))
@@ -379,7 +389,8 @@ def main() -> int:
                     "index": idx, "condition": cond["condition"],
                     "condition_label": label, "mask": cond["mask_label"],
                     "method": cond["method"], "budget": cond["budget"],
-                    "variant": cond["variant"], "window": a.window,
+                    "variant": cond["variant"],
+                    "window": condition_window(cond, a.window),
                     "n_ctx_tokens": len(ctx_ids), "n_target_tokens": len(tgt_ids),
                     "n_tokens": n,
                     "n_selected_lines": len(cond["selected_lines"]),
