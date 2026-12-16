@@ -1,0 +1,27 @@
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 2/2 [00:00<00:00, 107.60it/s]
+  20/360 rows (13s)
+  40/360 rows (27s)
+  60/360 rows (41s)
+  80/360 rows (55s)
+  100/360 rows (69s)
+  120/360 rows (83s)
+  140/360 rows (119s)
+  160/360 rows (154s)
+  180/360 rows (191s)
+  200/360 rows (227s)
+  220/360 rows (265s)
+  240/360 rows (302s)
+  260/360 rows (404s)
+  280/360 rows (506s)
+  300/360 rows (608s)
+  320/360 rows (711s)
+  340/360 rows (817s)
+  360/360 rows (919s)
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "rows": 360,
+  "conditions": 2880,
+  "seconds": 919.1,
+  "skipped": 0
+}
+wrote results/cross_n/data_hard_hard_test

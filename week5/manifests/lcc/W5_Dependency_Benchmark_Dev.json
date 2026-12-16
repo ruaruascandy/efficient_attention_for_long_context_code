@@ -1,5 +1,5 @@
 {
-  "name": "W5 LCC non-copy dependency benchmark (reviewed dev rows)",
+  "name": "W5 LCC non-copy dependency benchmark",
   "source": "lcc_validation",
   "local_tokens": 64,
   "n": 24,

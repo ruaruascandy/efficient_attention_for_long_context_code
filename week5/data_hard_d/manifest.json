@@ -1,0 +1,25 @@
+{
+  "generator": "week5/w5_hard.py",
+  "distances": [
+    450,
+    1646,
+    4051
+  ],
+  "per_distance": 60,
+  "train_frac": 0.5,
+  "base_programs": 180,
+  "instances": 720,
+  "instances_per_split": {
+    "train": 360,
+    "test": 360
+  },
+  "bases_per_split": {
+    "train": 90,
+    "test": 90
+  },
+  "design": "two-hop remote definitions; query switches local chain; twins differ by one digit",
+  "filler_prefix": "d",
+  "hops": 2,
+  "distance_measure": "Qwen tokens from readout to first token of nearest remote evidence (definition B)",
+  "tokenizer": "week3/_ref/tokenizer"
+}

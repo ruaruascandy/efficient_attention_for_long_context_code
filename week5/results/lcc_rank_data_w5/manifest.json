@@ -1,0 +1,39 @@
+{
+  "source": "Week-4 lcc_rank_data_v2 split (reused, not resplit)",
+  "week4_data": "week4/results/lcc_rank_data_v2",
+  "candidate_version": "v2_exact",
+  "local_tokens": 64,
+  "policy": {
+    "train_val": "keep only rows with >=1 v2-positive and >=1 v2-negative candidate",
+    "test": "keep every Week-4 test row; out-of-pool evidence counts as a miss",
+    "splits": "inherited unchanged from Week 4"
+  },
+  "count_note": "no_positive_in_pool / no_negative_candidate count rows in every split, including kept test rows; kept is the output row count.",
+  "reuse_note": "The Week-4 split was already observed; Week-5 test metrics on this split are re-test/diagnostic, not a new independent test set.",
+  "counts": {
+    "train": {
+      "input": 873,
+      "kept": 787,
+      "no_positive_in_pool": 86,
+      "no_negative_candidate": 0,
+      "no_acceptable_lines": 0,
+      "pool_covered": 787
+    },
+    "val": {
+      "input": 201,
+      "kept": 182,
+      "no_positive_in_pool": 19,
+      "no_negative_candidate": 0,
+      "no_acceptable_lines": 0,
+      "pool_covered": 182
+    },
+    "test": {
+      "input": 199,
+      "kept": 199,
+      "no_positive_in_pool": 20,
+      "no_negative_candidate": 0,
+      "no_acceptable_lines": 0,
+      "pool_covered": 179
+    }
+  }
+}
