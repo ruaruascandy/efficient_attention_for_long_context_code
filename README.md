@@ -11,6 +11,7 @@ and how attention masks / trained adapters change that.
 | 2 | `main` / `week2/` | selection baselines and analyzer |
 | 3 | `main` / `week3/` | frozen Qwen visibility study |
 | 4 | [week4 branch](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/tree/week4) | paired counterfactuals, O2 LoRA, LCC evidence selection, four-position test |
+| 5 | [week5 branch](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/tree/week5) | real-code remote evidence and selector upgrades (in progress) |
 
 ## Week 4
 
