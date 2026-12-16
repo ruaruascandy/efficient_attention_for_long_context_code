@@ -13,9 +13,9 @@ set -euo pipefail
 PY=${PY:-python}
 TAG=${TAG:-cross}
 OUT=${OUT:-results/$TAG}
-mkdir -p "$OUT"
 
 cd "$(dirname "$0")"
+mkdir -p "$OUT"
 
 # Default to the bundled Qwen tokenizer because Week-3/4/5 task distances
 # were calibrated with it. Set TOKENIZER="" to load the model's tokenizer.
@@ -24,6 +24,7 @@ MASKS=${MASKS:-full,window=64,local_global=64:first:4,analyzer_fwd=64,analyzer_f
 
 run_data() {  # run_data <name> <data-file> <out-dir>
   local name=$1 data=$2 out=$3
+  mkdir -p "$out"
   local args=(--model "$MODEL" --data "$data" --masks "$MASKS" --out "$out")
   if [[ -n "$TOKENIZER" ]]; then args+=(--tokenizer "$TOKENIZER"); fi
   if [[ -n "${ADAPTER:-}" ]]; then args+=(--adapter "$ADAPTER"); fi

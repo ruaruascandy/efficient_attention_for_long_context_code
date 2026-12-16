@@ -46,6 +46,16 @@ def get_tok():
     return w5_common.core.load_tokenizer()
 
 
+def make_temp(testcase):
+    """A workspace-local temporary directory (cleanup predictable)."""
+    td = W5 / "_w5_test_tmp"
+    if td.exists():
+        shutil.rmtree(td)
+    td.mkdir()
+    testcase.addCleanup(shutil.rmtree, td, True)
+    return td
+
+
 class CandidateTests(unittest.TestCase):
     def test_exact_identifier_matching_drops_substring_false_positive(self):
         import w5_candidates as C5
@@ -176,10 +186,11 @@ class SyntheticTaskTests(unittest.TestCase):
         self.assertFalse(mismatch)
         prep = C5.prepare_context(self.tok, ctx, local_tokens=4)
         self.assertTrue(prep["lines"])
-        selected, cost = C4.select(prep["candidates"], self.tok, prep["lines"], 32)
         line_pos = line_token_positions(self.tok, ctx)
         self.assertEqual(len(line_pos), len(ctx.splitlines()))
-        tokens = C5.selected_tokens(line_pos, selected)
+        selected, tokens = C5.select_by_token_positions(
+            prep["candidates"], line_pos, 32)
+        self.assertLessEqual(len(tokens), 32)
         n = len(ctx_ids) + len(tgt_ids)
         m = w5_masks.evidence_mask(n, 4, tokens, first4=True, back=False)
         audit = w5_masks.audit_mask(m, first4=4, selected=tokens)
@@ -219,6 +230,65 @@ class SyntheticTaskTests(unittest.TestCase):
 
 
 class RankerDataTests(unittest.TestCase):
+    def test_load_ranker_accepts_summary_nested_json(self):
+        import w5_candidates as C5
+
+        model = C5.LinearRanker(C5.FEATURES, [0, 1, 2, 3], [1, 2, 3, 4],
+                                [0.1, 0.2, 0.3, 0.4], 0.75)
+        payloads = [
+            model.to_dict(),
+            {"model": model.to_dict()},
+            {"summary": {"model": model.to_dict(), "other": 1}},
+        ]
+        td = make_temp(self)
+        for i, payload in enumerate(payloads):
+            path = td / f"ranker_{i}.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            loaded = C5.load_ranker(path)
+            self.assertEqual(loaded.to_dict(), model.to_dict())
+
+    def test_week4_reuse_keeps_out_of_pool_test_row(self):
+        import w5_candidates as C5
+        import w5_ranker
+        import w5_rank_data
+
+        tok = get_tok()
+        qual = {"index": 1, "source": "u1", "group": "g1",
+                "context": "alpha = 1\nalpha = 2\nalpha = 3\nalpha = 4\n",
+                "gt": "alpha = 1"}
+        nopos = {"index": 2, "source": "u2", "group": "g2",
+                 "context": "alpha = 1\nbeta = 2\nbeta = 3\nbeta = 4\n",
+                 "gt": "alpha = 1"}
+        train_rows, train_counts = w5_rank_data.rebuild_rows(
+            [qual, nopos], "train", tok, local_tokens=8)
+        self.assertEqual(len(train_rows), 1)
+        self.assertEqual(train_rows[0]["index"], 1)
+        self.assertEqual(train_counts["no_positive_in_pool"], 1)
+        test_rows, test_counts = w5_rank_data.rebuild_rows(
+            [qual, nopos], "test", tok, local_tokens=8)
+        self.assertEqual(len(test_rows), 2)
+        nopos_rec = next(r for r in test_rows if r["index"] == 2)
+        self.assertEqual(nopos_rec["acceptable_lines"], [1])
+        self.assertNotIn(1, nopos_rec["candidates"])  # line 1 is the target itself
+        self.assertEqual(nopos_rec["candidate_version"], "v2_exact")
+        self.assertEqual(test_counts["kept"], 2)
+        td = make_temp(self)
+        path = td / "test.jsonl"
+        path.write_text("".join(json.dumps(r) + "\n" for r in test_rows),
+                        encoding="utf-8")
+        loaded = w5_ranker.load_split(path, tok, 8)
+        self.assertEqual(len(loaded), 2)
+        miss = next(s for s in loaded if s["index"] == 2)
+        self.assertEqual(miss["acceptable"], [0])
+        self.assertFalse(miss["candidate_coverage"])
+        model = C5.LinearRanker(C5.FEATURES, [0, 0, 0, 0], [1, 1, 1, 1],
+                                [0, 0, 0, 0], 0.0)
+        evaluated = w5_ranker.eval_rows(loaded, tok, model, budgets=[8],
+                                        methods=("distance",))
+        self.assertEqual(len(evaluated), 2)
+        miss_eval = next(r for r in evaluated if r["index"] == 2)
+        self.assertFalse(miss_eval["metrics"]["8"]["distance"]["hit"])
+
     def test_ranker_roundtrip_does_not_need_training(self):
         import w5_candidates as C5
         import w5_ranker
@@ -236,18 +306,49 @@ class RankerDataTests(unittest.TestCase):
                "labels": [0] * len(cand), "candidate_version": "v2_exact",
                "local_tokens": 2, "group": "unit"}
         rec["labels"][0] = 1
-        # Keep the temporary write inside the checkout so cleanup is predictable.
-        td = W5 / "_w5_test_tmp"
-        if td.exists():
-            shutil.rmtree(td)
-        td.mkdir()
-        self.addCleanup(shutil.rmtree, td, True)
+        td = make_temp(self)
         path = td / "train.jsonl"
         path.write_text(json.dumps(rec) + "\n", encoding="utf-8")
         loaded = w5_ranker.load_split(path, tok, 2)
         self.assertEqual(len(loaded), 1)
         self.assertEqual(loaded[0]["acceptable"], [cand[0]])
         self.assertEqual(loaded[0]["feats"].shape[1], len(C5.FEATURES))
+
+
+class BudgetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not tokenizer_available():
+            raise unittest.SkipTest("tokenizer unavailable")
+        cls.tok = get_tok()
+
+    def test_token_budget_uses_full_context_positions(self):
+        import w5_candidates as C5
+        import w5_common
+        import lcc_coverage as C4
+
+        ctx = "if x == ' ':\n    pass\n"
+        line_pos = w5_common.line_token_positions(self.tok, ctx)
+        # This concatenation tokenizes the first line with 6 full-context
+        # positions but with only 5 tokens when the line is tokenized alone.
+        self.assertEqual(C4.line_tokens(self.tok, ctx.splitlines()[0]), 5)
+        self.assertEqual(len(line_pos[0]), 6)
+        selected, tokens = C5.select_by_token_positions([0], line_pos, 5)
+        self.assertEqual((selected, tokens), ([], []))
+        selected, tokens = C5.select_by_token_positions([0], line_pos, 6)
+        self.assertEqual(selected, [0])
+        self.assertEqual(len(tokens), 6)
+
+    def test_budget_charges_new_positions_only(self):
+        import w5_candidates as C5
+
+        line_pos = [[0, 1, 2], [1, 2, 3, 4]]
+        selected, tokens = C5.select_by_token_positions([0, 1], line_pos, 4)
+        self.assertEqual(selected, [0])
+        self.assertEqual(tokens, [0, 1, 2])
+        selected, tokens = C5.select_by_token_positions([0, 1], line_pos, 5)
+        self.assertEqual(selected, [0, 1])
+        self.assertEqual(tokens, [0, 1, 2, 3, 4])
 
 
 if __name__ == "__main__":

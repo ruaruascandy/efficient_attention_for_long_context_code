@@ -8,11 +8,13 @@ This plan follows the three recommended next steps at the end of the [Week 4 sum
 2. stricter real-code candidate generation/ranking, including a non-copy dependency benchmark;
 3. cross-task / cross-model validation of the sink + forward-sparse-edge finding on harder non-saturated tasks.
 
+**Scope note:** these experiments are retained as a deeper study of the Week-4 findings. The query-driven learned joint/group selector with shared evidence-cost deduplication is not implemented here; it remains the core Week-6 work. In the Week-5 two-hop task, query A/B switch only the local branch and require the same two remote definitions, so this task does not test query-driven selection of different remote evidence groups.
+
 ## Shared conventions
 
 - **Evidence masks** keep a causal sliding window of 64 keys per row, optionally make the first four prompt tokens bidirectional attention sinks, and optionally make selected evidence tokens visible to every later token (`fwd`). Evidence tokens may also be made bidirectional (`back`); this is the Week-4 grid construction.
 - **Selection is prefix-only.** It never reads `gt`; the human annotations are used only to describe/evaluate evidence and to tag copyable rows.
-- **Line-budget accounting** follows Week 4: the free local window is line-expanded from 64 Qwen tokens and remote budgets count the token cost of selected lines. The attention mask itself is token-exact (64-token window).
+- **Budget accounting:** the free local window used to exclude candidates is line-expanded from 64 Qwen tokens (Week-4 convention), while the remote token budget charges the union of actual token positions in the full-context tokenization. Selected evidence tokens therefore never exceed the declared budget; the attention mask itself is a token-exact 64-token window.
 - **No inference result exists in this branch yet.** Result directories are created only by the scripts when they are run.
 
 ## A. End-to-end LCC mask evaluation
@@ -45,7 +47,7 @@ Program: `week5/w5_lcc_eval.py` (uses `w5_candidates.py`, `w5_masks.py`, `w5_mod
 ### Controls and boundaries
 - Baselines use the same prompts/items; paired NLL comparisons are per row.
 - The copyable/dependency flag is recorded for separate reporting, but copyable rows are not removed from the overall evaluation.
-- The line-expanded selection budget and the token-exact attention window are different quantities; this limitation is the same billing convention used by Week 4 and should be stated in the write-up.
+- The free local window is line-expanded for candidate exclusion while the remote budget uses full-context token positions; state this convention in the write-up.
 
 ## B. Real-code selectors and non-copy dependency benchmark
 
@@ -59,7 +61,7 @@ Programs: `week5/w5_candidates.py`, `w5_rank_data.py`, `w5_ranker.py`, `w5_dep_b
 ### Linear ranker
 - Features: exact match count, whether the line defines a matched name, normalised distance to the completion point, and line token cost.
 - The intercept is a separate scalar bias, not a constant feature column inside the standardised matrix. This fixes Week 4's constant-column/intercept bug. Bias is not L2-penalised and receives its own gradient.
-- Training data: whole-line copy completions mined from the internal LCC test split by `w5_rank_data.py`, grouped by shared normalized 20-line shingles (union-find) and split by group hash. The 30 reviewed dev rows and the Week-4 ranking datasets are excluded by default.
+- Training data: `w5_rank_data.py` **reuses the Week-4 split** (873 train / 201 val / 199 test) and rebuilds the exact-identifier candidate pool on those same rows. Train/validation keep only rows whose Week-5 pool has at least one positive and one negative candidate; the test split keeps all 199 source rows, including pool misses, which remain in the final denominator. No new LCC scan is performed; because this split was already observed in Week 4, Week-5 test numbers are a re-test/diagnostic comparison.
 - Output JSON contains the fitted model (`features`, `mean`, `std`, `w`, `b`) so `w5_lcc_eval.py` can load it with `--ranker`.
 
 ### Non-copy dependency benchmark
@@ -95,6 +97,7 @@ result = n<...>               # query A or query B
 - Distances are measured in Qwen tokens from the readout to the nearest remote evidence (definition B); the far-evidence gap is recorded separately.
 - Uniform (`n`) and filler-marked (`d`) naming are both generated, mirroring the Week-4 naming contrast.
 - The generator also validates equal token lengths across the four instances of a base program and base-level split integrity.
+- **Limitation:** query A and query B switch between two local chains but require exactly the same two remote definitions; the task tests multi-hop remote evidence and sink geometry, not query-conditioned remote group selection. That distinction is left to Week 6.
 
 ### Mask conditions
 - Baselines: `full`, `window=64`, `local_global=64:first:4`.

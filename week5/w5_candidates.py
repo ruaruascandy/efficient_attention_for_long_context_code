@@ -133,7 +133,8 @@ class LinearRanker:
 
 def load_ranker(path: Path | str) -> LinearRanker:
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    model = data.get("model", data)
+    summary = data.get("summary", data)
+    model = summary.get("model", summary)
     return LinearRanker.from_dict(model)
 
 
@@ -185,6 +186,31 @@ def selected_tokens(line_positions: Sequence[Sequence[int]],
     for i in selected_lines:
         out.update(int(x) for x in line_positions[int(i)])
     return sorted(out)
+
+
+def select_by_token_positions(order: Sequence[int],
+                              line_positions: Sequence[Sequence[int]],
+                              budget: int) -> tuple[list[int], list[int]]:
+    """Budgeted line selection using token positions from the full context.
+
+    Week 4 billed a line with its standalone tokenization.  That can differ
+    from the number of positions the line actually occupies in the full-context
+    tokenization.  For Week-5 masks we charge the union of real positions in
+    the already-encoded context, so ``len(selected_tokens) <= budget`` holds
+    exactly.  Lines that do not fit are skipped, not treated as a stop.
+    """
+    budget = int(budget)
+    selected: list[int] = []
+    used: set[int] = set()
+    for line in order:
+        line = int(line)
+        if line < 0 or line >= len(line_positions):
+            continue
+        new_tokens = set(int(x) for x in line_positions[line]) - used
+        if len(used) + len(new_tokens) <= budget:
+            selected.append(line)
+            used.update(new_tokens)
+    return selected, sorted(used)
 
 
 def acceptable_for_dev(row: dict, verdict: dict, local: set[int], lines: list[str]) -> list[int]:

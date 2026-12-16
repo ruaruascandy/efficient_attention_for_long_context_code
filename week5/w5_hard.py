@@ -16,6 +16,10 @@ remote definitions.  Twin programs differ in exactly one digit of definition A
 and therefore have different answers.  Remote evidence is two lines (a two-hop
 cone), unlike the one-line remote evidence of Week 4's paired task.
 
+Limitation: query A and query B require the same two remote definitions; this
+task studies multi-hop remote evidence and sink geometry, not query-conditioned
+selection of different remote evidence groups (left to Week 6).
+
 The generator's ``--filler-prefix n`` gives uniform naming; ``d`` marks filler
 identifiers only, mirroring the Week-4 n/d contrast.  Distances are measured in
 Qwen tokens from the readout to the nearest remote evidence (definition B).

@@ -2,8 +2,10 @@
 # Week 5 data preparation and CPU-only linear ranker (no LLM inference/training).
 #
 #   bash run_w5_data.sh
-# Optional: PY=python3.11 TAG=mytag N_SCAN=10000 START=0 ALLOW_MISSING_EXCLUDE=1
+# Optional: PY=python3.11 TAG=mytag
 set -euo pipefail
+
+cd "$(dirname "$0")"
 
 PY=${PY:-python}
 TAG=${TAG:-$(date +%Y%m%d_%H%M)}
@@ -17,8 +19,6 @@ run() {  # run <logname> <command...>
   echo "+ $*"
   "$@" 2>&1 | tee "$OUT/$name.log"
 }
-
-cd "$(dirname "$0")"
 
 run 00_unit "$PY" -m unittest -v test_week5
 
@@ -39,13 +39,13 @@ run 03_dep_audit "$PY" w5_dep_bench.py audit \
   --csv ../week4/annotations/lcc/LCC_Sample_Verification_ZH.csv \
   --out "$OUT/w5_dep_audit_dev.json"
 
-EXTRA=()
-if [[ "${ALLOW_MISSING_EXCLUDE:-0}" == "1" ]]; then
-  EXTRA+=(--allow-missing-exclude)
+if [[ ! -f ../week4/results/lcc_rank_data_v2/train.jsonl ]]; then
+  echo "missing ../week4/results/lcc_rank_data_v2; Week 5 reuses the Week-4 split" >&2
+  exit 1
 fi
-run 04_rank_data "$PY" w5_rank_data.py --n "${N_SCAN:-10000}" --split test \
-  --start "${START:-0}" --batch 100 --sleep 2 \
-  --out results/lcc_rank_data_w5 "${EXTRA[@]}"
+run 04_rank_data "$PY" w5_rank_data.py \
+  --week4-data ../week4/results/lcc_rank_data_v2 \
+  --out results/lcc_rank_data_w5
 run 05_ranker "$PY" w5_ranker.py --data results/lcc_rank_data_w5 \
   --dep-manifest manifests/lcc/W5_Dependency_Benchmark_Dev.json \
   --dep-sample ../week4/results/lcc_sample_30/sample.jsonl \

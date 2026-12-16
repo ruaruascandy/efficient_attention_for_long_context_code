@@ -12,9 +12,9 @@ set -euo pipefail
 PY=${PY:-python}
 TAG=${TAG:-lcc_eval}
 OUT=${OUT:-results/$TAG}
-mkdir -p "$OUT"
 
 cd "$(dirname "$0")"
+mkdir -p "$OUT"
 
 METHODS=${METHODS:-lexical_v2,distance}
 BUDGETS=${BUDGETS:-64}

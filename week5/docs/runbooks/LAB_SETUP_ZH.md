@@ -86,14 +86,18 @@ benchmark 的 manifest 只保存上下文/目标的哈希和行级标签；`samp
 ## 3. 自动排序数据与线性排序器
 
 ```bash
-# 从 LCC test 内部划分构建 v2（精确标识符）候选池的 copy-completion 排序数据
-python w5_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 \
+# 复用 Week 4 的 train/val/test 划分（873/201/199），只重建精确标识符候选池
+python w5_rank_data.py \
+  --week4-data ../week4/results/lcc_rank_data_v2 \
   --out results/lcc_rank_data_w5
 ```
 
-该脚本默认排除 30 条 dev 样本以及 Week 4 的 `results/lcc_rank_data_v2` /
-`results/lcc_rank_data`。如果 Week 4 的排序数据不在本机，正式运行前需要先准备它；
-只想做小规模快速检查时可加 `--allow-missing-exclude`（报告中要注明）。
+Week 5 不再重新扫描 LCC：Week 4 已经观察过完整 10,000 条 test，且 Week 5 的精确标识符池更严格，
+再次从 test 重新抽取并排除 Week 4 数据会得到 0 条。现在直接复用 Week 4 的
+`lcc_rank_data_v2` 划分：train/validation 只保留 Week 5 候选池同时包含正例和负例的行；
+test 保留全部 199 条源 test 行，正确证据未进入新候选池的样本仍计入最终评价。
+由于该划分在 Week 4 已经观察过，Week 5 test 上的结果属于复测/诊断比较。
+如果 `../week4/results/lcc_rank_data_v2` 不在本机，先从 Week 4 机器复制或按 Week 4 手册重建。
 
 ```bash
 # 只训练一个小型线性排序器（CPU），不是 LLM/LoRA 训练
@@ -119,6 +123,8 @@ python w5_hard.py --distances 450 1646 4051 --per-distance 60 \
 ```
 
 每个 base 生成 4 个实例（2 twins × 2 queries），split 按 base 划分。
+注意：当前两跳任务的查询 A/B 只切换两个本地链，且都需要相同的两个远端定义；它检验多跳远端证据
+与 Attention Sink，不检验查询驱动的不同远端证据组选择。后者是 Week 6 的核心工作。
 
 ## 5. LCC 端到端推理（workstream A）
 
@@ -136,6 +142,7 @@ python w5_lcc_eval.py --model "$MODEL" \
 - `--methods lexical_v2,distance` 可在不训练线性排序器时先跑；要包含 `learned` 必须提供 `--ranker`。
 - `--variants fwd_first4 fwd` 同时给出有/无 first:4 sink 的对照；需要时可加 `back_first4`、`back`。
 - 默认会跑 `full`、`window=64`、`local_global=64:first:4` 基线；可用 `--no-baselines` 关闭。
+- 远端证据预算按完整上下文分词后的 token 位置并集计费，实际选中的 token 数不会超过 `budget`。
 - 只做贪心生成下一行（exact match / edit similarity）时加 `--score both --gen-max-tokens 64`；生成比 teacher-forced 评分慢很多。
 - 超过 `--max-tokens`（默认 12288）的行会跳过；结果 `metrics.json` 的 `skipped` 会列出原因。
 - 若模型权重路径的 tokenizer 与 bundled Qwen 不一致，可用 `--tokenizer <path>` 指定；默认使用 bundled Qwen（与 Week 3/4 一致）。
@@ -204,6 +211,7 @@ python w5_cross_eval.py --model "$MODEL" \
 - [ ] `python -m unittest -v test_week5` 通过。
 - [ ] `week4/results/lcc_sample_30/sample.jsonl` 存在（或已用固定 seed 重建）。
 - [ ] benchmark manifest 已生成并通过 `w5_dep_bench.py audit`。
+- [ ] `../week4/results/lcc_rank_data_v2/{train,val,test}.jsonl` 存在（Week 5 复用该划分）。
 - [ ] `w5_rank_data.py` 输出目录含 `train/val/test.jsonl` 和 `manifest.json`。
 - [ ] 至少先跑 `--methods lexical_v2,distance`；有排序器后再加入 `learned`。
 - [ ] 长上下文显存不足时先减小 `--limit` 或降低 `--max-tokens`，并记录被跳过的样本。

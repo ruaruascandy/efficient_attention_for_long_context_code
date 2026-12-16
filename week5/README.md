@@ -34,7 +34,7 @@ python w5_dep_bench.py build --sample ../week4/results/lcc_sample_30/sample.json
   --csv ../week4/annotations/lcc/LCC_Sample_Verification_ZH.csv \
   --out manifests/lcc/W5_Dependency_Benchmark_Dev.json \
   --out-jsonl results/w5_dep_bench_dev.jsonl
-python w5_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 \
+python w5_rank_data.py --week4-data ../week4/results/lcc_rank_data_v2 \
   --out results/lcc_rank_data_w5
 python w5_ranker.py --data results/lcc_rank_data_w5
 
@@ -52,6 +52,10 @@ python w5_cross_eval.py --model "$MODEL" --tokenizer ../week3/_ref/tokenizer \
 ```
 
 See the runbook for the full LCC annotation-benchmark commands, ranker options and multi-model commands. Results are written under `week5/results/` (ignored by git by default); manifests and reports are the intended committed artifacts.
+
+Week-5 ranking data **reuses the observed Week-4 split** (873/201/199 rows) instead of rescanning LCC: train/validation keep rows whose exact-identifier pool has both a positive and a negative candidate; the test split keeps every Week-4 test row, including rows whose correct evidence misses the new pool, so it remains in the final denominator. These test numbers are therefore a re-test/diagnostic comparison.
+
+**Week 6 scope note:** the current Week-5 experiments are retained as a deeper study of the Week-4 findings. The core learned query-driven joint/group selector with shared evidence-cost deduplication remains Week-6 work. In particular, `w5_hard.py` switches between two local query branches but both query variants require the same two remote definitions; it does not test query-driven selection of different remote evidence groups.
 
 ### File layout
 
@@ -97,7 +101,7 @@ python w5_dep_bench.py build --sample ../week4/results/lcc_sample_30/sample.json
   --csv ../week4/annotations/lcc/LCC_Sample_Verification_ZH.csv \
   --out manifests/lcc/W5_Dependency_Benchmark_Dev.json \
   --out-jsonl results/w5_dep_bench_dev.jsonl
-python w5_rank_data.py --n 10000 --split test --start 0 --batch 100 --sleep 2 \
+python w5_rank_data.py --week4-data ../week4/results/lcc_rank_data_v2 \
   --out results/lcc_rank_data_w5
 python w5_ranker.py --data results/lcc_rank_data_w5
 
@@ -115,6 +119,10 @@ python w5_cross_eval.py --model "$MODEL" --tokenizer ../week3/_ref/tokenizer \
 ```
 
 benchmark 扩充、排序器选项与多模型命令见运行手册。结果默认写在 `week5/results/`（被 git 忽略）；manifest 与报告是预期提交的产物。
+
+Week 5 排序数据**复用已经观察过的 Week 4 划分**（873/201/199 条），不再重新扫描 LCC：train/validation 只保留精确标识符候选池同时包含正例和负例的行；test 保留全部 Week 4 test 行，包括正确证据未进入新候选池的样本，这些样本仍计入最终分母。因此 test 上的数字属于复测/诊断比较。
+
+**Week 6 范围说明：** 当前 Week 5 实验保留为 Week 4 发现的深入研究。学习型查询驱动联合/证据组选择器与共享证据成本去重仍是 Week 6 的核心工作。特别是 `w5_hard.py` 只在两个本地查询分支间切换，A/B 两个查询变体都需要相同的两个远端定义；它不测试查询驱动的远端证据组选择差异。
 
 ### 文件布局
 

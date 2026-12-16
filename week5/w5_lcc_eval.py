@@ -52,21 +52,21 @@ def split_target(tok, context: str, gt: str) -> tuple[list[int], list[int], bool
     return ctx_ids, tgt_ids, full != ctx_ids + tgt_ids
 
 
-def selected_condition_rows(row: dict, tok, prep: dict, line_positions: list[list[int]],
+def selected_condition_rows(prep: dict, line_positions: list[list[int]],
                             ranker, methods: list[str], budgets: list[int],
-                            variants: list[str], window: int) -> list[dict]:
+                            variants: list[str]) -> list[dict]:
     out = []
     for method in methods:
         order = W5C.order_for_method(prep, method, ranker)
         for budget in budgets:
-            selected, cost = C.select(order, tok, prep["lines"], int(budget))
-            selected_tokens = W5C.selected_tokens(line_positions, selected)
+            selected, selected_tokens = W5C.select_by_token_positions(
+                order, line_positions, int(budget))
             for variant in variants:
                 out.append({
                     "condition": "selected",
                     "method": method, "budget": int(budget), "variant": variant,
                     "selected_lines": [int(i) + 1 for i in selected],
-                    "selected_cost": int(cost),
+                    "selected_cost": int(len(selected_tokens)),
                     "selected_tokens": selected_tokens,
                     "mask_label": f"selected_{variant}",
                 })
@@ -268,8 +268,8 @@ def main() -> int:
                                    "selected_lines": [], "selected_cost": 0,
                                    "selected_tokens": [],
                                    "mask_label": f"local_global={a.window}:first:4"})
-            conditions += selected_condition_rows(r, tok, prep, line_positions, ranker,
-                                                  methods, a.budgets, a.variants, a.window)
+            conditions += selected_condition_rows(
+                prep, line_positions, ranker, methods, a.budgets, a.variants)
             for cond in conditions:
                 label = (f"baseline:{cond['mask_label']}" if cond["condition"] == "baseline"
                          else f"{cond['method']}|b{cond['budget']}|{cond['variant']}")

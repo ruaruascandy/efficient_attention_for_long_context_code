@@ -12,8 +12,10 @@ separate scalar that receives its own gradient and is not L2-penalised.
         --out results/lcc_ranker_w5.json --report docs/lcc/LCC_Ranker_v2.md
 
 The 30 reviewed rows are a dev/regression set, never training data.  The
-primary held-out set is the internal test split built by ``w5_rank_data.py``;
-an optional non-copy dependency benchmark is evaluated separately.
+primary held-out set is the reused Week-4 internal test split rebuilt by
+``w5_rank_data.py``; every source test row is kept, including pool misses, and
+an optional non-copy dependency benchmark is evaluated separately.  This split
+was already observed in Week 4, so Week-5 test numbers are re-test/diagnostic.
 """
 from __future__ import annotations
 
@@ -26,7 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
-from w5_common import (BUDGETS, MAIN_BUDGET, W4, W5, read_jsonl, relpath, write_json)
+from w5_common import (BUDGETS, MAIN_BUDGET, W4, W5, line_token_positions,
+                       read_jsonl, relpath, write_json)
 import w5_candidates as W5C
 import w3_core as core
 import lcc_coverage as C
@@ -107,7 +110,12 @@ def load_split(path: Path, tok, local_tokens: int = 64) -> list[dict]:
         labels = r["labels"]
         if len(cand) != len(labels):
             raise ValueError(f"row {r.get('index')}: candidates/labels length mismatch")
-        accept = [i for i, y in zip(cand, labels) if int(y)]
+        if "acceptable_lines" in r:
+            # Week-5 records keep all remote whole-line copies here even when
+            # the Week-5 pool missed them (important for the original test set).
+            accept = [int(i) - 1 for i in r["acceptable_lines"]]
+        else:
+            accept = [i for i, y in zip(cand, labels) if int(y)]
         feats = _features_for_candidates(lines, cand, set(prep["query_names"]), tok)
         out.append(_sample_record(
             r["index"], r.get("source", ""), lines, r["context"], cand, accept,
@@ -176,19 +184,20 @@ def eval_rows(samples: list[dict], tok, model: W5C.LinearRanker,
               budgets=BUDGETS, methods=METHODS) -> list[dict]:
     out = []
     for s in samples:
-        if not s["acceptable"]:
-            continue
         m = {}
         acceptable = set(s["acceptable"])
         prepared = {"lines": s["lines"], "candidates": s["cand"], "features": s["feats"],
                     "legacy_candidates": [i for i in C.lexical_candidates(
                         s["context"], sorted(s["tnames"]))
                         if i not in set(s.get("local", []))]}
+        line_positions = line_token_positions(tok, s["context"])
         for b in budgets:
             m[str(b)] = {}
             for method in methods:
                 order = W5C.order_for_method(prepared, method, model)
-                selected, cost = C.select(order, tok, s["lines"], int(b))
+                selected, selected_tokens = W5C.select_by_token_positions(
+                    order, line_positions, int(b))
+                cost = len(selected_tokens)
                 sel = set(selected)
                 rank = None
                 for pos, line in enumerate(order, 1):
@@ -265,7 +274,9 @@ def main() -> int:
     val = load_split(a.data / "val.jsonl", tok, a.local_tokens)
     test = load_split(a.data / "test.jsonl", tok, a.local_tokens)
     if not train:
-        raise SystemExit("no training rows; run: python w5_rank_data.py --n 10000 --out results/lcc_rank_data_w5")
+        raise SystemExit("no training rows; run: python w5_rank_data.py "
+                         "--week4-data ../week4/results/lcc_rank_data_v2 "
+                         "--out results/lcc_rank_data_w5")
     dev = load_reviewed(a.sample, a.csv, tok, a.local_tokens) if a.sample.exists() and a.csv.exists() else []
     dep = (load_dep_benchmark(a.dep_manifest, a.dep_sample, tok, a.local_tokens)
            if a.dep_manifest.exists() and a.dep_sample.exists() else [])
@@ -304,6 +315,11 @@ def main() -> int:
         "features": list(W5C.FEATURES),
         "intercept_design": "separate scalar bias; standardised feature matrix contains no constant column",
         "candidate_version": "v2_exact",
+        "reuse_note": ("Week-5 ranking data reuses the observed Week-4 split; test metrics "
+                       "are re-test/diagnostic and keep all source test rows."),
+        "candidate_coverage": {
+            name: (sum(1 for r in rows if r["candidate_coverage"]) / len(rows) if rows else None)
+            for name, rows in eval_splits.items()},
         "command": " ".join([Path(sys.executable).name] + sys.argv),
     }
     for split_name, rows in eval_splits.items():
@@ -333,7 +349,7 @@ def main() -> int:
                 "bias is a separate, unpenalised scalar (Week-4's constant feature column bug is fixed).", "",
                 f"Train rows: {len(train)}; val: {len(val)}; test: {len(test)}; "
                 f"reviewed dev: {len(dev)}; dependency benchmark: {len(dep)}.", ""]
-    for title, split_name in (("Primary held-out (internal test split)", "test"),
+    for title, split_name in (("Re-test held-out (reused Week-4 internal test split; pool misses included)", "test"),
                               ("Reviewed dev (30-row sheet, remote evidence rows)", "dev"),
                               ("Non-copy dependency benchmark", "dep")):
         lines_md += ["", f"## {title}", "",
@@ -342,6 +358,11 @@ def main() -> int:
         if split_name not in eval_splits:
             lines_md.append("| (not available) | - | - | - |")
             continue
+        cover = summary["candidate_coverage"].get(split_name)
+        if cover is not None:
+            lines_md.append("")
+            lines_md.append(f"Pool coverage: {pct(cover)} ({sum(1 for r in eval_splits[split_name] if r['candidate_coverage'])}/{len(eval_splits[split_name])}).")
+            lines_md.append("")
         for m in METHODS:
             s = summary["budgets"][split_name][str(MAIN_BUDGET)][m]
             lines_md.append(f"| {m} | {pct(s['hit_rate'])} | {pct(s['line_recall'])} | {s['mean_cost']:.1f} |")
@@ -367,13 +388,16 @@ def main() -> int:
             lines_md.append(f"| {split_name} | {label} | {d['wins']} | {d['losses']} | "
                             f"{d['ties']} | {d['p']:.4g} |")
     lines_md += ["", "## Notes", "",
-                 "- Training labels are whole-line copy completions, so the test split measures the same "
-                 "distribution; the dependency benchmark is the separate non-copy evaluation.",
+                 "- Training/validation rows are kept only when the Week-5 pool has at least one positive "
+                 "and one negative candidate; the test split keeps every Week-4 test row, including rows "
+                 "whose correct evidence does not enter the pool (they remain misses in the denominator).",
+                 "- Week 5 reuses the already-observed Week-4 row split; test numbers are a re-test/diagnostic "
+                 "comparison, not a new independent test set.",
                  "- The 30 reviewed rows are development/regression data, never training data.",
-                 "- The internal test pool has 100% candidate coverage by construction; do not compare that "
-                 "rate with the reviewed dev or dependency benchmark pool rates.",
                  "- `lexical` is the Week-4 substring-matching baseline and is retained for comparison; "
                  "`lexical_v2` is the exact-identifier pool used by the learned ranker.",
+                 "- Budgets charge actual token positions from the full-context tokenization; selected "
+                 "line token positions are never allowed to exceed the declared budget.",
                  "- The dependency benchmark contains reviewed non-copy rows and is used only for evaluation."]
     a.report.parent.mkdir(parents=True, exist_ok=True)
     a.report.write_text("\n".join(lines_md) + "\n", encoding="utf-8", newline="\n")
