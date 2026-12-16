@@ -169,6 +169,37 @@ class SyntheticTaskTests(unittest.TestCase):
         self.assertTrue(info["gold_tokens"])
         self.assertGreaterEqual(len(info["evidence"]["cone"]), 2)
 
+    def test_v2_two_axes(self):
+        import w5_hard_v2 as H
+
+        for layout in ("n", "d"):
+            bases, rows = H.generate_rows([450], 4, 0.5, self.tok,
+                                          filler_prefix=layout)
+            H.validate(rows, self.tok)
+            self.assertEqual(len(rows), 32)
+            self.assertEqual(len({x["pair_id"] for x in rows}), 16)
+            self.assertEqual(len({x["pair_p_id"] for x in rows}), 16)
+            self.assertEqual(len({x["query_pair_id"] for x in rows}), 16)
+            self.assertEqual(sum(x["split"] == "test" for x in rows), 16)
+
+    def test_v2_pin_and_budget(self):
+        import torch
+        import w5_masks as M
+        import w5_candidates as C
+
+        m = M.evidence_mask(128, 64, [8, 20], first4=True, device="cpu")
+        M.pin_context(m, 100, 64)
+        self.assertFalse(bool(torch.triu(m, diagonal=1).any()))
+        for t in (99, 100, 126):
+            self.assertTrue(bool(m[t, 36:100].all()))
+            self.assertFalse(bool(m[t, 35]))
+            self.assertTrue(bool(m[t, [0, 1, 2, 3, 8, 20]].all()))
+        self.assertFalse(bool(m[98, 99]))
+        selected, pos = C.select_by_token_positions([0, 1, 2],
+                                                   [[33, 34, 35], [], [5]], 3)
+        self.assertEqual(selected, [0])
+        self.assertEqual(pos, [33, 34, 35])
+
     def test_lcc_tokenization_and_selection_mask(self):
         import w5_lcc_eval
         import w5_candidates as C5
@@ -371,6 +402,119 @@ class BudgetTests(unittest.TestCase):
         rows = w5_ranker.eval_rows([sample], self.tok, model, budgets=[8],
                                    methods=("distance",))
         self.assertEqual(rows[0]["min_acceptable_cost"], 6)
+
+    def test_v2_remote_map_excludes_reserved_and_local(self):
+        import w5_lcc_eval_v2 as L2
+        import w5_common
+
+        ctx = "alpha = 1\n" + ("beta = 2; " * 50) + "\ngamma = 3\n"
+        ctx_ids = w5_common.encode_ids(self.tok, ctx)
+        remote = L2.remote_map(self.tok, ctx, len(ctx_ids), 64)
+        line_pos = w5_common.line_token_positions(self.tok, ctx)
+        cut = max(0, len(ctx_ids) - 64)
+        for got, original in zip(remote, line_pos):
+            self.assertEqual(got, [t for t in original if 4 <= t < cut])
+
+    def test_v2_conditions_count_and_budget(self):
+        import w5_lcc_eval_v2 as L2
+        import w5_candidates as C5
+        import w5_common
+
+        ctx = ("alpha = 1\n" + ("beta = 2; " * 50) + "\ngamma = 3\n")
+        ctx_ids = w5_common.encode_ids(self.tok, ctx)
+        remote = L2.remote_map(self.tok, ctx, len(ctx_ids), 64)
+        prep = C5.prepare_context(self.tok, ctx, 64, remote_positions=remote)
+        ranker = C5.LinearRanker(C5.FEATURES, [0, 0, 0, 0], [1, 1, 1, 1],
+                                 [0, 0, 0, 0], 0.0)
+        r = {"index": 1, "evidence_lines": [], "copyable": False,
+             "has_remote_evidence": False}
+        conds = L2.conditions_v2(
+            prep, remote, len(ctx_ids), r, ranker,
+            ["lexical_v2", "distance", "learned"], [64, 128],
+            ["fwd_first4", "fwd"], 64)
+        self.assertEqual(len(conds), 31)
+        labels = {(c["mask_label"], c["method"], c["budget"], c["variant"])
+                  for c in conds}
+        self.assertEqual(len(labels), 31)
+        for c in conds:
+            self.assertLessEqual(len(set(c["selected_tokens"])), int(c["budget"] or 0)
+                                 if c["budget"] is not None else 10**9)
+
+    def test_reaggregate_ppl_definitions(self):
+        import math
+        import w5_reaggregate as R
+
+        rows = [
+            {"teacher_nll": "1.0", "n_target_tokens": "2",
+             "teacher_token_acc": "0.5", "teacher_exact": "0",
+             "teacher_ppl": "10"},
+            {"teacher_nll": "2.0", "n_target_tokens": "3",
+             "teacher_token_acc": "1.0", "teacher_exact": "1",
+             "teacher_ppl": "20"},
+        ]
+        s = R.score_summary(rows)
+        self.assertAlmostEqual(s["mean_nll"], 1.5)
+        self.assertAlmostEqual(s["macro_ppl"], math.exp(1.5))
+        self.assertAlmostEqual(s["corpus_ppl"], math.exp((2 * 1.0 + 3 * 2.0) / 5))
+        self.assertAlmostEqual(s["mean_item_ppl_legacy"], 15.0)
+        self.assertEqual(s["target_tokens"], 5)
+
+    def test_axis_stats_complete_axes(self):
+        import w5_cross_eval
+
+        rows = []
+        for twin in (0, 1):
+            for slot in (0, 1):
+                for variant in ("A", "B"):
+                    gold = twin * 20 + slot * 2 + (variant == "B")
+                    rows.append({
+                        "source_file": "s", "base_program_id": "b",
+                        "pair_id": f"q{variant}_p{slot}",
+                        "pair_p_id": f"q{variant}_t{twin}",
+                        "query_pair_id": f"p{slot}_t{twin}",
+                        "correct": 1, "pred": gold, "gold": gold,
+                    })
+        for key, prefix in (("pair_id", "d"), ("pair_p_id", "p"),
+                            ("query_pair_id", "query")):
+            stats = w5_cross_eval.axis_stats(rows, key, prefix)
+            self.assertEqual(stats[f"{prefix}_pairs"], 4)
+            self.assertEqual(stats[f"{prefix}_both_acc"], 1.0)
+            self.assertEqual(stats[f"{prefix}_shift_acc"], 1.0)
+
+    def test_program_paired_stats_units(self):
+        import w5_cross_eval
+
+        rows = []
+        for prog, (ca, cb) in enumerate(((1, 0), (1, 1))):
+            for mode, correct in (("cond", ca), ("full", cb)):
+                for item in range(2):
+                    rows.append({
+                        "source_file": "s", "base_program_id": f"p{prog}",
+                        "id": f"{prog}_{item}", "mode": mode,
+                        "correct": correct,
+                    })
+        stats = w5_cross_eval.paired_program_stats(rows, "cond", "full", iters=50)
+        self.assertEqual(stats["n_programs"], 2)
+        self.assertAlmostEqual(stats["acc_a"], 1.0)
+        self.assertAlmostEqual(stats["acc_b"], 0.5)
+        self.assertAlmostEqual(stats["mean_diff_a_minus_b"], 0.5)
+
+    def test_layout_pair_stats(self):
+        import w5_cross_eval
+
+        rows = []
+        for layout, correct in (("n", 1), ("d", 0)):
+            for item in range(2):
+                rows.append({
+                    "dataset": "hard_chain2_v2", "source_file": layout,
+                    "base_program_id": f"{layout}_b", "paired_layout_id": "450_1",
+                    "mode": "full", "layout": layout, "id": f"{layout}_{item}",
+                    "group": "distance_target=450|hops=2", "correct": correct,
+                })
+        stats = w5_cross_eval.paired_layout_stats(rows, "full", "n", "d", iters=50)
+        self.assertEqual(stats["n_pairs"], 1)
+        self.assertAlmostEqual(stats["mean_diff_a_minus_b"], 1.0)
+        self.assertEqual(stats["a_better"], 1)
 
 
 class CrossEvalTests(unittest.TestCase):

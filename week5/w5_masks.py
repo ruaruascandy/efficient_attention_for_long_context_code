@@ -58,6 +58,21 @@ def random_remote_mask(n: int, w: int, count: int, seed: int,
     return evidence_mask(n, w, chosen, first4=first4, back=False, device=device)
 
 
+def pin_context(mask, ctx_len, width=64):
+    """Pin the last ``width`` context keys for every prediction position.
+
+    The mask is modified in place.  This implements the Week-5 v2 fixed
+    completion prefix: when predicting token k of the target, the local visible
+    context no longer shrinks as the generated prefix grows.
+    """
+    n = mask.shape[0]
+    if not (1 <= ctx_len <= n and width > 0 and mask.shape == (n, n)):
+        raise ValueError("invalid causal mask / context boundary")
+    start = max(0, ctx_len - width)
+    mask[ctx_len - 1:, start:ctx_len] = True
+    return mask
+
+
 _EVIDENCE_RE = re.compile(r"(analyzer|cone|gold)_(fwd|back)(_first4)?")
 
 

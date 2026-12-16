@@ -11,7 +11,7 @@ and how attention masks / trained adapters change that.
 | 2 | `main` / `week2/` | selection baselines and analyzer |
 | 3 | `main` / `week3/` | frozen Qwen visibility study |
 | 4 | [week4 branch](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/tree/week4) | paired counterfactuals, O2 LoRA, LCC evidence selection, four-position test |
-| 5 | [week5 branch](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/tree/week5) | LCC mask evaluation, selector v2 + non-copy dependency benchmark, two-hop cross-model validation (programs ready; experiments not run yet) |
+| 5 | [week5 branch](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/tree/week5) | LCC mask evaluation, selector v2 + non-copy dependency benchmark, two-hop cross-model validation; original 3B/7B results plus corrected v2 programs |
 
 ## Week 4
 
@@ -32,13 +32,14 @@ cd efficient_attention_for_long_context_code/week4
 
 ## Week 5
 
-Week 5 starts from the Week 4 next steps. The programs are implemented, but no
-LLM inference or training has been run yet:
+Week 5 starts from the Week 4 next steps. The original 3B/7B results are
+committed; after external review, the corrected v2 protocol is implemented:
 
 - [Week 5 README](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/README.md)
 - [Week 5 experimental plan (English)](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/WEEK5_PLAN_EN.md)
 - [Week 5 实验计划（中文）](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/WEEK5_PLAN_ZH.md)
 - [Week 5 lab runbook](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/runbooks/LAB_SETUP_ZH.md)
+- [Week 5 correction guide (Chinese)](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
 
 ```bash
 git clone -b week5 https://github.com/ruaruascandy/efficient_attention_for_long_context_code.git

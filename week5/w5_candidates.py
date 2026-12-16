@@ -63,10 +63,22 @@ def lexical_candidates_v2(context: str, tnames: Iterable[str]) -> list[int]:
     return [i for _, i in scored]
 
 
-def prepare_context(tok, context: str, local_tokens: int = 64) -> dict:
-    """One tokenization pass producing the v2 pool, features, and legacy order."""
+def prepare_context(tok, context: str, local_tokens: int = 64,
+                    remote_positions=None) -> dict:
+    """One tokenization pass producing the v2 pool, features, and legacy order.
+
+    ``remote_positions`` is the optional v2 line -> eligible remote token list
+    mapping.  When supplied, a line is treated as locally visible/excluded if
+    it has no eligible remote positions; the old ``local_tokens`` line-expanded
+    rule remains the default for reproducing earlier results.
+    """
     lines = context.splitlines()
-    local = set(C.local_window(tok, lines, local_tokens))
+    if remote_positions is None:
+        local = set(C.local_window(tok, lines, local_tokens))
+    else:
+        if len(remote_positions) != len(lines):
+            raise ValueError("line/token mapping mismatch")
+        local = {i for i, positions in enumerate(remote_positions) if not positions}
     tnames = set(C.prefix_names(tok, context, local_tokens))
     candidates = [i for i in lexical_candidates_v2(context, tnames) if i not in local]
     feats = np.array([line_features_v2(lines[i], i, lines, tnames, tok)
@@ -207,6 +219,8 @@ def select_by_token_positions(order: Sequence[int],
         if line < 0 or line >= len(line_positions):
             continue
         new_tokens = set(int(x) for x in line_positions[line]) - used
+        if not new_tokens:
+            continue
         if len(used) + len(new_tokens) <= budget:
             selected.append(line)
             used.update(new_tokens)

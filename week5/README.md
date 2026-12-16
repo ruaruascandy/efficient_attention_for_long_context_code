@@ -4,7 +4,18 @@
 
 ## English
 
-Week 5 follows the three next steps in the [Week 4 English summary](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md). The Week-5 programs are written; **no LLM inference or LLM/LoRA training has been run in this branch yet**.
+Week 5 follows the three next steps in the [Week 4 English summary](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md). The original 3B/7B results are committed (`results/`), and the corrected v2 protocol has been implemented after external review; **no new v2 GPU run is recorded in this checkout yet**.
+
+### Corrected v2 protocol (2026-12-16)
+
+The original `088a986` protocol had known measurement errors (legacy PPL averaging, two-hop answer cancellation, line-based visibility/budget mismatch, and missing matched controls). New experiments must use:
+
+- `w5_hard_v2.py`: 2 d x 2 p x 2 query design, `--no-fillers`, and `validate_axes`;
+- `w5_lcc_eval_v2.py`: fixed completion prefix, actual remote-position budgets, pinned/continuous/random/oracle controls, and corrected PPL aggregation via `w5_reaggregate.py`;
+- updated `w5_candidates.py`, `w5_masks.py`, and `w5_cross_eval.py` (remote positions, `pin_context`, d/p/query axis statistics, program-level and layout-paired summaries);
+- `w5_reaggregate.py`: CPU-only re-aggregation of old per-item CSVs (mean NLL, macro PPL, corpus PPL, legacy item-PPL).
+
+The original `w5_hard.py`, `w5_lcc_eval.py`, and committed `results/` remain as the diagnostic record of the pre-correction protocol. Full implementation instructions are in the [correction guide](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md).
 
 ### What is implemented
 
@@ -18,12 +29,13 @@ Shared helpers are in `w5_common.py`; unit tests are in `test_week5.py`. The mas
 
 ### Start here
 
+- [Week 5 correction guide (Chinese)](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
 - [Lab runbook (Chinese, all commands)](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 - Dependency benchmark manifest generated from the 24 reviewed non-copy rows: `manifests/lcc/W5_Dependency_Benchmark_Dev.json`
 
-### Planned sequence (not run yet)
+### Original 088a986 sequence (historical reproduction; use the correction guide for v2)
 
 ```bash
 cd week5
@@ -65,13 +77,26 @@ Week-5 ranking data **reuses the observed Week-4 split** (873/201/199 rows) inst
 - `w5_analyze.py`: Week-4 deepest-leaf analyzer and full dependency-cone spans.
 - `w5_model.py`: tokenizer/model loading, hidden extraction, digit readout, token NLL, greedy decoding.
 - `w5_lcc_eval.py`: workstream A evaluation.
+- `w5_lcc_eval_v2.py`: corrected fixed-prefix LCC protocol with 31 conditions.
+- `w5_reaggregate.py`: corrected PPL/NLL subset and paired re-aggregation.
 - `w5_rank_data.py`, `w5_ranker.py`: workstream B automatic ranking data and v2 ranker.
 - `w5_dep_bench.py`: workstream B non-copy dependency benchmark (`sample` / `build` / `audit`).
-- `w5_hard.py`, `w5_cross_eval.py`: workstream C task generator and evaluation.
+- `w5_hard.py`, `w5_hard_v2.py`, `w5_cross_eval.py`: original and corrected v2 task generators/evaluation.
 
 ## 中文
 
-Week 5 按 [Week 4 中文总结](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md) 的三个后续方向展开。目前 **Week 5 程序已全部写好；本分支尚未运行任何 LLM 推理，也未运行 LLM/LoRA 训练**。
+Week 5 按 [Week 4 中文总结](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md) 的三个后续方向展开。原始的 3B/7B 结果已提交（`results/`）；外部审查后已实现修正版 v2 协议；**当前检出尚无新的 v2 GPU 运行结果**。
+
+### 修正版 v2 协议（2026-12-16）
+
+原始 `088a986` 协议存在已知测量错误（旧 PPL 平均、两跳答案抵消、按行与按位置的可见性/预算不一致、缺少匹配对照）。新实验必须使用：
+
+- `w5_hard_v2.py`：2 d × 2 p × 2 query 设计、`--no-fillers`、`validate_axes`；
+- `w5_lcc_eval_v2.py`：固定补全前缀、按真实远端位置计费、pinned/连续/随机/oracle 对照，并通过 `w5_reaggregate.py` 修正 PPL 聚合；
+- 更新后的 `w5_candidates.py`、`w5_masks.py`、`w5_cross_eval.py`（远端位置、`pin_context`、d/p/query 轴统计、程序级与布局配对汇总）；
+- `w5_reaggregate.py`：仅 CPU 的旧逐题 CSV 复算（mean NLL、macro PPL、corpus PPL、旧逐样本 PPL）。
+
+原始 `w5_hard.py`、`w5_lcc_eval.py` 与已提交的 `results/` 保留为修正前协议的诊断记录。完整实现说明见 [修正指南](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)。
 
 ### 已实现内容
 
@@ -85,12 +110,13 @@ Week 5 按 [Week 4 中文总结](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 
 ### 从这里开始
 
+- [Week 5 实验修正指南](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
 - [实验室运行手册（中文，全部命令）](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 - 由 24 条人工核验非复制行生成的依赖 benchmark manifest：`manifests/lcc/W5_Dependency_Benchmark_Dev.json`
 
-### 计划执行顺序（尚未运行）
+### 原始 088a986 执行顺序（历史复现；新实验见修正指南）
 
 ```bash
 cd week5
@@ -132,6 +158,8 @@ Week 5 排序数据**复用已经观察过的 Week 4 划分**（873/201/199 条�
 - `w5_analyze.py`：Week 4 最深叶子分析器与完整依赖锥 spans。
 - `w5_model.py`：tokenizer/模型加载、hidden 提取、数字读出、token NLL、贪心解码。
 - `w5_lcc_eval.py`：工作流 A 推理评估。
+- `w5_lcc_eval_v2.py`：修正后的固定前缀 LCC 协议（31 个条件）。
+- `w5_reaggregate.py`：修正后的 PPL/NLL 子集与配对复算。
 - `w5_rank_data.py`、`w5_ranker.py`：工作流 B 自动排序数据与 v2 排序器。
 - `w5_dep_bench.py`：工作流 B 非复制依赖 benchmark（`sample` / `build` / `audit`）。
-- `w5_hard.py`、`w5_cross_eval.py`：工作流 C 任务生成与评估。
+- `w5_hard.py`、`w5_hard_v2.py`、`w5_cross_eval.py`：原始与修正版 v2 任务生成/评估。

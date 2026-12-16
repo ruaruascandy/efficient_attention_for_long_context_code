@@ -1,6 +1,8 @@
 # Week 5 experimental plan
 
-**Status (2026-12-16):** all programs are written; **no LLM inference and no LLM/LoRA training has been run yet**. The next step is the lab run described in the runbook.
+**Status (2026-12-16):** the original protocol results are committed; the corrected v2 programs are written and CPU-validated, but **no new v2 LLM inference or training has been run yet**.
+
+**Correction (2026-12-16):** the results at commit `088a986` are retained as pre-correction diagnostics. The measurement errors identified in external review (PPL averaging, two-hop answer cancellation, line-vs-position visibility/budget, missing controls) are addressed by `w5_hard_v2.py`, `w5_lcc_eval_v2.py`, `w5_reaggregate.py`, and the updated shared modules. New experiments must use the v2 entrypoints and the [correction guide](WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md); the rest of this file documents the original plan/history.
 
 This plan follows the three recommended next steps at the end of the [Week 4 summary](../../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md):
 

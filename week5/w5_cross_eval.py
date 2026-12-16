@@ -19,6 +19,7 @@ import argparse
 import csv
 import json
 import math
+import random
 import sys
 import time
 import zlib
@@ -69,7 +70,7 @@ def aggregate(rows: list[dict], keyfunc) -> list[dict]:
         pair_both = sum(1 for v in complete if all(v))
         gold_vis = [r["gold_direct_frac"] for r in rs
                     if r.get("gold_direct_frac") not in ("", None)]
-        out.append({
+        result = {
             "group": list(key), "n": n, "correct": correct,
             "accuracy": correct / n if n else 0.0, "wilson_lo": lo, "wilson_hi": hi,
             "pairs": len(complete), "pair_both": pair_both,
@@ -77,12 +78,32 @@ def aggregate(rows: list[dict], keyfunc) -> list[dict]:
             "mean_tokens": sum(int(r["n_tokens"]) for r in rs) / n if n else 0.0,
             "mean_connections": sum(float(r["connections"]) for r in rs) / n if n else 0.0,
             "mean_gold_visible": sum(gold_vis) / len(gold_vis) if gold_vis else None,
-        })
+        }
+        # The revised two-hop task has three complete axes per group: d twins,
+        # p values, and A/B queries.  Old tasks leave these fields empty.
+        if all(r.get("base_program_id") and r.get("pair_p_id")
+               and r.get("query_pair_id") for r in rs):
+            for key_name, prefix in (("pair_id", "d"), ("pair_p_id", "p"),
+                                     ("query_pair_id", "query")):
+                result.update(axis_stats(rs, key_name, prefix))
+            bases: dict[str, list[int]] = {}
+            for r in rs:
+                bases.setdefault(str(r["base_program_id"]), []).append(int(r["correct"]))
+            complete8 = [v for v in bases.values() if len(v) == 8]
+            result.update({
+                "base_programs": len(bases),
+                "base_complete8": len(complete8),
+                "base_all8_rate": (sum(1 for v in complete8 if all(v)) / len(complete8)
+                                   if complete8 else None),
+            })
+        out.append(result)
     return out
 
 
 def row_group(row: dict) -> str:
     """A readable difficulty group that keeps hop/distance labels separate."""
+    if row.get("layout") == "clean":
+        return "clean"
     if row.get("group") not in (None, ""):
         return str(row["group"])
     parts = []
@@ -91,6 +112,27 @@ def row_group(row: dict) -> str:
         if val not in (None, ""):
             parts.append(f"{field}={val}")
     return "|".join(parts) if parts else "all"
+
+
+def axis_stats(rows, key, prefix):
+    """Complete-pair accuracy statistics for one v2 axis (d, p, or query)."""
+    from collections import defaultdict
+
+    pairs = defaultdict(list)
+    for row in rows:
+        if not row.get(key):
+            raise ValueError(f"missing {key}")
+        pairs[row["source_file"], row[key]].append(row)
+    if not pairs or any(len(v) != 2 for v in pairs.values()):
+        raise ValueError(f"incomplete {key} pairs")
+    both = shift = 0
+    for a, b in pairs.values():
+        both += int(a["correct"]) * int(b["correct"])
+        shift += (int(a["pred"]) - int(b["pred"]) ==
+                  int(a["gold"]) - int(b["gold"]))
+    n = len(pairs)
+    return {prefix + "_pairs": n, prefix + "_both_acc": both / n,
+            prefix + "_shift_acc": shift / n}
 
 
 def source_labels(paths) -> list[str]:
@@ -126,6 +168,118 @@ def paired_correct(rows: list[dict], a_mode: str, b_mode: str) -> dict | None:
             "acc_a": sum(x for x, _ in pairs) / len(pairs),
             "acc_b": sum(y for _, y in pairs) / len(pairs),
             "p_mcnemar": core.mcnemar_exact(wins, losses)}
+
+
+def paired_program_stats(rows: list[dict], a_mode: str, b_mode: str,
+                         iters: int = 4000, seed: int = 20261216) -> dict | None:
+    """Program-level paired accuracy difference with a bootstrap 95% CI.
+
+    Rows from one base program (the v2 design has 8 instances) are averaged
+    per program before resampling; these 8 rows are not treated as independent
+    experiments.  Old tasks without ``base_program_id`` return ``None``.
+    """
+    if not any(r.get("base_program_id") for r in rows):
+        return None
+    programs: dict[tuple, dict[str, dict[str, int]]] = {}
+    for r in rows:
+        if r["mode"] not in (a_mode, b_mode) or not r.get("base_program_id"):
+            continue
+        key = (r["source_file"], str(r["base_program_id"]))
+        programs.setdefault(key, {}).setdefault(r["mode"], {})[str(r["id"])] = int(r["correct"])
+    diffs = []
+    a_better = b_better = ties = 0
+    acc_a_sum = acc_b_sum = 0.0
+    for key, d in programs.items():
+        if a_mode not in d or b_mode not in d:
+            raise ValueError(f"incomplete program modes for {key}")
+        if set(d[a_mode]) != set(d[b_mode]) or not d[a_mode]:
+            raise ValueError(f"incomplete program items for {key}")
+        mean_a = sum(d[a_mode].values()) / len(d[a_mode])
+        mean_b = sum(d[b_mode].values()) / len(d[b_mode])
+        acc_a_sum += mean_a
+        acc_b_sum += mean_b
+        diff = mean_a - mean_b
+        diffs.append(diff)
+        if diff > 0:
+            a_better += 1
+        elif diff < 0:
+            b_better += 1
+        else:
+            ties += 1
+    if not diffs:
+        return None
+    rng = random.Random(seed)
+    boot = []
+    n = len(diffs)
+    for _ in range(iters):
+        boot.append(sum(diffs[rng.randrange(n)] for _ in range(n)) / n)
+    boot.sort()
+    lo = boot[int(0.025 * iters)]
+    hi = boot[int(0.975 * iters) - 1]
+    return {"n_programs": n,
+            "acc_a": acc_a_sum / n, "acc_b": acc_b_sum / n,
+            "mean_diff_a_minus_b": sum(diffs) / n,
+            "bootstrap_lo": lo, "bootstrap_hi": hi,
+            "a_better": a_better, "b_better": b_better, "ties": ties}
+
+
+def paired_layout_stats(rows: list[dict], mode: str, layout_a: str,
+                        layout_b: str, iters: int = 4000,
+                        seed: int = 20261216) -> dict | None:
+    """Compare two naming layouts on the same paired_layout_id (n vs d)."""
+    by_layout: dict[tuple, dict[str, list[int]]] = {}
+    for r in rows:
+        if r.get("mode") != mode or r.get("layout") not in (layout_a, layout_b):
+            continue
+        if not r.get("paired_layout_id"):
+            continue
+        key = (str(r.get("dataset", "")), str(r["paired_layout_id"]))
+        by_layout.setdefault(key, {}).setdefault(r["layout"], []).append(int(r["correct"]))
+    pairs = []
+    for key, d in by_layout.items():
+        if layout_a not in d or layout_b not in d:
+            raise ValueError(f"incomplete layout pair {key}")
+        if len(d[layout_a]) != len(d[layout_b]) or not d[layout_a]:
+            raise ValueError(f"unequal layout items {key}")
+        acc_a = sum(d[layout_a]) / len(d[layout_a])
+        acc_b = sum(d[layout_b]) / len(d[layout_b])
+        # paired_group is only used for stratified bootstrap below.
+        pairs.append((acc_a - acc_b, acc_a, acc_b, key))
+    if not pairs:
+        return None
+    diffs = [p[0] for p in pairs]
+    a_better = sum(1 for d in diffs if d > 0)
+    b_better = sum(1 for d in diffs if d < 0)
+    ties = len(diffs) - a_better - b_better
+    rng = random.Random(seed)
+    # Stratify the bootstrap by the group/distance label of each paired layout.
+    group_of = {}
+    for r in rows:
+        if r.get("mode") == mode and r.get("layout") in (layout_a, layout_b):
+            key = (str(r.get("dataset", "")), str(r.get("paired_layout_id")))
+            group_of[key] = str(r.get("group", ""))
+    strata: dict[str, list[float]] = {}
+    for diff, _a, _b, key in pairs:
+        strata.setdefault(group_of.get((key[0], key[1]), "all"), []).append(diff)
+    boot = []
+    for _ in range(iters):
+        stratum_means = []
+        for vals in strata.values():
+            sample = [vals[rng.randrange(len(vals))] for _ in range(len(vals))]
+            stratum_means.append(sum(sample) / len(sample))
+        boot.append(sum(stratum_means) / len(stratum_means))
+    boot.sort()
+    return {
+        "n_pairs": len(pairs),
+        "acc_layout_a": sum(p[1] for p in pairs) / len(pairs),
+        "acc_layout_b": sum(p[2] for p in pairs) / len(pairs),
+        "mean_diff_a_minus_b": sum(diffs) / len(diffs),
+        "bootstrap_lo": boot[int(0.025 * iters)],
+        "bootstrap_hi": boot[int(0.975 * iters) - 1],
+        "a_better": a_better, "b_better": b_better, "ties": ties,
+        "layout_a": layout_a, "layout_b": layout_b,
+        "strata": len(strata),
+    }
 
 
 def main() -> int:
@@ -226,6 +380,11 @@ def main() -> int:
                     "entropy": float(ent), "connections": int(mask.sum().item()),
                     "pair_id": row.get("pair_id", ""),
                     "twin": row.get("twin", ""), "variant": row.get("variant", ""),
+                    **{k: row.get(k, "") for k in (
+                        "base_program_id", "paired_layout_id", "pair_p_id",
+                        "query_pair_id", "layout", "d_value", "p_value",
+                        "q_value", "r_value", "p_slot", "distance_tokens",
+                        "far_evidence_tokens")},
                     "seconds": round(time.time() - t1, 3),
                 })
             if (row_no % 20) == 0:
@@ -244,8 +403,13 @@ def main() -> int:
         flat.append({"dataset": g["group"][0], "source_file": g["group"][1],
                      "group": g["group"][2], "mode": g["group"][3],
                      **{k: v for k, v in g.items() if k != "group"}})
+    summary_fields = []
+    for row in flat:
+        for key in row:
+            if key not in summary_fields:
+                summary_fields.append(key)
     with (out / "summary.csv").open("w", newline="", encoding="utf-8") as fh:
-        wr = csv.DictWriter(fh, fieldnames=list(flat[0].keys()))
+        wr = csv.DictWriter(fh, fieldnames=summary_fields)
         wr.writeheader()
         wr.writerows(flat)
 
@@ -253,6 +417,9 @@ def main() -> int:
     sources = sorted({(r["dataset"], r["source_file"]) for r in per_item})
     paired_full = []
     paired_sink = []
+    paired_full_programs = []
+    paired_sink_programs = []
+    layout_rows = []
     for ds, src in sources:
         ds_rows = [r for r in per_item
                    if r["dataset"] == ds and r["source_file"] == src]
@@ -265,6 +432,11 @@ def main() -> int:
                 if d:
                     paired_full.append({"dataset": ds, "source_file": src,
                                         "condition": mode, "baseline": "full", **d})
+                dp = paired_program_stats(ds_rows, mode, "full")
+                if dp:
+                    paired_full_programs.append({
+                        "dataset": ds, "source_file": src, "condition": mode,
+                        "baseline": "full", **dp})
         for mode in modes:
             no_sink = M5.mask_without_sink_label(mode)
             if no_sink and no_sink in modes:
@@ -273,16 +445,38 @@ def main() -> int:
                     paired_sink.append({"dataset": ds, "source_file": src,
                                         "condition": mode,
                                         "without_sink": no_sink, **d})
+                dsp = paired_program_stats(ds_rows, mode, no_sink)
+                if dsp:
+                    paired_sink_programs.append({
+                        "dataset": ds, "source_file": src, "condition": mode,
+                        "without_sink": no_sink, **dsp})
     def write_pairs(name, rows):
         if not rows:
             return
-        fields_p = list(rows[0].keys())
+        fields_p = []
+        for row in rows:
+            for key in row:
+                if key not in fields_p:
+                    fields_p.append(key)
         with (out / name).open("w", newline="", encoding="utf-8") as fh:
             wr = csv.DictWriter(fh, fieldnames=fields_p)
             wr.writeheader()
             wr.writerows(rows)
     write_pairs("paired_vs_full.csv", paired_full)
     write_pairs("paired_sink.csv", paired_sink)
+    write_pairs("paired_vs_full_programs.csv", paired_full_programs)
+    write_pairs("paired_sink_programs.csv", paired_sink_programs)
+    layouts = sorted({str(r.get("layout")) for r in per_item
+                      if r.get("layout") in ("n", "d")})
+    if {"n", "d"} <= set(layouts):
+        for ds in sorted({r["dataset"] for r in per_item}):
+            ds_rows = [r for r in per_item
+                       if r["dataset"] == ds and r.get("layout") in ("n", "d")]
+            for mode in sorted({r["mode"] for r in ds_rows}):
+                stats = paired_layout_stats(ds_rows, mode, "n", "d")
+                if stats:
+                    layout_rows.append({"dataset": ds, "mode": mode, **stats})
+    write_pairs("paired_layout_n_vs_d.csv", layout_rows)
 
     meta = {
         "model": a.model, "tokenizer": a.tokenizer or a.model, "adapter": a.adapter,
@@ -292,6 +486,9 @@ def main() -> int:
         "evaluated_conditions": len(per_item), "skipped": skipped,
         "seconds": round(time.time() - t0, 1),
         "paired_vs_full": paired_full, "paired_sink": paired_sink,
+        "paired_vs_full_programs": paired_full_programs,
+        "paired_sink_programs": paired_sink_programs,
+        "paired_layout_n_vs_d": layout_rows,
         "summary": flat,
     }
     write_json(out / "metrics.json", meta)
