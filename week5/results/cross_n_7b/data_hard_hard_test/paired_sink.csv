@@ -1,0 +1,4 @@
+dataset,source_file,condition,without_sink,n,a_wins,b_wins,ties,acc_a,acc_b,p_mcnemar
+hard_chain2,week5/data_hard/hard_test.jsonl,analyzer_fwd_first4=64,analyzer_fwd=64,360,4,17,339,0.019444444444444445,0.05555555555555555,0.007197380065917969
+hard_chain2,week5/data_hard/hard_test.jsonl,cone_fwd_first4=64,cone_fwd=64,360,31,19,310,0.09444444444444444,0.06111111111111111,0.11892045255943628
+hard_chain2,week5/data_hard/hard_test.jsonl,local_global=64:first:4,window=64,360,3,7,350,0.022222222222222223,0.03333333333333333,0.34375

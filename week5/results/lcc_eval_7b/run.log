@@ -1,0 +1,38 @@
+selected 30 rows; skipped 0
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 355.13it/s]
+  1/30 index=186 (6s)
+  2/30 index=407 (13s)
+  3/30 index=1332 (38s)
+  4/30 index=1373 (43s)
+  5/30 index=1672 (52s)
+  6/30 index=2066 (68s)
+  7/30 index=2340 (88s)
+  8/30 index=2368 (94s)
+  9/30 index=2417 (107s)
+  10/30 index=2539 (122s)
+  11/30 index=3277 (151s)
+  12/30 index=3343 (169s)
+  13/30 index=3444 (184s)
+  14/30 index=3713 (196s)
+  15/30 index=3908 (206s)
+  16/30 index=4349 (214s)
+  17/30 index=4905 (253s)
+  18/30 index=5088 (266s)
+  19/30 index=5224 (277s)
+  20/30 index=5386 (285s)
+  21/30 index=6178 (290s)
+  22/30 index=6632 (316s)
+  23/30 index=7144 (323s)
+  24/30 index=7780 (330s)
+  25/30 index=7988 (340s)
+  26/30 index=8794 (393s)
+  27/30 index=8798 (414s)
+  28/30 index=9707 (469s)
+  29/30 index=9733 (476s)
+  30/30 index=9948 (486s)
+wrote results/lcc_eval_7b
+{
+  "instances": 30,
+  "seconds": 486.2,
+  "skipped": []
+}
