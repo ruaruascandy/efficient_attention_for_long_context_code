@@ -1,0 +1,8 @@
+# Week 5 uses the same stack as Week 4. Install torch from the wheel index
+# appropriate for the lab machine (Week 4 runbook uses cu124).
+torch==2.6.0
+transformers==4.57.1
+tokenizers==0.22.1
+numpy
+huggingface_hub
+peft
