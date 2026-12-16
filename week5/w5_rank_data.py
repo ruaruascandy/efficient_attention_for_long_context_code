@@ -70,16 +70,18 @@ def rebuild_rows(source_rows: list[dict], split: str, tok,
         labels = [1 if i in set(acceptable_all) else 0 for i in cand]
         has_pos = any(labels)
         has_neg = any(y == 0 for y in labels)
+        # These counters are row properties for every split, including test rows
+        # that are retained in the denominator despite a pool miss.
+        if not has_pos:
+            counts["no_positive_in_pool"] += 1
+        if not has_neg:
+            counts["no_negative_candidate"] += 1
         if not acceptable_all:
             counts["no_acceptable_lines"] += 1
         if acceptable_all and cand_set & set(acceptable_all):
             counts["pool_covered"] += 1
 
         if split in ("train", "val") and not (has_pos and has_neg):
-            if not has_pos:
-                counts["no_positive_in_pool"] += 1
-            else:
-                counts["no_negative_candidate"] += 1
             continue
 
         # Test keeps every source row; train/val keep qualifying rows.
@@ -149,6 +151,8 @@ def main() -> int:
             "test": "keep every Week-4 test row; out-of-pool evidence counts as a miss",
             "splits": "inherited unchanged from Week 4",
         },
+        "count_note": ("no_positive_in_pool / no_negative_candidate count rows in every "
+                       "split, including kept test rows; kept is the output row count."),
         "reuse_note": ("The Week-4 split was already observed; Week-5 test metrics on this "
                        "split are re-test/diagnostic, not a new independent test set."),
         "counts": {},

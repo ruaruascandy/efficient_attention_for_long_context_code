@@ -171,6 +171,10 @@ Week 4 的 paired 数据也可用同一脚本（例如 `--data ../week4/data_fil
 两跳任务的关键条件是 `cone_fwd_first4=64`（依赖锥全部节点 + first:4 sink）对
 `cone_fwd=64`（无 sink）以及 `analyzer_fwd_first4=64`（只取最深叶子，预期会漏掉中间远端定义）。
 
+`w5_cross_eval.py` 会把输入文件路径作为 `source_file` 参与汇总分组；
+`data_hard/hard_test.jsonl` 与 `data_hard_d/hard_test.jsonl` 即使文件名相同也不会合并统计。
+批量脚本 `run_w5_cross.sh` 的输出子目录名包含父目录名，避免第二次运行覆盖第一次结果。
+
 ### 换模型家族
 
 ```bash

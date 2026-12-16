@@ -24,7 +24,7 @@ import time
 import zlib
 from pathlib import Path
 
-from w5_common import W3, W4, W5, read_jsonl, safe_div, wilson, write_json
+from w5_common import W3, W4, W5, read_jsonl, relpath, safe_div, wilson, write_json
 import w5_analyze as A5
 import w5_masks as M5
 import w5_model as MODEL
@@ -93,6 +93,23 @@ def row_group(row: dict) -> str:
     return "|".join(parts) if parts else "all"
 
 
+def source_labels(paths) -> list[str]:
+    """Stable per-input labels; same basename in different dirs stays distinct."""
+    labels = []
+    seen: dict[str, int] = {}
+    for path in paths:
+        label = relpath(path)
+        seen[label] = seen.get(label, 0) + 1
+        if seen[label] > 1:
+            label = f"{label}#{seen[label]}"
+        labels.append(label)
+    return labels
+
+
+def summary_group_key(row: dict) -> tuple:
+    return (row["dataset"], row["source_file"], row["group"], row["mode"])
+
+
 def paired_correct(rows: list[dict], a_mode: str, b_mode: str) -> dict | None:
     """Pair a_mode vs b_mode on the same (source_file, id) rows."""
     by_key: dict[tuple, dict[str, int]] = {}
@@ -142,12 +159,12 @@ def main() -> int:
     import torch
 
     rows_all = []
-    for path in a.data:
+    for path, label in zip(a.data, source_labels(a.data)):
         file_rows = read_jsonl(path)
         if a.limit:
             file_rows = file_rows[:a.limit]
         for r in file_rows:
-            r = {**r, "_source_file": path.name}
+            r = {**r, "_source_file": label}
             rows_all.append(r)
     if not rows_all:
         raise SystemExit("no input rows")
@@ -221,10 +238,11 @@ def main() -> int:
         wr = csv.DictWriter(fh, fieldnames=fields)
         wr.writeheader()
         wr.writerows(per_item)
-    groups = aggregate(per_item, lambda r: (r["dataset"], r["group"], r["mode"]))
+    groups = aggregate(per_item, summary_group_key)
     flat = []
     for g in groups:
-        flat.append({"dataset": g["group"][0], "group": g["group"][1], "mode": g["group"][2],
+        flat.append({"dataset": g["group"][0], "source_file": g["group"][1],
+                     "group": g["group"][2], "mode": g["group"][3],
                      **{k: v for k, v in g.items() if k != "group"}})
     with (out / "summary.csv").open("w", newline="", encoding="utf-8") as fh:
         wr = csv.DictWriter(fh, fieldnames=list(flat[0].keys()))
@@ -232,11 +250,12 @@ def main() -> int:
         wr.writerows(flat)
 
     # Paired comparisons vs full, and sink effect vs the same spec without first:4.
-    datasets = sorted({r["dataset"] for r in per_item})
+    sources = sorted({(r["dataset"], r["source_file"]) for r in per_item})
     paired_full = []
     paired_sink = []
-    for ds in datasets:
-        ds_rows = [r for r in per_item if r["dataset"] == ds]
+    for ds, src in sources:
+        ds_rows = [r for r in per_item
+                   if r["dataset"] == ds and r["source_file"] == src]
         modes = sorted({r["mode"] for r in ds_rows})
         if "full" in modes:
             for mode in modes:
@@ -244,13 +263,15 @@ def main() -> int:
                     continue
                 d = paired_correct(ds_rows, mode, "full")
                 if d:
-                    paired_full.append({"dataset": ds, "condition": mode, "baseline": "full", **d})
+                    paired_full.append({"dataset": ds, "source_file": src,
+                                        "condition": mode, "baseline": "full", **d})
         for mode in modes:
             no_sink = M5.mask_without_sink_label(mode)
             if no_sink and no_sink in modes:
                 d = paired_correct(ds_rows, mode, no_sink)
                 if d:
-                    paired_sink.append({"dataset": ds, "condition": mode,
+                    paired_sink.append({"dataset": ds, "source_file": src,
+                                        "condition": mode,
                                         "without_sink": no_sink, **d})
     def write_pairs(name, rows):
         if not rows:

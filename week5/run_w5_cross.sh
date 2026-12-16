@@ -39,7 +39,9 @@ run_data() {  # run_data <name> <data-file> <out-dir>
 if [[ -n "${DATA:-}" ]]; then
   read -r -a data_files <<< "$DATA"
   for data in "${data_files[@]}"; do
-    name=$(basename "$data" .jsonl)
+    # Include the parent directory so data_hard/hard_test.jsonl and
+    # data_hard_d/hard_test.jsonl never share an output directory.
+    name="$(basename "$(dirname "$data")")_$(basename "$data" .jsonl)"
     run_data "$name" "$data" "$OUT/$name"
   done
 else

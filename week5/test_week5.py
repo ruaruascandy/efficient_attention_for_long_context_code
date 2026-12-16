@@ -272,6 +272,7 @@ class RankerDataTests(unittest.TestCase):
         self.assertNotIn(1, nopos_rec["candidates"])  # line 1 is the target itself
         self.assertEqual(nopos_rec["candidate_version"], "v2_exact")
         self.assertEqual(test_counts["kept"], 2)
+        self.assertEqual(test_counts["no_positive_in_pool"], 1)
         td = make_temp(self)
         path = td / "test.jsonl"
         path.write_text("".join(json.dumps(r) + "\n" for r in test_rows),
@@ -349,6 +350,58 @@ class BudgetTests(unittest.TestCase):
         selected, tokens = C5.select_by_token_positions([0, 1], line_pos, 5)
         self.assertEqual(selected, [0, 1])
         self.assertEqual(tokens, [0, 1, 2, 3, 4])
+
+    def test_min_acceptable_cost_uses_full_context_positions(self):
+        import w5_ranker
+        import w5_candidates as C5
+        import w5_common
+
+        ctx = "if x == ' ':\n    pass\n"
+        lines = ctx.splitlines()
+        line_pos = w5_common.line_token_positions(self.tok, ctx)
+        self.assertEqual(len(line_pos[0]), 6)
+        sample = {
+            "index": 1, "source": "unit", "context": ctx, "lines": lines,
+            "tnames": ["x"], "cand": [0],
+            "feats": [C5.line_features_v2(lines[0], 0, lines, {"x"}, self.tok)],
+            "acceptable": [0], "local": set(),
+        }
+        model = C5.LinearRanker(C5.FEATURES, [0, 0, 0, 0], [1, 1, 1, 1],
+                                [0, 0, 0, 0], 0.0)
+        rows = w5_ranker.eval_rows([sample], self.tok, model, budgets=[8],
+                                   methods=("distance",))
+        self.assertEqual(rows[0]["min_acceptable_cost"], 6)
+
+
+class CrossEvalTests(unittest.TestCase):
+    def test_source_labels_disambiguate_same_basename(self):
+        import w5_cross_eval
+
+        p1 = W5 / "data_hard" / "hard_test.jsonl"
+        p2 = W5 / "data_hard_d" / "hard_test.jsonl"
+        labels = w5_cross_eval.source_labels([p1, p2, p1])
+        self.assertEqual(len(set(labels)), 3)
+        self.assertNotEqual(labels[0], labels[1])
+        self.assertTrue(labels[2].endswith("#2"))
+
+    def test_summary_key_and_pairing_separate_sources(self):
+        import w5_cross_eval
+
+        def row(source, mode, correct):
+            return {"dataset": "hard_chain2", "source_file": source,
+                    "group": "distance_target=450", "mode": mode, "id": "same",
+                    "correct": correct, "n_tokens": 10, "connections": 10,
+                    "pair_id": "pair", "gold_direct_frac": ""}
+
+        rows = [row("a", "full", 1), row("a", "cond", 0),
+                row("b", "full", 0), row("b", "cond", 1)]
+        groups = w5_cross_eval.aggregate(rows, w5_cross_eval.summary_group_key)
+        self.assertEqual(len(groups), 4)
+        self.assertEqual(len({tuple(g["group"][:2]) for g in groups}), 2)
+        paired = w5_cross_eval.paired_correct(rows, "cond", "full")
+        self.assertEqual(paired["n"], 2)
+        self.assertEqual(paired["a_wins"], 1)
+        self.assertEqual(paired["b_wins"], 1)
 
 
 if __name__ == "__main__":

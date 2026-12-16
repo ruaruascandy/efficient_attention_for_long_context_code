@@ -210,7 +210,8 @@ def eval_rows(samples: list[dict], tok, model: W5C.LinearRanker,
                     "recall": len(sel & acceptable) / len(acceptable) if acceptable else 0.0,
                     "rank": rank,
                 }
-        acc_costs = [C.line_tokens(tok, s["lines"][i]) for i in acceptable
+        # Use the full-context token positions, not standalone line tokenization.
+        acc_costs = [len(line_positions[i]) for i in acceptable
                      if i in set(s["cand"])]
         out.append({"index": s["index"], "source": s.get("source"),
                     "copyable": s.get("copyable"),
@@ -352,17 +353,18 @@ def main() -> int:
     for title, split_name in (("Re-test held-out (reused Week-4 internal test split; pool misses included)", "test"),
                               ("Reviewed dev (30-row sheet, remote evidence rows)", "dev"),
                               ("Non-copy dependency benchmark", "dep")):
-        lines_md += ["", f"## {title}", "",
-                     "| method | hit rate | line recall | mean cost |",
-                     "|---|---:|---:|---:|"]
+        lines_md += ["", f"## {title}", ""]
         if split_name not in eval_splits:
-            lines_md.append("| (not available) | - | - | - |")
+            lines_md.append("(not available)")
             continue
         cover = summary["candidate_coverage"].get(split_name)
         if cover is not None:
-            lines_md.append("")
-            lines_md.append(f"Pool coverage: {pct(cover)} ({sum(1 for r in eval_splits[split_name] if r['candidate_coverage'])}/{len(eval_splits[split_name])}).")
-            lines_md.append("")
+            lines_md += [
+                f"Pool coverage: {pct(cover)} "
+                f"({sum(1 for r in eval_splits[split_name] if r['candidate_coverage'])}/"
+                f"{len(eval_splits[split_name])}).", ""]
+        lines_md += ["| method | hit rate | line recall | mean cost |",
+                     "|---|---:|---:|---:|"]
         for m in METHODS:
             s = summary["budgets"][split_name][str(MAIN_BUDGET)][m]
             lines_md.append(f"| {m} | {pct(s['hit_rate'])} | {pct(s['line_recall'])} | {s['mean_cost']:.1f} |")
