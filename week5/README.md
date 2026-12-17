@@ -30,6 +30,7 @@ Shared helpers are in `w5_common.py`; unit tests are in `test_week5.py`. The mas
 ### Start here
 
 - [Week 5 correction guide (Chinese)](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
+- [LCC expansion dataset (30 dev + 70 annotate + 200 test)](docs/LCC_EXPANSION_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
 - [Lab runbook (Chinese, all commands)](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
@@ -111,6 +112,7 @@ Week 5 按 [Week 4 中文总结](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 ### 从这里开始
 
 - [Week 5 实验修正指南](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
+- [LCC 数据集扩充说明（30 dev + 70 annotate + 200 test）](docs/LCC_EXPANSION_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
 - [实验室运行手册（中文，全部命令）](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
