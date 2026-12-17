@@ -1,0 +1,29 @@
+{
+  "generator": "week5/w5_hard_v2.py",
+  "distances": [
+    450,
+    1646,
+    4051
+  ],
+  "per_distance": 60,
+  "train_frac": 0.5,
+  "base_programs": 180,
+  "instances": 1440,
+  "instances_per_split": {
+    "train": 720,
+    "test": 720
+  },
+  "bases_per_split": {
+    "train": 90,
+    "test": 90
+  },
+  "design": "2d_x_2p_x_2queries",
+  "filler_prefix": "n",
+  "no_fillers": true,
+  "p_values_exclude_r": true,
+  "hops": 2,
+  "seed_rule": "distance * 1000000 + 500000 + i",
+  "distance_measure": "Qwen tokens from readout to first token of nearest remote evidence (definition B)",
+  "distance_note": "when no_fillers is true, distance_target is only a seed/matching label; use distance_tokens/far_evidence_tokens and report the layout as clean",
+  "tokenizer": "week3/_ref/tokenizer"
+}

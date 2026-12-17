@@ -1,0 +1,4 @@
+dataset,source_file,condition,without_sink,n_programs,acc_a,acc_b,mean_diff_a_minus_b,bootstrap_lo,bootstrap_hi,a_better,b_better,ties
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_d/hard_test.jsonl,analyzer_fwd_first4=64,analyzer_fwd=64,90,0.09027777777777778,0.05416666666666667,0.03611111111111111,0.018055555555555554,0.05555555555555555,27,8,55
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_d/hard_test.jsonl,cone_fwd_first4=64,cone_fwd=64,90,0.075,0.05277777777777778,0.022222222222222223,0.001388888888888889,0.044444444444444446,27,13,50
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_d/hard_test.jsonl,local_global=64:first:4,window=64,90,0.08333333333333333,0.08611111111111111,-0.002777777777777778,-0.019444444444444445,0.013888888888888888,11,14,65

@@ -1,0 +1,57 @@
+{
+  "model": "/user/HS400/yc01972/models/qwen25coder3b",
+  "tokenizer": "../week3/_ref/tokenizer",
+  "adapter": "",
+  "data": [
+    "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/revision_20261216_215803/hard_clean/hard_train.jsonl"
+  ],
+  "masks": [
+    "full"
+  ],
+  "style": "completion",
+  "dtype": "bfloat16",
+  "attn": "sdpa",
+  "layers": 36,
+  "device": "cuda",
+  "rows": 720,
+  "evaluated_rows": 720,
+  "evaluated_conditions": 720,
+  "skipped": [],
+  "seconds": 19.6,
+  "paired_vs_full": [],
+  "paired_sink": [],
+  "paired_vs_full_programs": [],
+  "paired_sink_programs": [],
+  "paired_layout_n_vs_d": [],
+  "summary": [
+    {
+      "dataset": "hard_chain2_v2",
+      "source_file": "week5/results/revision_20261216_215803/hard_clean/hard_train.jsonl",
+      "group": "clean",
+      "mode": "full",
+      "n": 720,
+      "correct": 213,
+      "accuracy": 0.29583333333333334,
+      "wilson_lo": 0.2636489422185601,
+      "wilson_hi": 0.33018484683141985,
+      "pairs": 360,
+      "pair_both": 55,
+      "pair_acc": 0.1527777777777778,
+      "mean_tokens": 85.0,
+      "mean_connections": 3655.0,
+      "mean_gold_visible": 1.0,
+      "d_pairs": 360,
+      "d_both_acc": 0.1527777777777778,
+      "d_shift_acc": 0.4166666666666667,
+      "p_pairs": 360,
+      "p_both_acc": 0.12222222222222222,
+      "p_shift_acc": 0.25555555555555554,
+      "query_pairs": 360,
+      "query_both_acc": 0.06388888888888888,
+      "query_shift_acc": 0.2611111111111111,
+      "base_programs": 90,
+      "base_complete8": 90,
+      "base_all8_rate": 0.0
+    }
+  ]
+}

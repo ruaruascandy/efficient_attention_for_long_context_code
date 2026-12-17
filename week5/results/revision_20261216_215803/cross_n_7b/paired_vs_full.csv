@@ -1,0 +1,8 @@
+dataset,source_file,condition,baseline,n,a_wins,b_wins,ties,acc_a,acc_b,p_mcnemar
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,analyzer_fwd=64,full,720,34,54,632,0.08333333333333333,0.1111111111111111,0.04221061162240416
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,analyzer_fwd_first4=64,full,720,26,48,646,0.08055555555555556,0.1111111111111111,0.014079981429530057
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,cone_fwd=64,full,720,44,58,618,0.09166666666666666,0.1111111111111111,0.19778986306808324
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,cone_fwd_first4=64,full,720,32,52,636,0.08333333333333333,0.1111111111111111,0.037529533634413165
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,gold_fwd_first4=64,full,720,32,52,636,0.08333333333333333,0.1111111111111111,0.037529533634413165
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,local_global=64:first:4,full,720,27,48,645,0.08194444444444444,0.1111111111111111,0.020298406990107445
+hard_chain2_v2,week5/results/revision_20261216_215803/hard_n/hard_test.jsonl,window=64,full,720,32,55,633,0.07916666666666666,0.1111111111111111,0.017827552929735955
