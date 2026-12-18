@@ -31,6 +31,7 @@ Shared helpers are in `w5_common.py`; unit tests are in `test_week5.py`. The mas
 
 - [Week 5 correction guide (Chinese)](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
 - [LCC expansion dataset (30 dev + 70 annotate + 200 test)](docs/LCC_EXPANSION_ZH.md)
+- [Oracle70 and 3B/7B baseline run configuration](docs/LCC_ORACLE70_BASELINE_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
 - [Lab runbook (Chinese, all commands)](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
@@ -80,6 +81,8 @@ Week-5 ranking data **reuses the observed Week-4 split** (873/201/199 rows) inst
 - `w5_lcc_eval.py`: workstream A evaluation.
 - `w5_lcc_eval_v2.py`: corrected fixed-prefix LCC protocol with 31 conditions.
 - `w5_reaggregate.py`: corrected PPL/NLL subset and paired re-aggregation.
+- `w5_lcc_audit.py`: expanded-LCC dedup and annotation audit.
+- `w5_expand_runner.py`, `configs/lcc_expand_v1.json`: frozen Oracle70 / Test200 lab runner and configuration.
 - `w5_rank_data.py`, `w5_ranker.py`: workstream B automatic ranking data and v2 ranker.
 - `w5_dep_bench.py`: workstream B non-copy dependency benchmark (`sample` / `build` / `audit`).
 - `w5_hard.py`, `w5_hard_v2.py`, `w5_cross_eval.py`: original and corrected v2 task generators/evaluation.
@@ -113,6 +116,7 @@ Week 5 按 [Week 4 中文总结](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 
 - [Week 5 实验修正指南](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
 - [LCC 数据集扩充说明（30 dev + 70 annotate + 200 test）](docs/LCC_EXPANSION_ZH.md)
+- [Oracle70 与 3B/7B 基线实验配置](docs/LCC_ORACLE70_BASELINE_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
 - [实验室运行手册（中文，全部命令）](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
@@ -162,6 +166,8 @@ Week 5 排序数据**复用已经观察过的 Week 4 划分**（873/201/199 条�
 - `w5_lcc_eval.py`：工作流 A 推理评估。
 - `w5_lcc_eval_v2.py`：修正后的固定前缀 LCC 协议（31 个条件）。
 - `w5_reaggregate.py`：修正后的 PPL/NLL 子集与配对复算。
+- `w5_lcc_audit.py`：LCC 扩充集去重与标注审计。
+- `w5_expand_runner.py`、`configs/lcc_expand_v1.json`：冻结的 Oracle70 / Test200 实验室运行器与配置。
 - `w5_rank_data.py`、`w5_ranker.py`：工作流 B 自动排序数据与 v2 排序器。
 - `w5_dep_bench.py`：工作流 B 非复制依赖 benchmark（`sample` / `build` / `audit`）。
 - `w5_hard.py`、`w5_hard_v2.py`、`w5_cross_eval.py`：原始与修正版 v2 任务生成/评估。

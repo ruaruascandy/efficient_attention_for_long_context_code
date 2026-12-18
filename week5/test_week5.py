@@ -452,6 +452,42 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(L2.condition_window(
             {"condition": "selected", "spec": "x"}, 64), 64)
 
+    def test_v2_unannotated_conditions_omit_oracle(self):
+        import w5_lcc_eval_v2 as L2
+        import w5_candidates as C5
+        import w5_common
+
+        ctx = ("alpha = 1\n" + ("beta = 2; " * 50) + "\ngamma = 3\n")
+        ctx_ids = w5_common.encode_ids(self.tok, ctx)
+        remote = L2.remote_map(self.tok, ctx, len(ctx_ids), 64)
+        prep = C5.prepare_context(self.tok, ctx, 64, remote_positions=remote)
+        ranker = C5.LinearRanker(C5.FEATURES, [0, 0, 0, 0], [1, 1, 1, 1],
+                                 [0, 0, 0, 0], 0.0)
+        r = {"index": 1, "annotated": False, "evidence_lines": []}
+        conds = L2.conditions_v2(
+            prep, remote, len(ctx_ids), r, ranker,
+            ["lexical_v2", "distance", "learned"], [64, 128],
+            ["fwd_first4", "fwd"], 64, annotated=False)
+        self.assertEqual(len(conds), 29)
+        self.assertFalse(any(c["method"] == "oracle_lines" for c in conds))
+        labels = {L2.condition_label(c) for c in conds}
+        self.assertEqual(len(labels), 29)
+        self.assertIn("baseline:full", labels)
+        self.assertIn("distance|b128|fwd_first4", labels)
+
+    def test_v2_duplicate_sample_preflight(self):
+        import w5_lcc_eval_v2 as L2
+
+        rows = [
+            {"index": 1, "gt": "x", "context": "a\nb\n"},
+            {"index": 1, "gt": "y", "context": "a\nb\n"},
+            {"index": 2, "gt": "z", "context": "a\nb\n"},
+        ]
+        errors = L2._duplicate_sample_errors(rows)
+        self.assertTrue(any("duplicate index" in e for e in errors))
+        self.assertTrue(any("duplicate context" in e for e in errors))
+        self.assertFalse(L2._duplicate_sample_errors(rows[:1]))
+
     def test_reaggregate_ppl_definitions(self):
         import math
         import w5_reaggregate as R
@@ -558,6 +594,46 @@ class CrossEvalTests(unittest.TestCase):
         self.assertEqual(paired["n"], 2)
         self.assertEqual(paired["a_wins"], 1)
         self.assertEqual(paired["b_wins"], 1)
+
+
+class ExpansionEvalTests(unittest.TestCase):
+    def test_reaggregate_unannotated_rows(self):
+        import csv
+        import sys
+        import w5_reaggregate as R
+        from unittest import mock
+
+        td = make_temp(self)
+        src = td / "per_item.csv"
+        fields = ["index", "condition_label", "teacher_nll", "n_target_tokens",
+                  "teacher_token_acc", "teacher_exact", "teacher_ppl",
+                  "n_ctx_tokens", "has_remote_evidence"]
+        rows = []
+        for idx, base in ((1, 1.0), (2, 2.0)):
+            for name, delta in (("full", 0.0), ("selected_fwd", 0.5)):
+                rows.append({
+                    "index": idx, "condition_label": name,
+                    "teacher_nll": base + delta, "n_target_tokens": 2,
+                    "teacher_token_acc": 0.5, "teacher_exact": 0,
+                    "teacher_ppl": 10.0, "n_ctx_tokens": 100,
+                    "has_remote_evidence": "",
+                })
+        with src.open("w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=fields)
+            wr.writeheader()
+            wr.writerows(rows)
+        out = td / "reports"
+        argv = ["w5_reaggregate.py", str(src), str(out), "--no-annotations"]
+        with mock.patch.object(sys, "argv", argv):
+            R.main()
+        with (out / "summary_by_subset.csv").open(encoding="utf-8") as fh:
+            summary = list(csv.DictReader(fh))
+        self.assertEqual({r["subset"] for r in summary}, {"all"})
+        self.assertEqual(len(summary), 2)
+        with (out / "paired_nll.csv").open(encoding="utf-8") as fh:
+            paired = list(csv.DictReader(fh))
+        self.assertEqual(len(paired), 1)
+        self.assertEqual(int(paired[0]["wins_a"]), 2)
 
 
 if __name__ == "__main__":

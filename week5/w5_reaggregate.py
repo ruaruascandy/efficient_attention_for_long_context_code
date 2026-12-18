@@ -62,37 +62,55 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--annotations", type=Path, default=Path(
         "../week4/annotations/lcc/LCC_Sample_Verification_ZH.csv"))
+    ap.add_argument("--no-annotations", action="store_true",
+                    help="aggregate an unannotated split (e.g. Test 200)")
+    ap.add_argument("--allow-missing-annotations", action="store_true",
+                    help="allow rows without an annotation; only the 'all' subset is reported")
     args = ap.parse_args()
     ann = {}
-    for a in read_csv(args.annotations):
-        i = int(a["index"])
-        if i in ann:
-            raise ValueError(f"duplicate annotation {i}")
-        ann[i] = a
+    if args.no_annotations:
+        pass
+    elif not args.annotations.exists():
+        if not args.allow_missing_annotations:
+            raise SystemExit(f"annotations not found: {args.annotations}; "
+                             "pass --no-annotations or --allow-missing-annotations")
+    else:
+        for a in read_csv(args.annotations):
+            i = int(a["index"])
+            if i in ann:
+                raise ValueError(f"duplicate annotation {i}")
+            ann[i] = a
     methods = defaultdict(dict)
     subsets = defaultdict(set)
     meta = {}
     for r in read_csv(args.source):
         i, name = int(r["index"]), r["condition_label"]
-        if i not in ann or i in methods[name]:
-            raise ValueError(f"missing annotation or duplicate: {i}, {name}")
-        a = ann[i]
-        kind = a["verdict_target_type"].strip().lower()
-        copy = a["verdict_copyable"].strip().lower()
-        remote = r["has_remote_evidence"].strip().lower()
-        if (kind not in {"code", "docstring"} or copy not in {"yes", "no"}
-                or remote not in {"true", "false"}):
-            raise ValueError(f"check labels for {i}")
+        if i in methods[name]:
+            raise ValueError(f"duplicate: {i}, {name}")
+        a = ann.get(i)
+        if a is None and not (args.allow_missing_annotations or args.no_annotations):
+            raise ValueError(f"missing annotation: {i}, {name}")
+        if a is not None:
+            kind = a["verdict_target_type"].strip().lower()
+            copy = a["verdict_copyable"].strip().lower()
+            remote = r["has_remote_evidence"].strip().lower()
+            if (kind not in {"code", "docstring"} or copy not in {"yes", "no"}
+                    or remote not in {"true", "false"}):
+                raise ValueError(f"check labels for {i}")
+        else:
+            kind = copy = ""
+            remote = r["has_remote_evidence"].strip().lower()
         identity = (int(r["n_target_tokens"]), int(r["n_ctx_tokens"]), remote)
         if meta.setdefault(i, identity) != identity:
             raise ValueError(f"condition mismatch {i}")
         methods[name][i] = r
         subsets["all"].add(i)
-        if remote == "true":
-            subsets["remote"].add(i)
-        tag = ("docstring" if kind == "docstring" else
-               "copy" if copy == "yes" else "noncopy_code")
-        subsets[tag].add(i)
+        if a is not None:
+            if remote == "true":
+                subsets["remote"].add(i)
+            tag = ("docstring" if kind == "docstring" else
+                   "copy" if copy == "yes" else "noncopy_code")
+            subsets[tag].add(i)
     if len(methods) < 2 or any(set(d) != subsets["all"] for d in methods.values()):
         raise ValueError("need at least two conditions with identical item IDs")
     summaries, pairs = [], []

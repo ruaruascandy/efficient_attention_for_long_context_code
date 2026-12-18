@@ -82,6 +82,9 @@ selected              270  (70 annotate + 200 test)
 - `manifests/lcc/LCC_Expand300_Manifest.json`（dev 30 + annotate 70 + test 200）
 - `manifests/lcc/LCC_Expand_FilterReport.json`：过滤原因、长度统计、未选中的合格样本索引。
 - `annotations/lcc/LCC_Expand_Annotate70_Worksheet.csv`：人工标注表
+- `annotations/lcc/LCC_Oracle70_Annotations_EN.csv`：70 条最终人工标注（英文说明，正式版本）
+- `annotations/lcc/LCC_Oracle70_Annotations_ZH.csv`：同一批标注的中文说明版本
+- `manifests/lcc/LCC_Expand_Audit.json`：去重与标注完整性审计报告
 
 本地样本文件：
 
@@ -98,3 +101,24 @@ results/lcc_expand/selected_270/selected_270/sample.jsonl
 `verdict_target_ok`（yes/no）、`verdict_target_type`（code/docstring）、
 `verdict_copyable`（yes/no）、`evidence_lines`（一基行号，多行用 `;`，区间用 `a-b`）、
 `evidence_note`、`reviewer`、`date`。
+
+## 4. 70 条标注完成与去重审计
+
+人工标注表已填写完成后，最终标注复制到 `annotations/lcc/`，并运行：
+
+```bash
+python w5_lcc_audit.py --out manifests/lcc/LCC_Expand_Audit.json
+```
+
+审计结果（2026-12-18）：`status=ok`，无错误、无警告。
+
+- dev 30 / annotate 70 / test 200 两两不重叠；`selected_270 = annotate_70 + test_200`；
+- 各子集内部及跨子集没有重复 index、重复 context、重复 target 或 20 行 shingle 重叠；
+- 70 条标注全部 `verdict_target_ok=yes`（code 68、docstring 2）；
+- copyable yes 16 / no 54；evidence_strength：strong 16、partial 36、copy 16、docstring 2；
+- 68 条非 docstring 行都有非空证据，2 条 docstring 行为空证据；
+- 所有 evidence line 均在 context 行号范围内；copyable=yes 的证据均包含目标行；
+- EN 与 ZH 的标签、证据行、reviewer、date 等字段完全一致。
+
+下一步的 Oracle70 与 3B/7B 基线实验配置见
+[LCC_ORACLE70_BASELINE_ZH.md](LCC_ORACLE70_BASELINE_ZH.md)。

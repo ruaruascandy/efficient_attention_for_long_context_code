@@ -1,0 +1,62 @@
+{
+  "config_id": "lcc_expand_v1",
+  "description": "Frozen configuration for the expanded LCC evaluation: Oracle70 on the 70 annotated rows and annotation-free baselines on the 200-row test split.",
+  "audit_report": "manifests/lcc/LCC_Expand_Audit.json",
+  "common": {
+    "methods": ["lexical_v2", "distance", "learned"],
+    "budgets": [64, 128],
+    "variants": ["fwd_first4", "fwd"],
+    "window": 64,
+    "local_tokens": 64,
+    "score": "nll",
+    "tokenizer": "bundled",
+    "dtype": "bfloat16",
+    "attn": "sdpa",
+    "max_tokens": 12288,
+    "ranker": "results/lcc_ranker_w5.json",
+    "random_seeds": [11, 29, 47]
+  },
+  "models": {
+    "3b": {
+      "env": "M3",
+      "name": "Qwen/Qwen2.5-Coder-3B-Instruct"
+    },
+    "7b": {
+      "env": "M7",
+      "name": "Qwen/Qwen2.5-Coder-7B-Instruct"
+    }
+  },
+  "stages": [
+    {
+      "name": "oracle70",
+      "output_pattern": "oracle70_{model}",
+      "sample": "results/lcc_expand/selected_270/annotate_70/sample.jsonl",
+      "annotations": "annotations/lcc/LCC_Oracle70_Annotations_EN.csv",
+      "require_annotations": true,
+      "condition_include": [],
+      "condition_exclude": [],
+      "expected_instances": 70,
+      "expected_conditions": 31,
+      "expected_records": 2170,
+      "reaggregate": {
+        "annotations": "annotations/lcc/LCC_Oracle70_Annotations_EN.csv"
+      }
+    },
+    {
+      "name": "baseline_test200",
+      "output_pattern": "baseline_test200_{model}",
+      "sample": "results/lcc_expand/selected_270/test_200/sample.jsonl",
+      "annotations": null,
+      "no_annotations": true,
+      "require_annotations": false,
+      "condition_include": [],
+      "condition_exclude": [],
+      "expected_instances": 200,
+      "expected_conditions": 29,
+      "expected_records": 5800,
+      "reaggregate": {
+        "no_annotations": true
+      }
+    }
+  ]
+}

@@ -31,6 +31,7 @@ import difflib
 import hashlib
 import json
 import math
+import re
 import sys
 import time
 from pathlib import Path
@@ -92,13 +93,19 @@ def selected_condition_rows(prep: dict, line_positions: list[list[int]],
 
 
 def conditions_v2(prep, remote, ctx_len, r, ranker, methods, budgets,
-                  variants, width=64, seeds=(11, 29, 47)):
-    """Build the corrected 31-condition LCC protocol for one row."""
+                  variants, width=64, seeds=(11, 29, 47), annotated=True):
+    """Build the corrected LCC protocol for one row.
+
+    Annotated rows get the 31-condition protocol including ``oracle_lines``.
+    Unannotated rows (e.g. the independent Test 200 split) use the 29
+    annotation-free conditions: baselines, pinned, selectors, recent and
+    random matched controls.
+    """
     import random
 
     if width != 64 or "distance" not in methods or "fwd_first4" not in variants:
         raise ValueError("v2 requires width=64, distance and fwd_first4")
-    if r.get("evidence_lines") is None:
+    if annotated and r.get("evidence_lines") is None:
         raise ValueError("missing reviewed evidence")
     conds = []
 
@@ -129,9 +136,11 @@ def conditions_v2(prep, remote, ctx_len, r, ranker, methods, budgets,
     conds.extend(selected)
     pool = list(range(4, max(0, ctx_len - width)))
     allowed = set(pool)
-    gold = sorted({int(j) - 1 for j in r["evidence_lines"]}, reverse=True)
-    if any(i < 0 or i >= len(remote) for i in gold):
-        raise ValueError("bad annotation line number")
+    gold = []
+    if annotated:
+        gold = sorted({int(j) - 1 for j in r["evidence_lines"]}, reverse=True)
+        if any(i < 0 or i >= len(remote) for i in gold):
+            raise ValueError("bad annotation line number")
     for b in budgets:
         ref = next(c for c in selected if c["method"] == "distance"
                    and c["budget"] == b and c["variant"] == "fwd_first4")
@@ -142,14 +151,45 @@ def conditions_v2(prep, remote, ctx_len, r, ranker, methods, budgets,
         for seed in seeds:
             rng = random.Random(f"w5v2-{r['index']}-{b}-{seed}")
             extra(f"random_match_s{seed}", b, rng.sample(pool, k))
-        chosen, tokens = W5C.select_by_token_positions(
-            [i for i in gold if remote[i]], remote, b)
-        extra("oracle_lines", b, tokens, [i + 1 for i in chosen])
+        if annotated:
+            chosen, tokens = W5C.select_by_token_positions(
+                [i for i in gold if remote[i]], remote, b)
+            extra("oracle_lines", b, tokens, [i + 1 for i in chosen])
     for c in conds:
         ts = c["selected_tokens"]
         if not set(ts) <= allowed or len(set(ts)) != c["selected_cost"]:
             raise ValueError("invalid remote positions")
     return conds
+
+
+def condition_label(cond: dict) -> str:
+    if cond["condition"] == "baseline":
+        return f"baseline:{cond['mask_label']}"
+    return f"{cond['method']}|b{cond['budget']}|{cond['variant']}"
+
+
+def _duplicate_sample_errors(rows: list[dict]) -> list[str]:
+    """Reject duplicate indices or contexts before spending GPU time."""
+    by_idx = {}
+    by_ctx = {}
+    by_norm = {}
+    errors = []
+    for row in rows:
+        idx = int(row["index"])
+        ctx = row["context"]
+        norm = "\n".join(line.rstrip() for line in ctx.splitlines())
+        if idx in by_idx:
+            errors.append(f"duplicate index {idx}")
+        by_idx[idx] = 1
+        h = hashlib.sha256(ctx.encode("utf-8")).hexdigest()
+        n = hashlib.sha256(norm.encode("utf-8")).hexdigest()
+        if h in by_ctx:
+            errors.append(f"duplicate context index {idx} (same as {by_ctx[h]})")
+        by_ctx[h] = idx
+        if n in by_norm:
+            errors.append(f"duplicate normalised context index {idx} (same as {by_norm[n]})")
+        by_norm[n] = idx
+    return errors
 
 
 def _base_mask_for_condition(cond: dict, n: int, device, window: int):
@@ -274,6 +314,10 @@ def main() -> int:
                     default=W4 / "results" / "lcc_sample_30" / "sample.jsonl")
     ap.add_argument("--annotations", type=Path,
                     default=W4 / "annotations" / "lcc" / "LCC_Sample_Verification_ZH.csv")
+    ap.add_argument("--no-annotations", action="store_true",
+                    help="evaluate unannotated rows (e.g. Test 200); oracle conditions are omitted")
+    ap.add_argument("--require-annotations", action="store_true",
+                    help="skip/error when any selected row has no annotation")
     ap.add_argument("--tokenizer", default="bundled",
                     help="'bundled' (Qwen) or a tokenizer/model path")
     ap.add_argument("--methods", default="lexical_v2,distance,learned")
@@ -290,6 +334,10 @@ def main() -> int:
                     help="skip rows whose context+target exceeds this; 0 disables")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--indices", type=int, nargs="+", default=None)
+    ap.add_argument("--condition-include", action="append", default=[],
+                    help="regex matched against condition_label (repeatable)")
+    ap.add_argument("--condition-exclude", action="append", default=[],
+                    help="regex excluded against condition_label (repeatable)")
     ap.add_argument("--dtype", default="bfloat16",
                     choices=["bfloat16", "float16", "float32"])
     ap.add_argument("--attn", default="sdpa", choices=["sdpa", "eager"])
@@ -298,6 +346,8 @@ def main() -> int:
     a = ap.parse_args()
 
     methods = [m.strip() for m in a.methods.split(",") if m.strip()]
+    include_patterns = [re.compile(p) for p in a.condition_include]
+    exclude_patterns = [re.compile(p) for p in a.condition_exclude]
     if a.no_baselines:
         raise SystemExit("--no-baselines is not supported by w5_lcc_eval_v2.py")
     if not (a.window == a.local_tokens == 64):
@@ -310,7 +360,16 @@ def main() -> int:
     ranker = W5C.load_ranker(a.ranker) if "learned" in methods else None
     tok = M5.load_tokenizer(a.model, a.tokenizer, a.trust_remote_code)
     rows_all = read_jsonl(a.sample)
-    annotations = load_annotations(a.annotations)
+    duplicate_errors = _duplicate_sample_errors(rows_all)
+    if duplicate_errors:
+        raise SystemExit("duplicate sample rows: " + "; ".join(duplicate_errors[:12]))
+    if a.no_annotations:
+        annotations = {}
+    elif not a.annotations.exists():
+        raise SystemExit(f"annotations file not found: {a.annotations}; "
+                         "pass --no-annotations for an unannotated split")
+    else:
+        annotations = load_annotations(a.annotations)
     if a.indices:
         rows_all = [r for r in rows_all if int(r["index"]) in set(a.indices)]
     rows = []
@@ -318,7 +377,8 @@ def main() -> int:
     for r in rows_all:
         idx = int(r["index"])
         verdict = annotations.get(idx)
-        if verdict is None:
+        annotated = verdict is not None
+        if a.require_annotations and not annotated:
             skipped.append({"index": idx, "reason": "missing_annotation"})
             continue
         lines = r["context"].splitlines()
@@ -341,25 +401,51 @@ def main() -> int:
         if len(remote) != len(lines):
             skipped.append({"index": idx, "reason": "line/token mapping mismatch"})
             continue
-        raw_evidence = [int(x) for x in C.parse_evidence(verdict.get("evidence_lines", ""))]
-        if any(i < 1 or i > len(lines) for i in raw_evidence):
-            skipped.append({"index": idx, "reason": "evidence_line_out_of_range"})
-            continue
-        evidence_lines = sorted(set(raw_evidence))
-        new_remote = [i for i in evidence_lines if remote[i - 1]]
-        old_local = set(C.local_window(tok, lines, a.local_tokens))
-        old_remote = [i for i in evidence_lines if (i - 1) not in old_local]
+        if annotated:
+            ok = str(verdict.get("verdict_target_ok", "")).strip().lower()
+            if ok and ok != "yes":
+                skipped.append({"index": idx, "reason": f"verdict_target_ok={ok}"})
+                continue
+            raw_evidence = [int(x) for x in C.parse_evidence(verdict.get("evidence_lines", ""))]
+            if any(i < 1 or i > len(lines) for i in raw_evidence):
+                skipped.append({"index": idx, "reason": "evidence_line_out_of_range"})
+                continue
+            evidence_lines = sorted(set(raw_evidence))
+            new_remote = [i for i in evidence_lines if remote[i - 1]]
+            old_local = set(C.local_window(tok, lines, a.local_tokens))
+            old_remote = [i for i in evidence_lines if (i - 1) not in old_local]
+            copyable = verdict.get("verdict_copyable", "").strip().lower() == "yes"
+            has_remote_evidence = bool(new_remote)
+            has_remote_evidence_v1 = bool(old_remote)
+            target_type = str(verdict.get("verdict_target_type", "")).strip()
+            evidence_strength = str(verdict.get("evidence_strength", "")).strip()
+        else:
+            evidence_lines, new_remote, old_remote = [], [], []
+            copyable = ""
+            has_remote_evidence = ""
+            has_remote_evidence_v1 = ""
+            target_type = ""
+            evidence_strength = ""
         r = {**r,
-             "copyable": verdict.get("verdict_copyable", "").strip().lower() == "yes",
+             "annotated": annotated,
+             "copyable": copyable,
              "evidence_lines": evidence_lines,
-             "has_remote_evidence": bool(new_remote),
-             "has_remote_evidence_v1": bool(old_remote)}
+             "has_remote_evidence": has_remote_evidence,
+             "has_remote_evidence_v1": has_remote_evidence_v1,
+             "target_type": target_type,
+             "evidence_strength": evidence_strength}
         rows.append((r, ctx_ids, tgt_ids, remote))
     if a.limit:
         rows = rows[:a.limit]
     if not rows:
         raise SystemExit("no rows selected")
-    print(f"selected {len(rows)} rows; skipped {len(skipped)}", flush=True)
+    n_annotated = sum(1 for r, *_ in rows if r.get("annotated"))
+    n_unannotated = len(rows) - n_annotated
+    if annotations and n_annotated == 0:
+        raise SystemExit("annotations matched 0 selected sample rows; "
+                         "pass --no-annotations for an unannotated split")
+    print(f"selected {len(rows)} rows (annotated={n_annotated}, "
+          f"unannotated={n_unannotated}); skipped {len(skipped)}", flush=True)
 
     model, device, layers = M5.load_model(
         a.model, dtype=a.dtype, attn=a.attn, adapter=a.adapter,
@@ -375,11 +461,19 @@ def main() -> int:
             idx = int(r["index"])
             prep = W5C.prepare_context(tok, r["context"], a.local_tokens,
                                        remote_positions=remote)
-            conditions = conditions_v2(prep, remote, len(ctx_ids), r, ranker,
-                                       methods, a.budgets, a.variants, a.window)
+            conditions = conditions_v2(
+                prep, remote, len(ctx_ids), r, ranker, methods,
+                a.budgets, a.variants, a.window,
+                annotated=bool(r.get("annotated", True)))
+            if include_patterns or exclude_patterns:
+                conditions = [
+                    c for c in conditions
+                    if (not include_patterns
+                        or any(p.search(condition_label(c)) for p in include_patterns))
+                    and not any(p.search(condition_label(c)) for p in exclude_patterns)
+                ]
             for cond in conditions:
-                label = (f"baseline:{cond['mask_label']}" if cond["condition"] == "baseline"
-                         else f"{cond['method']}|b{cond['budget']}|{cond['variant']}")
+                label = condition_label(cond)
                 n = len(ctx_ids) + len(tgt_ids)
                 full_ids = ctx_ids + tgt_ids
                 mask = mask_for_condition(cond, n, device, a.window, len(ctx_ids))
@@ -405,6 +499,12 @@ def main() -> int:
                     "n_local_tokens": min(len(ctx_ids), a.window),
                     "n_eligible_lines": sum(bool(x) for x in remote),
                     "n_candidates": len(prep["candidates"]),
+                    "annotated": bool(r.get("annotated", True)),
+                    "target_type": r.get("target_type", ""),
+                    "evidence_strength": r.get("evidence_strength", ""),
+                    "evidence_lines": (
+                        ";".join(str(x) for x in r.get("evidence_lines", []))
+                        if r.get("annotated") else ""),
                     "copyable": r.get("copyable"),
                     "has_remote_evidence": r.get("has_remote_evidence"),
                     "has_remote_evidence_v1": r.get("has_remote_evidence_v1"),
@@ -435,6 +535,8 @@ def main() -> int:
                 per_item.append(row)
             print(f"  {row_no}/{len(rows)} index={idx} ({time.time() - t0:.0f}s)", flush=True)
 
+    if not per_item:
+        raise SystemExit("no conditions evaluated (check --condition-include/--condition-exclude)")
     fields = list(per_item[0].keys()) if per_item else []
     with (out / "per_item.csv").open("w", newline="", encoding="utf-8") as fh:
         wr = csv.DictWriter(fh, fieldnames=fields)
@@ -444,10 +546,14 @@ def main() -> int:
         per_item, lambda r: (r["mask"], r["method"], r["budget"], r["variant"]))
     summary = {
         "protocol_version": "week5_v2",
-        "sample": str(a.sample), "annotations": str(a.annotations),
+        "protocol_variant": ("unannotated" if n_annotated == 0 else
+                             "annotated" if n_unannotated == 0 else
+                             "mixed_optional"),
+        "sample": str(a.sample),
+        "annotations": None if a.no_annotations else str(a.annotations),
         "sample_sha256": sha256_file(a.sample) if a.sample.exists() else None,
         "annotations_sha256": (sha256_file(a.annotations)
-                               if a.annotations.exists() else None),
+                               if not a.no_annotations and a.annotations.exists() else None),
         "ranker": str(a.ranker) if "learned" in methods else None,
         "ranker_sha256": (sha256_file(a.ranker)
                           if "learned" in methods and a.ranker.exists() else None),
@@ -459,7 +565,13 @@ def main() -> int:
         "random_seeds": [11, 29, 47],
         "methods": methods, "budgets": a.budgets, "variants": a.variants,
         "window": a.window, "local_tokens": a.local_tokens, "score": a.score,
-        "max_tokens": a.max_tokens, "instances": len(rows), "skipped": skipped,
+        "max_tokens": a.max_tokens, "instances": len(rows),
+        "n_annotated": n_annotated, "n_unannotated": n_unannotated,
+        "require_annotations": a.require_annotations,
+        "condition_include": a.condition_include,
+        "condition_exclude": a.condition_exclude,
+        "condition_labels": sorted({r["condition_label"] for r in per_item}),
+        "skipped": skipped,
         "seconds": round(time.time() - t0, 1), "layers": layers,
         "device": str(device), "conditions": groups,
         "paired_nll_vs_full": paired_nll(per_item),

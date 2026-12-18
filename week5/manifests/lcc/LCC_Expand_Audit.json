@@ -1,0 +1,168 @@
+{
+  "status": "ok",
+  "root": "week5/results/lcc_expand/selected_270",
+  "shingle_lines": 20,
+  "file_sha256": {
+    "dev_sample": "ba8f42735e21ca4eba82ffc016d87de5dc0493508c0a1a6e1c76f12cf406fd08",
+    "annotate_sample": "b0d65fdd4e7a11b34187aaad399beb7965efd47a1d721543ddd43f12590e0b4f",
+    "test_sample": "8c3fa4aefe18c74c1f0bcdda1ec16fa6768e9b28b9c339d8f911df90d30786c8",
+    "selected_sample": "d5a4853afca56222bcd1ab7125e1eff5134554357dd305942536e5dab69bcb9e",
+    "annotations_en": "2565371339306edcd4f93e622ffdee62b93dfd974413325cc61c763ba67aaeeb",
+    "annotations_zh": "e9e8ffb7d8e4c48a2c7b99dbee36e8903b7eb396da33f0fb8feadc40b6288086"
+  },
+  "splits": {
+    "dev_30": {
+      "n": 30,
+      "unique_indices": 30,
+      "duplicate_indices": {},
+      "duplicate_exact_contexts": [],
+      "duplicate_normalised_contexts": [],
+      "duplicate_targets": [],
+      "near_duplicate_20line_pairs": []
+    },
+    "annotate_70": {
+      "n": 70,
+      "unique_indices": 70,
+      "duplicate_indices": {},
+      "duplicate_exact_contexts": [],
+      "duplicate_normalised_contexts": [],
+      "duplicate_targets": [],
+      "near_duplicate_20line_pairs": []
+    },
+    "test_200": {
+      "n": 200,
+      "unique_indices": 200,
+      "duplicate_indices": {},
+      "duplicate_exact_contexts": [],
+      "duplicate_normalised_contexts": [],
+      "duplicate_targets": [],
+      "near_duplicate_20line_pairs": []
+    },
+    "selected_270": {
+      "n": 270,
+      "unique_indices": 270,
+      "duplicate_indices": {},
+      "duplicate_exact_contexts": [],
+      "duplicate_normalised_contexts": [],
+      "duplicate_targets": [],
+      "near_duplicate_20line_pairs": []
+    }
+  },
+  "cross_overlaps": {
+    "dev_30__annotate_70": {
+      "index_overlap": 0,
+      "exact_context_overlap": 0,
+      "normalised_context_overlap": 0,
+      "target_overlap": 0,
+      "shingle_overlap": 0
+    },
+    "dev_30__test_200": {
+      "index_overlap": 0,
+      "exact_context_overlap": 0,
+      "normalised_context_overlap": 0,
+      "target_overlap": 0,
+      "shingle_overlap": 0
+    },
+    "annotate_70__test_200": {
+      "index_overlap": 0,
+      "exact_context_overlap": 0,
+      "normalised_context_overlap": 0,
+      "target_overlap": 0,
+      "shingle_overlap": 0
+    },
+    "selected_270__annotate_70_plus_test_200": {
+      "index_union_equals_selected": true
+    }
+  },
+  "manifests": {
+    "dev_30": {
+      "path": "week4/manifests/lcc/LCC_Sample_Manifest.json",
+      "manifest_n": 30,
+      "issues": []
+    },
+    "annotate_70": {
+      "path": "week5/manifests/lcc/LCC_Expand_Annotate70_Manifest.json",
+      "manifest_n": 70,
+      "issues": []
+    },
+    "test_200": {
+      "path": "week5/manifests/lcc/LCC_Expand_Test200_Manifest.json",
+      "manifest_n": 200,
+      "issues": []
+    },
+    "selected_270": {
+      "path": "week5/manifests/lcc/LCC_Expand_Selected270_Manifest.json",
+      "manifest_n": 270,
+      "issues": []
+    }
+  },
+  "annotations": {
+    "dev_30": {
+      "path": "week4/annotations/lcc/LCC_Sample_Verification_ZH.csv",
+      "n_annotations": 30,
+      "missing_indices": [],
+      "extra_indices": [],
+      "labels": {
+        "verdict_target_ok": {
+          "yes": 30
+        },
+        "verdict_target_type": {
+          "code": 27,
+          "docstring": 3
+        },
+        "verdict_copyable": {
+          "no": 27,
+          "yes": 3
+        },
+        "evidence_strength": {}
+      },
+      "empty_evidence_indices": [
+        3713,
+        5088,
+        9707
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    "annotate_70": {
+      "path": "week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv",
+      "n_annotations": 70,
+      "missing_indices": [],
+      "extra_indices": [],
+      "labels": {
+        "verdict_target_ok": {
+          "yes": 70
+        },
+        "verdict_target_type": {
+          "code": 68,
+          "docstring": 2
+        },
+        "verdict_copyable": {
+          "no": 54,
+          "yes": 16
+        },
+        "evidence_strength": {
+          "strong": 16,
+          "partial": 36,
+          "copy": 16,
+          "docstring": 2
+        }
+      },
+      "empty_evidence_indices": [
+        2106,
+        9063
+      ],
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "annotations_translation": {
+    "en": "week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv",
+    "zh": "week5/annotations/lcc/LCC_Oracle70_Annotations_ZH.csv",
+    "rows_en": 70,
+    "rows_zh": 70,
+    "label_differences": []
+  },
+  "errors": [],
+  "warnings": []
+}
