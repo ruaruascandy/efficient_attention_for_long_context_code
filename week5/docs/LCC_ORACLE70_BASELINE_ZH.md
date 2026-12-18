@@ -88,10 +88,11 @@ pinned/recent/random 对照和 oracle 参照；`baseline_test200` 是独立的�
 
 ## 4. 实验室运行命令
 
-审计默认会读 4 份本地 `sample.jsonl`（被 git 忽略）：dev30、annotate70、test200、
-selected270；另外还会读 `week4` 标注/manifest、两份 Oracle70 标注和新增 manifest。
-这些路径列在 `configs/lcc_expand_v1.json` 的 `audit_required_files` 中。
-如果缺失，按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 生成并核对哈希；
+审计默认会读 4 份 `sample.jsonl`：dev30，以及 annotate70、test200、selected270。
+后三份已随 `week5` 推送，实验室 `git pull` 即可得到；dev30 是之前 Week 4 的本地
+样本（仓库仍不提交它）。另外还会读 `week4` 标注/manifest、两份 Oracle70 标注和新增
+manifest；这些路径列在 `configs/lcc_expand_v1.json` 的 `audit_required_files` 中。
+如果 dev30 缺失，按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 恢复并核对哈希；
 若只想先跳过审计，可加 `--skip-audit`（runner 仍会做 stage 预检）。
 不要把 `RUN` 指向旧结果目录。
 
@@ -174,6 +175,7 @@ $RUN/
 ## 5. 运行位置
 
 3B、7B 的 Oracle70 与基线实验都应在实验室机器上运行；本机不做模型推理。
-如果实验室还没有审计所需的 4 份原始 `sample.jsonl`（dev30、annotate70、test200、
-selected270），先按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 准备并核对 manifest 哈希；
+`annotate_70`、`test_200`、`selected_270` 三份 `sample.jsonl` 已随 `week5` 推送；
+如果实验室缺少 dev30 的 `week4/results/lcc_sample_30/sample.jsonl`，先按
+[LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 恢复并核对 manifest 哈希；
 只想跳过审计时可给 runner 加 `--skip-audit`（GPU 前的 stage 预检仍会执行）。

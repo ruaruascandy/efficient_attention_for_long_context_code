@@ -73,8 +73,9 @@ selected              270  (70 annotate + 200 test)
 
 ## 3. 产物
 
-原始样本上下文保存在本地 `results/`（被 git 忽略，不提交第三方代码上下文）；
-以下 manifest / 报告 / 标注表可以提交和复现：
+候选 500 和 dev30 的原始样本上下文不提交；为让实验室直接 pull 运行，
+`selected_270/{annotate_70,test_200,selected_270}/sample.jsonl` 三份文件（约 6.7 MB）
+已强制加入 `week5`。其余 manifest / 报告 / 标注表：
 
 - `manifests/lcc/LCC_Expand500_Manifest.json`：500 候选 manifest（新文件，未覆盖原 30）。
 - `manifests/lcc/LCC_Expand_Annotate70_Manifest.json`
