@@ -7,8 +7,8 @@
     "annotate_sample": "b0d65fdd4e7a11b34187aaad399beb7965efd47a1d721543ddd43f12590e0b4f",
     "test_sample": "8c3fa4aefe18c74c1f0bcdda1ec16fa6768e9b28b9c339d8f911df90d30786c8",
     "selected_sample": "d5a4853afca56222bcd1ab7125e1eff5134554357dd305942536e5dab69bcb9e",
-    "annotations_en": "2565371339306edcd4f93e622ffdee62b93dfd974413325cc61c763ba67aaeeb",
-    "annotations_zh": "e9e8ffb7d8e4c48a2c7b99dbee36e8903b7eb396da33f0fb8feadc40b6288086"
+    "annotations_en": "31978b9aaa5dfffd14aece5297d55a4354c41c4615d49159e0ca275c049ea90d",
+    "annotations_zh": "449073ff1d244507664c79aabf06b2343a2bf5c85b3064605ed6225a737a2199"
   },
   "splits": {
     "dev_30": {
@@ -162,6 +162,38 @@
     "rows_en": 70,
     "rows_zh": 70,
     "label_differences": []
+  },
+  "evaluator_compatibility": {
+    "dev_30": {
+      "n": 30,
+      "window": 64,
+      "max_tokens": 12288,
+      "errors": [],
+      "total_tokens": {
+        "min": 1404,
+        "max": 10333
+      }
+    },
+    "annotate_70": {
+      "n": 70,
+      "window": 64,
+      "max_tokens": 12288,
+      "errors": [],
+      "total_tokens": {
+        "min": 1454,
+        "max": 10808
+      }
+    },
+    "test_200": {
+      "n": 200,
+      "window": 64,
+      "max_tokens": 12288,
+      "errors": [],
+      "total_tokens": {
+        "min": 1310,
+        "max": 10687
+      }
+    }
   },
   "errors": [],
   "warnings": []

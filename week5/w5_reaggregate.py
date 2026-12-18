@@ -111,6 +111,10 @@ def main():
             tag = ("docstring" if kind == "docstring" else
                    "copy" if copy == "yes" else "noncopy_code")
             subsets[tag].add(i)
+            strength = str(a.get("evidence_strength", "")).strip().lower()
+            if strength:
+                # Oracle70 annotations carry strong/partial/copy/docstring.
+                subsets[f"strength_{strength}"].add(i)
     if len(methods) < 2 or any(set(d) != subsets["all"] for d in methods.values()):
         raise ValueError("need at least two conditions with identical item IDs")
     summaries, pairs = [], []

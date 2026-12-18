@@ -475,6 +475,27 @@ class BudgetTests(unittest.TestCase):
         self.assertIn("baseline:full", labels)
         self.assertIn("distance|b128|fwd_first4", labels)
 
+    def test_v2_random_seed_count_is_configurable(self):
+        import w5_lcc_eval_v2 as L2
+        import w5_candidates as C5
+        import w5_common
+
+        ctx = ("alpha = 1\n" + ("beta = 2; " * 50) + "\ngamma = 3\n")
+        ctx_ids = w5_common.encode_ids(self.tok, ctx)
+        remote = L2.remote_map(self.tok, ctx, len(ctx_ids), 64)
+        prep = C5.prepare_context(self.tok, ctx, 64, remote_positions=remote)
+        ranker = C5.LinearRanker(C5.FEATURES, [0, 0, 0, 0], [1, 1, 1, 1],
+                                 [0, 0, 0, 0], 0.0)
+        r = {"index": 1, "annotated": True, "evidence_lines": []}
+        conds = L2.conditions_v2(
+            prep, remote, len(ctx_ids), r, ranker,
+            ["lexical_v2", "distance", "learned"], [64, 128],
+            ["fwd_first4", "fwd"], 64, seeds=(11,))
+        self.assertEqual(len(conds), 27)
+        random_methods = {c["method"] for c in conds
+                          if c["method"].startswith("random_match")}
+        self.assertEqual(random_methods, {"random_match_s11"})
+
     def test_v2_duplicate_sample_preflight(self):
         import w5_lcc_eval_v2 as L2
 
@@ -634,6 +655,68 @@ class ExpansionEvalTests(unittest.TestCase):
             paired = list(csv.DictReader(fh))
         self.assertEqual(len(paired), 1)
         self.assertEqual(int(paired[0]["wins_a"]), 2)
+
+    def test_reaggregate_strength_subsets(self):
+        import csv
+        import sys
+        import w5_reaggregate as R
+        from unittest import mock
+
+        td = make_temp(self)
+        src = td / "per_item.csv"
+        fields = ["index", "condition_label", "teacher_nll", "n_target_tokens",
+                  "teacher_token_acc", "teacher_exact", "teacher_ppl",
+                  "n_ctx_tokens", "has_remote_evidence"]
+        rows = []
+        for idx in (1, 2):
+            for name in ("full", "selected"):
+                rows.append({
+                    "index": idx, "condition_label": name,
+                    "teacher_nll": 1.0, "n_target_tokens": 2,
+                    "teacher_token_acc": 1.0, "teacher_exact": 1,
+                    "teacher_ppl": 2.7, "n_ctx_tokens": 100,
+                    "has_remote_evidence": "false",
+                })
+        with src.open("w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=fields)
+            wr.writeheader()
+            wr.writerows(rows)
+        ann = td / "ann.csv"
+        with ann.open("w", newline="", encoding="utf-8") as fh:
+            wr = csv.DictWriter(fh, fieldnames=[
+                "index", "verdict_target_type", "verdict_copyable",
+                "evidence_strength"])
+            wr.writeheader()
+            wr.writerow({"index": 1, "verdict_target_type": "code",
+                         "verdict_copyable": "no", "evidence_strength": "strong"})
+            wr.writerow({"index": 2, "verdict_target_type": "code",
+                         "verdict_copyable": "no", "evidence_strength": "partial"})
+        out = td / "reports"
+        argv = ["w5_reaggregate.py", str(src), str(out), "--annotations", str(ann)]
+        with mock.patch.object(sys, "argv", argv):
+            R.main()
+        with (out / "summary_by_subset.csv").open(encoding="utf-8") as fh:
+            subsets = {r["subset"] for r in csv.DictReader(fh)}
+        self.assertIn("strength_strong", subsets)
+        self.assertIn("strength_partial", subsets)
+
+    def test_runner_csv_row_count_handles_quoted_newlines(self):
+        import w5_expand_runner as RUN
+
+        td = make_temp(self)
+        (td / "per_item.csv").write_text(
+            'index,condition_label,pred_text\n'
+            '1,a,"line1\nline2"\n'
+            '2,b,"single"\n', encoding="utf-8")
+        (td / "metrics.json").write_text(json.dumps({
+            "instances": 2, "condition_labels": ["a", "b"], "skipped": [],
+        }), encoding="utf-8")
+        checks = RUN.check_metrics(td, {
+            "expected_instances": 2, "expected_conditions": 2,
+            "expected_records": 2})
+        self.assertEqual(checks["records"], 2)
+        self.assertEqual(RUN.parse_model_paths(["3b=/tmp/model"]),
+                         {"3b": "/tmp/model"})
 
 
 if __name__ == "__main__":

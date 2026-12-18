@@ -30,8 +30,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from w5_common import (W4, W5, encode_ids, read_jsonl, relpath, sha256_text,
-                       write_json, write_jsonl)
+from w5_common import (W4, W5, encode_ids, line_token_positions, read_jsonl,
+                       relpath, sha256_text, write_json, write_jsonl)
 import w5_dep_bench as D
 import lcc_rank_data as R4
 import w3_core as core
@@ -85,6 +85,16 @@ def _lengths(tok, row: dict) -> tuple[int, int, int]:
     ctx_tokens = len(encode_ids(tok, row["context"]))
     tgt_tokens = len(encode_ids(tok, row["gt"]))
     return ctx_tokens, tgt_tokens, ctx_tokens + tgt_tokens
+
+
+def _eval_token_checks(tok, row: dict) -> tuple[int, int, bool, bool]:
+    """Checks matching w5_lcc_eval_v2 row admission (boundary + line map)."""
+    ctx, gt = row["context"], row["gt"]
+    ctx_ids = encode_ids(tok, ctx)
+    tgt_ids = encode_ids(tok, gt)
+    boundary_bad = encode_ids(tok, ctx + gt) != ctx_ids + tgt_ids
+    mapping_bad = len(line_token_positions(tok, ctx)) != len(ctx.splitlines())
+    return len(ctx_ids), len(tgt_ids), boundary_bad, mapping_bad
 
 
 def main() -> int:
@@ -168,7 +178,8 @@ def main() -> int:
         elif ctx_hash in seen_context_hashes or norm_hash in seen_norm_hashes:
             reason = "duplicate_context"
         else:
-            ctx_tokens, tgt_tokens, total_tokens = _lengths(tok, row)
+            ctx_tokens, tgt_tokens, boundary_bad, mapping_bad = _eval_token_checks(tok, row)
+            total_tokens = ctx_tokens + tgt_tokens
             all_stats["context_tokens"].append(ctx_tokens)
             all_stats["target_tokens"].append(tgt_tokens)
             all_stats["total_tokens"].append(total_tokens)
@@ -186,6 +197,10 @@ def main() -> int:
                 reason = "target_too_long_chars"
             elif tgt_tokens > a.max_target_tokens:
                 reason = "target_too_long_tokens"
+            elif boundary_bad:
+                reason = "tokenization_boundary_mismatch"
+            elif mapping_bad:
+                reason = "line_token_mapping_mismatch"
             elif a.dedup_shingle_lines > 0:
                 hs = R4.shingles(ctx.splitlines(), a.dedup_shingle_lines)
                 if hs & seen_shingles:

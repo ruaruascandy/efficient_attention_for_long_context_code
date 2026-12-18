@@ -28,6 +28,10 @@ copyable 一致性和 EN/ZH 标签一致性。当前结果：
 - copyable yes 16 / no 54；evidence_strength 为 strong 16、partial 36、copy 16、docstring 2；
 - 68 条非 docstring 行均至少有标注证据；2 条 docstring 行为空证据；
 - 所有 evidence line 均在 context 范围内；EN 与 ZH 的标签字段完全一致。
+- 审计同时调用与评估器相同的 tokenizer 前置检查：`encode(ctx+gt) == encode(ctx)+encode(gt)`、
+  `remote_map` 行数与 context 行数一致、总 token 不超过 12,288；dev 30 / annotate 70 / test 200
+  全部通过（没有 boundary mismatch 或 mapping mismatch）。
+- 文件哈希对 CRLF/CR 做 LF 归一化，Windows 与 Linux checkout 的 `file_sha256` 一致。
 
 审计报告：[`manifests/lcc/LCC_Expand_Audit.json`](../manifests/lcc/LCC_Expand_Audit.json)。
 
@@ -39,12 +43,16 @@ copyable 一致性和 EN/ZH 标签一致性。当前结果：
 - 有标注行保留完整 31 条件；无标注行自动省略 `oracle_lines`，保留 29 个不依赖标注的条件；
 - 评估前检查重复 index/context，发现重复直接报错，不浪费 GPU 时间；
 - `--condition-include` / `--condition-exclude` 正则过滤 `condition_label`；
+- `--preflight-only` / `--preflight-out`：不加载模型，用与正式评估完全相同的行准入和条件构造逻辑做 CPU 预检；
+  一旦有 skipped 或条件错误直接返回非零；
+- `--random-seeds` 从配置传入随机对照种子（不再依赖函数默认值）；
 - per-item 额外记录 `annotated`、`target_type`、`evidence_strength`、`evidence_lines`；
 - metrics 记录 `n_annotated`、`n_unannotated`、条件过滤和协议变体。
 
 `w5_reaggregate.py` 增加 `--no-annotations` / `--allow-missing-annotations`：
 对 Test 200 只输出 `all` 子集；对 Oracle70 仍按标注输出 `all`、`remote`、
-`noncopy_code`、`copy`、`docstring` 子集。
+`noncopy_code`、`copy`、`docstring` 子集，并按 `evidence_strength` 追加
+`strength_strong` / `strength_partial` / `strength_copy` / `strength_docstring` 子集。
 
 ## 3. 固定实验配置
 
@@ -64,6 +72,7 @@ copyable 一致性和 EN/ZH 标签一致性。当前结果：
 | max tokens | 12,288 |
 | ranker | `results/lcc_ranker_w5.json` |
 | random seeds | 11, 29, 47 |
+| audit inputs | `audit_required_files` 列出 dev30 与新增 4 份本地 `sample.jsonl`、标注和 manifest |
 
 两个固定阶段：
 
@@ -79,9 +88,12 @@ pinned/recent/random 对照和 oracle 参照；`baseline_test200` 是独立的�
 
 ## 4. 实验室运行命令
 
-先确认实验室的原始样本文件存在（`results/lcc_expand/selected_270/` 下的
-`sample.jsonl` 被 git 忽略；如果缺失，按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md)
-重新生成并核对哈希）。不要把 `RUN` 指向旧结果目录。
+审计默认会读 4 份本地 `sample.jsonl`（被 git 忽略）：dev30、annotate70、test200、
+selected270；另外还会读 `week4` 标注/manifest、两份 Oracle70 标注和新增 manifest。
+这些路径列在 `configs/lcc_expand_v1.json` 的 `audit_required_files` 中。
+如果缺失，按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 生成并核对哈希；
+若只想先跳过审计，可加 `--skip-audit`（runner 仍会做 stage 预检）。
+不要把 `RUN` 指向旧结果目录。
 
 ```bash
 source "$HOME/venv-week3/bin/activate"
@@ -97,8 +109,19 @@ export RUN="results/expand_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$RUN"
 
 # 审计 + dry-run（不加载模型）
-python w5_lcc_audit.py --out manifests/lcc/LCC_Expand_Audit.json
+python w5_lcc_audit.py --out "$RUN/audit_report.json"
 python w5_expand_runner.py --run-dir "$RUN" --dry-run --skip-audit
+
+# 可选：单独做 CPU 预检（runner 也会自动执行相同的预检）
+python w5_lcc_eval_v2.py --model "$M3" \
+  --sample results/lcc_expand/selected_270/annotate_70/sample.jsonl \
+  --annotations annotations/lcc/LCC_Oracle70_Annotations_EN.csv \
+  --require-annotations --out "$RUN/_preflight_unused" \
+  --preflight-only --preflight-out "$RUN/preflight_oracle70_manual.json"
+python w5_lcc_eval_v2.py --model "$M3" \
+  --sample results/lcc_expand/selected_270/test_200/sample.jsonl \
+  --no-annotations --out "$RUN/_preflight_unused" \
+  --preflight-only --preflight-out "$RUN/preflight_test200_manual.json"
 
 # 先跑 Oracle70（3B + 7B）；也可以两个阶段一起跑
 python w5_expand_runner.py --run-dir "$RUN" --models 3b 7b --stage oracle70
@@ -114,9 +137,15 @@ tail -f "$RUN/runner_stdout.log"
 
 Runner 会：
 
-- 先运行 `w5_lcc_audit.py`，要求 `status=ok`；
+- 把审计输出写到 `$RUN/audit_report.json`（不修改 git 跟踪的
+  `manifests/lcc/LCC_Expand_Audit.json`），要求 `status=ok` 且 `file_sha256`
+  与提交的参考审计一致；Linux 上的 CSV/JSON 行尾差异不会导致误判；
+- GPU 前对每个 stage 运行 `w5_lcc_eval_v2.py --preflight-only`：
+  只要出现 `tokenization_boundary_mismatch`、`remote_map` 行数不一致、annotation
+  错误或任意 skipped，就直接退出，不会等到 GPU 跑完才在收尾报错；
 - 锁定配置文件并写入 `$RUN/run_manifest.json`（含 config 哈希、git commit、模型路径、
-  版本、命令、审计信息）；
+  版本、命令、审计与预检信息）；分阶段多次调用时，之前会话保存在
+  `run_manifest.json` 的 `history` 中，不会互相抹掉；
 - 校验每个运行的实例数、条件数和逐题记录数（Oracle70 2,170；Test200 5,800）；
 - 自动运行 `w5_reaggregate.py`，写出 `reports/summary_by_subset.csv` 和
   `reports/paired_nll.csv`；
@@ -131,12 +160,20 @@ $RUN/
   oracle70_7b/
   baseline_test200_3b/
   baseline_test200_7b/
+  audit_report.json
   audit.log
+  preflight_oracle70.json
+  preflight_baseline_test200.json
   run_manifest.json
 ```
+
+如果实验室模型路径不是默认的 `M3` / `M7`，可用
+`--model-path 3b=/path/to/model --model-path 7b=/path/to/model` 覆盖；
+`--model-path` 是通用接口，后续增加新模型键不需要改 runner 的参数缩写。
 
 ## 5. 运行位置
 
 3B、7B 的 Oracle70 与基线实验都应在实验室机器上运行；本机不做模型推理。
-如果实验室还没有 `results/lcc_expand/selected_270/` 下的原始 `sample.jsonl`，
-先按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 生成并核对 manifest 哈希。
+如果实验室还没有审计所需的 4 份原始 `sample.jsonl`（dev30、annotate70、test200、
+selected270），先按 [LCC_EXPANSION_ZH.md](LCC_EXPANSION_ZH.md) 准备并核对 manifest 哈希；
+只想跳过审计时可给 runner 加 `--skip-audit`（GPU 前的 stage 预检仍会执行）。

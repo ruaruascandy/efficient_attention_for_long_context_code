@@ -2,6 +2,19 @@
   "config_id": "lcc_expand_v1",
   "description": "Frozen configuration for the expanded LCC evaluation: Oracle70 on the 70 annotated rows and annotation-free baselines on the 200-row test split.",
   "audit_report": "manifests/lcc/LCC_Expand_Audit.json",
+  "audit_required_files": [
+    "../week4/results/lcc_sample_30/sample.jsonl",
+    "../week4/annotations/lcc/LCC_Sample_Verification_ZH.csv",
+    "../week4/manifests/lcc/LCC_Sample_Manifest.json",
+    "results/lcc_expand/selected_270/annotate_70/sample.jsonl",
+    "results/lcc_expand/selected_270/test_200/sample.jsonl",
+    "results/lcc_expand/selected_270/selected_270/sample.jsonl",
+    "annotations/lcc/LCC_Oracle70_Annotations_EN.csv",
+    "annotations/lcc/LCC_Oracle70_Annotations_ZH.csv",
+    "manifests/lcc/LCC_Expand_Annotate70_Manifest.json",
+    "manifests/lcc/LCC_Expand_Test200_Manifest.json",
+    "manifests/lcc/LCC_Expand_Selected270_Manifest.json"
+  ],
   "common": {
     "methods": ["lexical_v2", "distance", "learned"],
     "budgets": [64, 128],

@@ -6,9 +6,11 @@ Checks:
   * each manifest matches the local sample file (indices + context SHA-256);
   * Oracle70 annotations cover all 70 rows, use valid labels and in-range evidence;
   * EN and ZH annotations agree on every label/evidence field.
+  * evaluator admission checks pass: encode(ctx+gt)==encode(ctx)+encode(gt),
+    remote_map line count, and the 12,288-token limit (CPU only).
 
 The raw LCC contexts are local and ignored by git; this report contains only
-indices, counts, hashes and issue descriptions.
+indices, counts, LF-normalised hashes and issue descriptions.
 """
 from __future__ import annotations
 
@@ -19,7 +21,7 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from w5_common import W4, W5, read_jsonl, relpath, sha256_text, write_json
+from w5_common import W4, W5, core, read_jsonl, relpath, sha256_text, write_json
 import lcc_coverage as C
 import lcc_rank_data as R4
 
@@ -43,10 +45,47 @@ def _sha_file(path: Path) -> str | None:
         return None
     import hashlib
     h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
+    # Canonicalise CRLF/CR to LF so Windows and Linux checkouts hash the same.
+    raw = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    h.update(raw)
     return h.hexdigest()
+
+
+def _tokenization_check(rows: list[dict], tok, window: int = 64,
+                        max_tokens: int = 12288) -> dict:
+    """Match the evaluator's row-admission checks before any GPU work."""
+    import w5_lcc_eval_v2 as L2
+
+    errors = []
+    totals = []
+    for row in rows:
+        idx = int(row["index"])
+        ctx, gt = row["context"], row["gt"]
+        lines = ctx.splitlines()
+        try:
+            ctx_ids, tgt_ids, boundary = L2.split_target(tok, ctx, gt)
+            if not ctx_ids or not tgt_ids:
+                errors.append(f"index {idx}: empty context or target")
+                continue
+            total = len(ctx_ids) + len(tgt_ids)
+            totals.append(total)
+            if boundary:
+                errors.append(f"index {idx}: tokenization boundary mismatch "
+                              "(encode(ctx+gt) != encode(ctx)+encode(gt))")
+            if max_tokens and total > max_tokens:
+                errors.append(f"index {idx}: {total} tokens > max_tokens={max_tokens}")
+            remote = L2.remote_map(tok, ctx, len(ctx_ids), window)
+            if len(remote) != len(lines):
+                errors.append(f"index {idx}: remote_map lines {len(remote)} "
+                              f"!= context lines {len(lines)}")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"index {idx}: {type(exc).__name__}: {exc}")
+    return {
+        "n": len(rows), "window": window, "max_tokens": max_tokens,
+        "errors": errors,
+        "total_tokens": {"min": min(totals) if totals else None,
+                         "max": max(totals) if totals else None},
+    }
 
 
 def norm_context(text: str) -> str:
@@ -244,7 +283,20 @@ def main() -> int:
     ap.add_argument("--out", type=Path,
                     default=W5 / "manifests" / "lcc" / "LCC_Expand_Audit.json")
     ap.add_argument("--shingle-lines", type=int, default=20)
+    ap.add_argument("--skip-tokenization", action="store_true")
     a = ap.parse_args()
+
+    required = [
+        a.dev_sample, a.dev_annotations, a.dev_manifest,
+        a.root / "annotate_70" / "sample.jsonl",
+        a.root / "test_200" / "sample.jsonl",
+        a.root / "selected_270" / "sample.jsonl",
+        a.annotations_en, a.annotations_zh,
+        a.annotate_manifest, a.test_manifest, a.selected_manifest,
+    ]
+    missing = [str(p) for p in required if not p.exists()]
+    if missing:
+        raise SystemExit("audit input file(s) missing:\n  " + "\n  ".join(missing))
 
     datasets = {
         "dev_30": read_jsonl(a.dev_sample),
@@ -305,6 +357,14 @@ def main() -> int:
     for diff in translation["label_differences"]:
         errors.append(f"EN/ZH annotation labels differ: {diff}")
 
+    tokenization = {}
+    if not a.skip_tokenization:
+        tok = core.load_tokenizer()
+        for name in ("dev_30", "annotate_70", "test_200"):
+            check = _tokenization_check(datasets[name], tok)
+            tokenization[name] = check
+            errors.extend(f"{name} evaluator preflight: {x}" for x in check["errors"])
+
     report = {
         "status": "ok" if not errors else "failed",
         "root": relpath(a.root),
@@ -329,6 +389,7 @@ def main() -> int:
         "manifests": manifests,
         "annotations": anns,
         "annotations_translation": translation,
+        "evaluator_compatibility": tokenization,
         "errors": errors,
         "warnings": warnings,
     }

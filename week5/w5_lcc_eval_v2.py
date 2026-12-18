@@ -342,7 +342,13 @@ def main() -> int:
                     choices=["bfloat16", "float16", "float32"])
     ap.add_argument("--attn", default="sdpa", choices=["sdpa", "eager"])
     ap.add_argument("--trust-remote-code", action="store_true")
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--random-seeds", type=int, nargs="+", default=[11, 29, 47],
+                    help="seeds for matched random controls")
+    ap.add_argument("--preflight-only", action="store_true",
+                    help="validate rows/annotations/conditions on CPU and exit before loading the model")
+    ap.add_argument("--preflight-out", type=Path, default=None,
+                    help="optional JSON output for --preflight-only")
+    ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
 
     methods = [m.strip() for m in a.methods.split(",") if m.strip()]
@@ -357,6 +363,10 @@ def main() -> int:
                          "and variants including fwd_first4")
     if "learned" in methods and not a.ranker.exists():
         raise SystemExit(f"learned method needs ranker JSON: {a.ranker}")
+    if not a.preflight_only and a.out is None:
+        raise SystemExit("--out is required unless --preflight-only is used")
+    if not a.random_seeds:
+        raise SystemExit("--random-seeds must not be empty")
     ranker = W5C.load_ranker(a.ranker) if "learned" in methods else None
     tok = M5.load_tokenizer(a.model, a.tokenizer, a.trust_remote_code)
     rows_all = read_jsonl(a.sample)
@@ -447,6 +457,59 @@ def main() -> int:
     print(f"selected {len(rows)} rows (annotated={n_annotated}, "
           f"unannotated={n_unannotated}); skipped {len(skipped)}", flush=True)
 
+    if a.preflight_only:
+        from collections import Counter
+        from w5_common import write_json
+
+        cond_dist: Counter = Counter()
+        cond_labels: dict[str, int] = {}
+        errors = []
+        for r, ctx_ids, tgt_ids, remote in rows:
+            idx = int(r["index"])
+            try:
+                prep = W5C.prepare_context(tok, r["context"], a.local_tokens,
+                                           remote_positions=remote)
+                conditions = conditions_v2(
+                    prep, remote, len(ctx_ids), r, ranker, methods,
+                    a.budgets, a.variants, a.window,
+                    seeds=tuple(a.random_seeds),
+                    annotated=bool(r.get("annotated", True)))
+                if include_patterns or exclude_patterns:
+                    conditions = [
+                        c for c in conditions
+                        if (not include_patterns
+                            or any(p.search(condition_label(c)) for p in include_patterns))
+                        and not any(p.search(condition_label(c)) for p in exclude_patterns)
+                    ]
+                if not conditions:
+                    errors.append(f"index {idx}: condition filter left no conditions")
+                cond_dist[len(conditions)] += 1
+                for c in conditions:
+                    label = condition_label(c)
+                    cond_labels[label] = cond_labels.get(label, 0) + 1
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"index {idx}: {type(exc).__name__}: {exc}")
+        report = {
+            "protocol_version": "week5_v2",
+            "sample": str(a.sample),
+            "annotations": None if a.no_annotations else str(a.annotations),
+            "n_rows": len(rows),
+            "n_annotated": n_annotated,
+            "n_unannotated": n_unannotated,
+            "skipped": skipped,
+            "skipped_by_reason": dict(Counter(x["reason"] for x in skipped)),
+            "condition_count_distribution": {str(k): v for k, v in sorted(cond_dist.items())},
+            "condition_labels": sorted(cond_labels),
+            "condition_row_counts": dict(sorted(cond_labels.items())),
+            "random_seeds": a.random_seeds,
+            "errors": errors,
+            "ok": not skipped and not errors,
+        }
+        if a.preflight_out is not None:
+            write_json(a.preflight_out, report)
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report["ok"] else 1
+
     model, device, layers = M5.load_model(
         a.model, dtype=a.dtype, attn=a.attn, adapter=a.adapter,
         trust_remote_code=a.trust_remote_code)
@@ -464,6 +527,7 @@ def main() -> int:
             conditions = conditions_v2(
                 prep, remote, len(ctx_ids), r, ranker, methods,
                 a.budgets, a.variants, a.window,
+                seeds=tuple(a.random_seeds),
                 annotated=bool(r.get("annotated", True)))
             if include_patterns or exclude_patterns:
                 conditions = [
@@ -562,7 +626,7 @@ def main() -> int:
         "dtype": a.dtype, "attn": a.attn, "command": " ".join(
             [Path(sys.executable).name] + sys.argv),
         "candidate_protocol": "fixed_prefix_remote_positions_[4,cut)",
-        "random_seeds": [11, 29, 47],
+        "random_seeds": a.random_seeds,
         "methods": methods, "budgets": a.budgets, "variants": a.variants,
         "window": a.window, "local_tokens": a.local_tokens, "score": a.score,
         "max_tokens": a.max_tokens, "instances": len(rows),

@@ -58,6 +58,7 @@ python w5_lcc_expand.py \
 - 排除重复 index / 重复 context / 20 行 shingle 近似重复；
 - 无效样本：空白 context/target、多行 target（除非显式允许）；
 - 长度检查：context ≥ 20 行、≥ 256 Qwen tokens，context+target ≤ 12,288 tokens，target ≤ 500 chars 且 ≤ 256 tokens。
+- 评估器兼容性前置检查：`encode(ctx+gt) == encode(ctx)+encode(gt)`，且 `remote_map` 行数与 context 行数一致（与 `w5_lcc_eval_v2.py` 的准入条件一致）。
 
 本次 500 候选的实际过滤结果：
 
@@ -119,6 +120,7 @@ python w5_lcc_audit.py --out manifests/lcc/LCC_Expand_Audit.json
 - 68 条非 docstring 行都有非空证据，2 条 docstring 行为空证据；
 - 所有 evidence line 均在 context 行号范围内；copyable=yes 的证据均包含目标行；
 - EN 与 ZH 的标签、证据行、reviewer、date 等字段完全一致。
+- 审计同时检查 dev30 / annotate70 / test200 的 tokenization boundary、`remote_map` 行数与 12,288 token 上限，全部通过；CSV 文件哈希对 CRLF/LF 做归一化。
 
 下一步的 Oracle70 与 3B/7B 基线实验配置见
 [LCC_ORACLE70_BASELINE_ZH.md](LCC_ORACLE70_BASELINE_ZH.md)。
