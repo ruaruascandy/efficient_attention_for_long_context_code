@@ -151,7 +151,10 @@ Runner 会：
 - 自动运行 `w5_reaggregate.py`，写出 `reports/summary_by_subset.csv` 和
   `reports/paired_nll.csv`；
 - 已完成输出会跳过；已有完整评估但尚未汇总时复用评估并补汇总；半成品输出需换新
-  `RUN` 或显式 `--force`。
+  `RUN` 或显式 `--force`；
+- 如果 `per_item.csv` 已完整写完但 `metrics.json` / `summary.csv` 在收尾阶段失败，
+  重跑 runner 会自动调用 `w5_lcc_eval_v2.py --finalize-only` 重建元数据和汇总，
+  **不需要重新跑模型**（`per_item.csv` 记录数必须等于预期值）。
 
 输出结构：
 

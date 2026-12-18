@@ -168,8 +168,16 @@ def build_reagg_cmd(cfg: dict, stage: dict, out: Path, python: str) -> list[str]
 
 def complete(out: Path) -> bool:
     return all((out / p).exists() for p in (
-        "metrics.json", "per_item.csv",
+        "metrics.json", "summary.csv", "per_item.csv",
         "reports/summary_by_subset.csv", "reports/paired_nll.csv"))
+
+
+def per_item_records(out: Path) -> int:
+    path = out / "per_item.csv"
+    if not path.exists():
+        return -1
+    with path.open(encoding="utf-8", newline="") as fh:
+        return sum(1 for _ in csv.DictReader(fh))
 
 
 def check_metrics(out: Path, stage: dict) -> dict:
@@ -328,6 +336,7 @@ def main() -> int:
                                         str(preflight_out)]
             plans.append({"stage": name, "model": model_key, "out": str(out),
                           "eval_cmd": eval_cmd, "reagg_cmd": reagg_cmd,
+                          "finalize_cmd": eval_cmd + ["--finalize-only"],
                           "preflight_cmd": preflight_cmd,
                           "preflight_out": str(preflight_out)})
     if a.dry_run:
@@ -430,16 +439,26 @@ def main() -> int:
                         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
                         encoding="utf-8")
                     continue
-                if not (out / "metrics.json").exists():
-                    raise SystemExit(
-                        f"partial/incomplete output exists: {out}; use a new RUN or --force")
+                if not ((out / "metrics.json").exists() and (out / "summary.csv").exists()):
+                    expected = stage.get("expected_records")
+                    got = per_item_records(out)
+                    if expected is None or got != int(expected):
+                        raise SystemExit(
+                            f"partial/incomplete output exists: {out} "
+                            f"(per_item records={got}, expected={expected}); "
+                            "use a new RUN or --force")
+                    print(f"[finalize] {out / 'per_item.csv'} contains {got} records; "
+                          "rebuilding metrics.json/summary.csv")
             if out.exists() and a.force:
                 shutil.rmtree(out)
 
             log_path = out / "run.log"
-            if (out / "metrics.json").exists() and not a.force:
+            if (out / "metrics.json").exists() and (out / "summary.csv").exists() and not a.force:
                 print(f"[reuse eval] {out / 'metrics.json'} exists")
                 eval_rc = 0
+            elif (out / "per_item.csv").exists() and stage.get("expected_records") is not None \
+                    and per_item_records(out) == int(stage["expected_records"]):
+                eval_rc = run_logged(plan["finalize_cmd"], log_path)
             else:
                 eval_rc = run_logged(plan["eval_cmd"], log_path)
             if eval_rc != 0:

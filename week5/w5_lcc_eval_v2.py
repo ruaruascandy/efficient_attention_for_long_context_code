@@ -306,6 +306,98 @@ def paired_nll(rows: list[dict], baseline_label: str = "baseline:full") -> list[
     return out
 
 
+def write_summary_csv(out: Path, groups: list[dict]) -> None:
+    with (out / "summary.csv").open("w", newline="", encoding="utf-8") as fh:
+        flat = []
+        for g in groups:
+            flat.append({"mask": g["group"][0], "method": g["group"][1],
+                         "budget": g["group"][2], "variant": g["group"][3],
+                         **{k: v for k, v in g.items() if k != "group"}})
+        if not flat:
+            return
+        fields = []
+        for row in flat:
+            for key in row:
+                if key not in fields:
+                    fields.append(key)
+        wr = csv.DictWriter(fh, fieldnames=fields)
+        wr.writeheader()
+        wr.writerows(flat)
+
+
+def finalize_from_per_item(a, methods: list[str]) -> int:
+    """Rebuild metrics.json and summary.csv from an existing per_item.csv.
+
+    This is used to salvage an expensive completed evaluation when writing
+    metrics failed after per_item.csv had already been written.  No model or
+    tokenizer is loaded and no per-item result is changed.
+    """
+    if a.out is None:
+        raise SystemExit("--out is required with --finalize-only")
+    per_path = a.out / "per_item.csv"
+    if not per_path.exists():
+        raise SystemExit(f"cannot finalize: missing {per_path}")
+    with per_path.open(encoding="utf-8", newline="") as fh:
+        per_item = list(csv.DictReader(fh))
+    if not per_item:
+        raise SystemExit(f"cannot finalize: empty {per_path}")
+    groups = aggregate_rows(
+        per_item, lambda r: (r["mask"], r["method"], r["budget"], r["variant"]))
+    ann_by_index = {}
+    for row in per_item:
+        idx = int(row["index"])
+        if idx not in ann_by_index:
+            ann_by_index[idx] = str(row.get("annotated", "")).strip().lower() in (
+                "true", "1", "yes")
+    instances = len(ann_by_index)
+    n_annotated = sum(1 for v in ann_by_index.values() if v)
+    n_unannotated = instances - n_annotated
+    condition_labels = sorted({r["condition_label"] for r in per_item})
+    summary = {
+        "protocol_version": "week5_v2",
+        "protocol_variant": ("unannotated" if n_annotated == 0 else
+                             "annotated" if n_unannotated == 0 else
+                             "mixed_optional"),
+        "finalized_from_per_item": True,
+        "sample": str(a.sample),
+        "annotations": None if a.no_annotations else str(a.annotations),
+        "sample_sha256": sha256_file(a.sample) if a.sample.exists() else None,
+        "annotations_sha256": (sha256_file(a.annotations)
+                               if not a.no_annotations and a.annotations.exists() else None),
+        "ranker": str(a.ranker) if "learned" in methods else None,
+        "ranker_sha256": (sha256_file(a.ranker)
+                          if "learned" in methods and a.ranker.exists() else None),
+        "ranker_version": (a.ranker.name if "learned" in methods else None),
+        "model": a.model, "adapter": a.adapter, "tokenizer": a.tokenizer,
+        "dtype": a.dtype, "attn": a.attn, "command": " ".join(
+            [Path(sys.executable).name] + sys.argv),
+        "candidate_protocol": "fixed_prefix_remote_positions_[4,cut)",
+        "random_seeds": a.random_seeds,
+        "methods": methods, "budgets": a.budgets, "variants": a.variants,
+        "window": a.window, "local_tokens": a.local_tokens, "score": a.score,
+        "max_tokens": a.max_tokens, "instances": instances,
+        "n_annotated": n_annotated, "n_unannotated": n_unannotated,
+        "require_annotations": a.require_annotations,
+        "condition_include": a.condition_include,
+        "condition_exclude": a.condition_exclude,
+        "condition_labels": condition_labels,
+        "skipped": [],
+        "skipped_note": ("skipped list was not persisted before the original "
+                         "metrics write failed; preflight enforces skipped==0"),
+        "seconds": round(sum(float(r.get("seconds") or 0) for r in per_item), 1),
+        "layers": None, "device": None,
+        "conditions": groups,
+        "paired_nll_vs_full": paired_nll(per_item),
+    }
+    write_json(a.out / "metrics.json", summary)
+    write_summary_csv(a.out, groups)
+    print(f"finalized {a.out} from {len(per_item)} per-item rows; "
+          f"instances={instances}, conditions={len(condition_labels)}")
+    print(json.dumps({k: summary[k] for k in
+                      ("instances", "seconds", "skipped")}, indent=2))
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -348,6 +440,8 @@ def main() -> int:
                     help="validate rows/annotations/conditions on CPU and exit before loading the model")
     ap.add_argument("--preflight-out", type=Path, default=None,
                     help="optional JSON output for --preflight-only")
+    ap.add_argument("--finalize-only", action="store_true",
+                    help="rebuild metrics.json/summary.csv from an existing per_item.csv; no model load")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
 
@@ -361,6 +455,10 @@ def main() -> int:
     if "distance" not in methods or "fwd_first4" not in a.variants:
         raise SystemExit("w5_lcc_eval_v2.py requires methods including distance "
                          "and variants including fwd_first4")
+    if a.preflight_only and a.finalize_only:
+        raise SystemExit("--preflight-only and --finalize-only are mutually exclusive")
+    if a.finalize_only:
+        return finalize_from_per_item(a, methods)
     if "learned" in methods and not a.ranker.exists():
         raise SystemExit(f"learned method needs ranker JSON: {a.ranker}")
     if not a.preflight_only and a.out is None:
@@ -459,7 +557,6 @@ def main() -> int:
 
     if a.preflight_only:
         from collections import Counter
-        from w5_common import write_json
 
         cond_dist: Counter = Counter()
         cond_labels: dict[str, int] = {}
