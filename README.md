@@ -36,6 +36,7 @@ Week 5 starts from the Week 4 next steps. The original 3B/7B results are
 committed; after external review, the corrected v2 protocol is implemented:
 
 - [Week 5 README](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/README.md)
+- [Week 5 experimental report (English)](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/Week5_Experimental_Report_EN.md) · [Week 5 实验报告（中文）](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/Week5_Experimental_Report_ZH.md)
 - [Week 5 experimental plan (English)](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/WEEK5_PLAN_EN.md)
 - [Week 5 实验计划（中文）](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/WEEK5_PLAN_ZH.md)
 - [Week 5 lab runbook](https://github.com/ruaruascandy/efficient_attention_for_long_context_code/blob/week5/week5/docs/runbooks/LAB_SETUP_ZH.md)

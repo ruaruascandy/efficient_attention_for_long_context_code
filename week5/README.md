@@ -15,7 +15,7 @@ The original `088a986` protocol had known measurement errors (legacy PPL averagi
 - updated `w5_candidates.py`, `w5_masks.py`, and `w5_cross_eval.py` (remote positions, `pin_context`, d/p/query axis statistics, program-level and layout-paired summaries);
 - `w5_reaggregate.py`: CPU-only re-aggregation of old per-item CSVs (mean NLL, macro PPL, corpus PPL, legacy item-PPL).
 
-The original `w5_hard.py`, `w5_lcc_eval.py`, and committed `results/` remain as the diagnostic record of the pre-correction protocol. Full implementation instructions are in the [correction guide](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md).
+The original `w5_hard.py`, `w5_lcc_eval.py`, and committed `results/` remain as the diagnostic record of the pre-correction protocol. Full implementation instructions are in the [correction guide](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_EN.md) ([中文](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)).
 
 ### What is implemented
 
@@ -29,11 +29,12 @@ Shared helpers are in `w5_common.py`; unit tests are in `test_week5.py`. The mas
 
 ### Start here
 
-- [Week 5 correction guide (Chinese)](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
-- [LCC expansion dataset (30 dev + 70 annotate + 200 test)](docs/LCC_EXPANSION_ZH.md)
-- [Oracle70 and 3B/7B baseline run configuration](docs/LCC_ORACLE70_BASELINE_ZH.md)
+- [Week 5 correction guide (English)](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_EN.md) · [Week 5 实验修正指南（中文）](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
+- [Week 5 experimental report (English)](docs/Week5_Experimental_Report_EN.md) · [Week 5 实验报告（中文）](docs/Week5_Experimental_Report_ZH.md)
+- [LCC expansion dataset (English)](docs/LCC_EXPANSION_EN.md) · [LCC 数据集扩充说明（中文）](docs/LCC_EXPANSION_ZH.md)
+- [Oracle70 and 3B/7B baseline configuration (English)](docs/LCC_ORACLE70_BASELINE_EN.md) · [Oracle70 与 3B/7B 基线实验配置（中文）](docs/LCC_ORACLE70_BASELINE_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
-- [Lab runbook (Chinese, all commands)](docs/runbooks/LAB_SETUP_ZH.md)
+- [Lab runbook (English, all commands)](docs/runbooks/LAB_SETUP_EN.md) · [实验室运行手册（中文，全部命令）](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 - Dependency benchmark manifest generated from the 24 reviewed non-copy rows: `manifests/lcc/W5_Dependency_Benchmark_Dev.json`
 
@@ -114,11 +115,12 @@ Week 5 按 [Week 4 中文总结](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 
 ### 从这里开始
 
-- [Week 5 实验修正指南](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
-- [LCC 数据集扩充说明（30 dev + 70 annotate + 200 test）](docs/LCC_EXPANSION_ZH.md)
-- [Oracle70 与 3B/7B 基线实验配置](docs/LCC_ORACLE70_BASELINE_ZH.md)
+- [Week 5 correction guide (English)](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_EN.md) · [Week 5 实验修正指南（中文）](docs/WEEK5_EXPERIMENT_CORRECTION_GUIDE_ZH.md)
+- [Week 5 experimental report (English)](docs/Week5_Experimental_Report_EN.md) · [Week 5 实验报告（中文）](docs/Week5_Experimental_Report_ZH.md)
+- [LCC expansion dataset (English)](docs/LCC_EXPANSION_EN.md) · [LCC 数据集扩充说明（中文）](docs/LCC_EXPANSION_ZH.md)
+- [Oracle70 and 3B/7B baseline configuration (English)](docs/LCC_ORACLE70_BASELINE_EN.md) · [Oracle70 与 3B/7B 基线实验配置（中文）](docs/LCC_ORACLE70_BASELINE_ZH.md)
 - [Week 5 plan (English)](docs/WEEK5_PLAN_EN.md) · [Week 5 实验计划（中文）](docs/WEEK5_PLAN_ZH.md)
-- [实验室运行手册（中文，全部命令）](docs/runbooks/LAB_SETUP_ZH.md)
+- [Lab runbook (English, all commands)](docs/runbooks/LAB_SETUP_EN.md) · [实验室运行手册（中文，全部命令）](docs/runbooks/LAB_SETUP_ZH.md)
 - [Week 4 summary (English)](../week4/docs/summary/WEEK4_WORK_SUMMARY_EN.md) · [Week 4 总结（中文）](../week4/docs/summary/WEEK4_WORK_SUMMARY_ZH.md)
 - 由 24 条人工核验非复制行生成的依赖 benchmark manifest：`manifests/lcc/W5_Dependency_Benchmark_Dev.json`
 
