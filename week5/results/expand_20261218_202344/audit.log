@@ -1,0 +1,42 @@
+$ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_audit.py --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json
+{
+  "status": "ok",
+  "rows": {
+    "dev_30": 30,
+    "annotate_70": 70,
+    "test_200": 200,
+    "selected_270": 270
+  },
+  "errors": [],
+  "warnings": [],
+  "out": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json"
+}
+[exit 0]
+$ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_audit.py --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json
+{
+  "status": "ok",
+  "rows": {
+    "dev_30": 30,
+    "annotate_70": 70,
+    "test_200": 200,
+    "selected_270": 270
+  },
+  "errors": [],
+  "warnings": [],
+  "out": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json"
+}
+[exit 0]
+$ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_audit.py --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json
+{
+  "status": "ok",
+  "rows": {
+    "dev_30": 30,
+    "annotate_70": 70,
+    "test_200": 200,
+    "selected_270": 270
+  },
+  "errors": [],
+  "warnings": [],
+  "out": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json"
+}
+[exit 0]

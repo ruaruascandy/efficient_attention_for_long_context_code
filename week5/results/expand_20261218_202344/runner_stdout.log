@@ -1,0 +1,266 @@
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_audit.py --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json
+{
+  "status": "ok",
+  "rows": {
+    "dev_30": 30,
+    "annotate_70": 70,
+    "test_200": 200,
+    "selected_270": 270
+  },
+  "errors": [],
+  "warnings": [],
+  "out": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json"
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /user/HS400/yc01972/models/qwen25coder3b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/annotate_70/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_3b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --annotations /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv --require-annotations --preflight-only --preflight-out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/preflight_oracle70.json
+selected 70 rows (annotated=70, unannotated=0); skipped 0
+{
+  "protocol_version": "week5_v2",
+  "sample": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/annotate_70/sample.jsonl",
+  "annotations": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv",
+  "n_rows": 70,
+  "n_annotated": 70,
+  "n_unannotated": 0,
+  "skipped": [],
+  "skipped_by_reason": {},
+  "condition_count_distribution": {
+    "31": 70
+  },
+  "condition_labels": [
+    "baseline:full",
+    "baseline:local_global=128:first:4",
+    "baseline:local_global=192:first:4",
+    "baseline:local_global=64:first:4",
+    "baseline:window=128",
+    "baseline:window=192",
+    "baseline:window=64",
+    "distance|b128|fwd",
+    "distance|b128|fwd_first4",
+    "distance|b64|fwd",
+    "distance|b64|fwd_first4",
+    "learned|b128|fwd",
+    "learned|b128|fwd_first4",
+    "learned|b64|fwd",
+    "learned|b64|fwd_first4",
+    "lexical_v2|b128|fwd",
+    "lexical_v2|b128|fwd_first4",
+    "lexical_v2|b64|fwd",
+    "lexical_v2|b64|fwd_first4",
+    "oracle_lines|b128|fwd_first4",
+    "oracle_lines|b64|fwd_first4",
+    "pinned64_first4|b0|fwd_first4",
+    "pinned64|b0|fwd",
+    "random_match_s11|b128|fwd_first4",
+    "random_match_s11|b64|fwd_first4",
+    "random_match_s29|b128|fwd_first4",
+    "random_match_s29|b64|fwd_first4",
+    "random_match_s47|b128|fwd_first4",
+    "random_match_s47|b64|fwd_first4",
+    "recent_match|b128|fwd_first4",
+    "recent_match|b64|fwd_first4"
+  ],
+  "condition_row_counts": {
+    "baseline:full": 70,
+    "baseline:local_global=128:first:4": 70,
+    "baseline:local_global=192:first:4": 70,
+    "baseline:local_global=64:first:4": 70,
+    "baseline:window=128": 70,
+    "baseline:window=192": 70,
+    "baseline:window=64": 70,
+    "distance|b128|fwd": 70,
+    "distance|b128|fwd_first4": 70,
+    "distance|b64|fwd": 70,
+    "distance|b64|fwd_first4": 70,
+    "learned|b128|fwd": 70,
+    "learned|b128|fwd_first4": 70,
+    "learned|b64|fwd": 70,
+    "learned|b64|fwd_first4": 70,
+    "lexical_v2|b128|fwd": 70,
+    "lexical_v2|b128|fwd_first4": 70,
+    "lexical_v2|b64|fwd": 70,
+    "lexical_v2|b64|fwd_first4": 70,
+    "oracle_lines|b128|fwd_first4": 70,
+    "oracle_lines|b64|fwd_first4": 70,
+    "pinned64_first4|b0|fwd_first4": 70,
+    "pinned64|b0|fwd": 70,
+    "random_match_s11|b128|fwd_first4": 70,
+    "random_match_s11|b64|fwd_first4": 70,
+    "random_match_s29|b128|fwd_first4": 70,
+    "random_match_s29|b64|fwd_first4": 70,
+    "random_match_s47|b128|fwd_first4": 70,
+    "random_match_s47|b64|fwd_first4": 70,
+    "recent_match|b128|fwd_first4": 70,
+    "recent_match|b64|fwd_first4": 70
+  },
+  "random_seeds": [
+    11,
+    29,
+    47
+  ],
+  "errors": [],
+  "ok": true
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /user/HS400/yc01972/models/qwen25coder3b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/test_200/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_3b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --no-annotations --preflight-only --preflight-out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/preflight_baseline_test200.json
+selected 200 rows (annotated=0, unannotated=200); skipped 0
+{
+  "protocol_version": "week5_v2",
+  "sample": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/test_200/sample.jsonl",
+  "annotations": null,
+  "n_rows": 200,
+  "n_annotated": 0,
+  "n_unannotated": 200,
+  "skipped": [],
+  "skipped_by_reason": {},
+  "condition_count_distribution": {
+    "29": 200
+  },
+  "condition_labels": [
+    "baseline:full",
+    "baseline:local_global=128:first:4",
+    "baseline:local_global=192:first:4",
+    "baseline:local_global=64:first:4",
+    "baseline:window=128",
+    "baseline:window=192",
+    "baseline:window=64",
+    "distance|b128|fwd",
+    "distance|b128|fwd_first4",
+    "distance|b64|fwd",
+    "distance|b64|fwd_first4",
+    "learned|b128|fwd",
+    "learned|b128|fwd_first4",
+    "learned|b64|fwd",
+    "learned|b64|fwd_first4",
+    "lexical_v2|b128|fwd",
+    "lexical_v2|b128|fwd_first4",
+    "lexical_v2|b64|fwd",
+    "lexical_v2|b64|fwd_first4",
+    "pinned64_first4|b0|fwd_first4",
+    "pinned64|b0|fwd",
+    "random_match_s11|b128|fwd_first4",
+    "random_match_s11|b64|fwd_first4",
+    "random_match_s29|b128|fwd_first4",
+    "random_match_s29|b64|fwd_first4",
+    "random_match_s47|b128|fwd_first4",
+    "random_match_s47|b64|fwd_first4",
+    "recent_match|b128|fwd_first4",
+    "recent_match|b64|fwd_first4"
+  ],
+  "condition_row_counts": {
+    "baseline:full": 200,
+    "baseline:local_global=128:first:4": 200,
+    "baseline:local_global=192:first:4": 200,
+    "baseline:local_global=64:first:4": 200,
+    "baseline:window=128": 200,
+    "baseline:window=192": 200,
+    "baseline:window=64": 200,
+    "distance|b128|fwd": 200,
+    "distance|b128|fwd_first4": 200,
+    "distance|b64|fwd": 200,
+    "distance|b64|fwd_first4": 200,
+    "learned|b128|fwd": 200,
+    "learned|b128|fwd_first4": 200,
+    "learned|b64|fwd": 200,
+    "learned|b64|fwd_first4": 200,
+    "lexical_v2|b128|fwd": 200,
+    "lexical_v2|b128|fwd_first4": 200,
+    "lexical_v2|b64|fwd": 200,
+    "lexical_v2|b64|fwd_first4": 200,
+    "pinned64_first4|b0|fwd_first4": 200,
+    "pinned64|b0|fwd": 200,
+    "random_match_s11|b128|fwd_first4": 200,
+    "random_match_s11|b64|fwd_first4": 200,
+    "random_match_s29|b128|fwd_first4": 200,
+    "random_match_s29|b64|fwd_first4": 200,
+    "random_match_s47|b128|fwd_first4": 200,
+    "random_match_s47|b64|fwd_first4": 200,
+    "recent_match|b128|fwd_first4": 200,
+    "recent_match|b64|fwd_first4": 200
+  },
+  "random_seeds": [
+    11,
+    29,
+    47
+  ],
+  "errors": [],
+  "ok": true
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /user/HS400/yc01972/models/qwen25coder3b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/annotate_70/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_3b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --annotations /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv --require-annotations
+selected 70 rows (annotated=70, unannotated=0); skipped 0
+  1/70 index=11 (18s)
+  2/70 index=38 (24s)
+  3/70 index=269 (31s)
+  4/70 index=401 (37s)
+  5/70 index=432 (47s)
+  6/70 index=447 (57s)
+  7/70 index=529 (113s)
+  8/70 index=580 (120s)
+  9/70 index=788 (141s)
+  10/70 index=1347 (163s)
+  11/70 index=1361 (171s)
+  12/70 index=1451 (198s)
+  13/70 index=1473 (208s)
+  14/70 index=1516 (217s)
+  15/70 index=1631 (228s)
+  16/70 index=1665 (234s)
+  17/70 index=1669 (243s)
+  18/70 index=2106 (251s)
+  19/70 index=2410 (257s)
+  20/70 index=2507 (269s)
+  21/70 index=2517 (277s)
+  22/70 index=2524 (314s)
+  23/70 index=2839 (329s)
+  24/70 index=2869 (341s)
+  25/70 index=2917 (351s)
+  26/70 index=3070 (371s)
+  27/70 index=3186 (400s)
+  28/70 index=3859 (413s)
+  29/70 index=4055 (431s)
+  30/70 index=4619 (471s)
+  31/70 index=4718 (491s)
+  32/70 index=4719 (501s)
+  33/70 index=4767 (512s)
+  34/70 index=5111 (519s)
+  35/70 index=5236 (547s)
+  36/70 index=5460 (621s)
+  37/70 index=5734 (670s)
+  38/70 index=5874 (677s)
+  39/70 index=5909 (688s)
+  40/70 index=5947 (699s)
+  41/70 index=5994 (705s)
+  42/70 index=6134 (751s)
+  43/70 index=6282 (771s)
+  44/70 index=6398 (791s)
+  45/70 index=6411 (796s)
+  46/70 index=6422 (807s)
+  47/70 index=6448 (841s)
+  48/70 index=6499 (846s)
+  49/70 index=6501 (853s)
+  50/70 index=6628 (876s)
+  51/70 index=6768 (884s)
+  52/70 index=6948 (892s)
+  53/70 index=6995 (899s)
+  54/70 index=7386 (907s)
+  55/70 index=7717 (923s)
+  56/70 index=7796 (933s)
+  57/70 index=7800 (941s)
+  58/70 index=7874 (962s)
+  59/70 index=7906 (969s)
+  60/70 index=8112 (976s)
+  61/70 index=8395 (982s)
+  62/70 index=8739 (994s)
+  63/70 index=9025 (1001s)
+  64/70 index=9058 (1063s)
+  65/70 index=9063 (1072s)
+  66/70 index=9134 (1079s)
+  67/70 index=9192 (1085s)
+  68/70 index=9441 (1094s)
+  69/70 index=9488 (1106s)
+  70/70 index=9664 (1117s)
+Traceback (most recent call last):
+  File "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/w5_lcc_eval_v2.py", line 665, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/w5_lcc_eval_v2.py", line 643, in main
+    write_json(out / "metrics.json", summary)
+    ^^^^^^^^^^
+UnboundLocalError: cannot access local variable 'write_json' where it is not associated with a value
+evaluation failed for oracle70/3b: exit 1

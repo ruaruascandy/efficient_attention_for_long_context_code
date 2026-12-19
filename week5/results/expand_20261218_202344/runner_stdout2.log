@@ -1,0 +1,688 @@
+nohup: ignoring input
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_audit.py --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json
+{
+  "status": "ok",
+  "rows": {
+    "dev_30": 30,
+    "annotate_70": 70,
+    "test_200": 200,
+    "selected_270": 270
+  },
+  "errors": [],
+  "warnings": [],
+  "out": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/audit_report.json"
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /user/HS400/yc01972/models/qwen25coder3b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/annotate_70/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_3b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --annotations /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv --require-annotations --preflight-only --preflight-out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/preflight_oracle70.json
+selected 70 rows (annotated=70, unannotated=0); skipped 0
+{
+  "protocol_version": "week5_v2",
+  "sample": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/annotate_70/sample.jsonl",
+  "annotations": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv",
+  "n_rows": 70,
+  "n_annotated": 70,
+  "n_unannotated": 0,
+  "skipped": [],
+  "skipped_by_reason": {},
+  "condition_count_distribution": {
+    "31": 70
+  },
+  "condition_labels": [
+    "baseline:full",
+    "baseline:local_global=128:first:4",
+    "baseline:local_global=192:first:4",
+    "baseline:local_global=64:first:4",
+    "baseline:window=128",
+    "baseline:window=192",
+    "baseline:window=64",
+    "distance|b128|fwd",
+    "distance|b128|fwd_first4",
+    "distance|b64|fwd",
+    "distance|b64|fwd_first4",
+    "learned|b128|fwd",
+    "learned|b128|fwd_first4",
+    "learned|b64|fwd",
+    "learned|b64|fwd_first4",
+    "lexical_v2|b128|fwd",
+    "lexical_v2|b128|fwd_first4",
+    "lexical_v2|b64|fwd",
+    "lexical_v2|b64|fwd_first4",
+    "oracle_lines|b128|fwd_first4",
+    "oracle_lines|b64|fwd_first4",
+    "pinned64_first4|b0|fwd_first4",
+    "pinned64|b0|fwd",
+    "random_match_s11|b128|fwd_first4",
+    "random_match_s11|b64|fwd_first4",
+    "random_match_s29|b128|fwd_first4",
+    "random_match_s29|b64|fwd_first4",
+    "random_match_s47|b128|fwd_first4",
+    "random_match_s47|b64|fwd_first4",
+    "recent_match|b128|fwd_first4",
+    "recent_match|b64|fwd_first4"
+  ],
+  "condition_row_counts": {
+    "baseline:full": 70,
+    "baseline:local_global=128:first:4": 70,
+    "baseline:local_global=192:first:4": 70,
+    "baseline:local_global=64:first:4": 70,
+    "baseline:window=128": 70,
+    "baseline:window=192": 70,
+    "baseline:window=64": 70,
+    "distance|b128|fwd": 70,
+    "distance|b128|fwd_first4": 70,
+    "distance|b64|fwd": 70,
+    "distance|b64|fwd_first4": 70,
+    "learned|b128|fwd": 70,
+    "learned|b128|fwd_first4": 70,
+    "learned|b64|fwd": 70,
+    "learned|b64|fwd_first4": 70,
+    "lexical_v2|b128|fwd": 70,
+    "lexical_v2|b128|fwd_first4": 70,
+    "lexical_v2|b64|fwd": 70,
+    "lexical_v2|b64|fwd_first4": 70,
+    "oracle_lines|b128|fwd_first4": 70,
+    "oracle_lines|b64|fwd_first4": 70,
+    "pinned64_first4|b0|fwd_first4": 70,
+    "pinned64|b0|fwd": 70,
+    "random_match_s11|b128|fwd_first4": 70,
+    "random_match_s11|b64|fwd_first4": 70,
+    "random_match_s29|b128|fwd_first4": 70,
+    "random_match_s29|b64|fwd_first4": 70,
+    "random_match_s47|b128|fwd_first4": 70,
+    "random_match_s47|b64|fwd_first4": 70,
+    "recent_match|b128|fwd_first4": 70,
+    "recent_match|b64|fwd_first4": 70
+  },
+  "random_seeds": [
+    11,
+    29,
+    47
+  ],
+  "errors": [],
+  "ok": true
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /user/HS400/yc01972/models/qwen25coder3b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/test_200/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_3b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --no-annotations --preflight-only --preflight-out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/preflight_baseline_test200.json
+selected 200 rows (annotated=0, unannotated=200); skipped 0
+{
+  "protocol_version": "week5_v2",
+  "sample": "/user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/test_200/sample.jsonl",
+  "annotations": null,
+  "n_rows": 200,
+  "n_annotated": 0,
+  "n_unannotated": 200,
+  "skipped": [],
+  "skipped_by_reason": {},
+  "condition_count_distribution": {
+    "29": 200
+  },
+  "condition_labels": [
+    "baseline:full",
+    "baseline:local_global=128:first:4",
+    "baseline:local_global=192:first:4",
+    "baseline:local_global=64:first:4",
+    "baseline:window=128",
+    "baseline:window=192",
+    "baseline:window=64",
+    "distance|b128|fwd",
+    "distance|b128|fwd_first4",
+    "distance|b64|fwd",
+    "distance|b64|fwd_first4",
+    "learned|b128|fwd",
+    "learned|b128|fwd_first4",
+    "learned|b64|fwd",
+    "learned|b64|fwd_first4",
+    "lexical_v2|b128|fwd",
+    "lexical_v2|b128|fwd_first4",
+    "lexical_v2|b64|fwd",
+    "lexical_v2|b64|fwd_first4",
+    "pinned64_first4|b0|fwd_first4",
+    "pinned64|b0|fwd",
+    "random_match_s11|b128|fwd_first4",
+    "random_match_s11|b64|fwd_first4",
+    "random_match_s29|b128|fwd_first4",
+    "random_match_s29|b64|fwd_first4",
+    "random_match_s47|b128|fwd_first4",
+    "random_match_s47|b64|fwd_first4",
+    "recent_match|b128|fwd_first4",
+    "recent_match|b64|fwd_first4"
+  ],
+  "condition_row_counts": {
+    "baseline:full": 200,
+    "baseline:local_global=128:first:4": 200,
+    "baseline:local_global=192:first:4": 200,
+    "baseline:local_global=64:first:4": 200,
+    "baseline:window=128": 200,
+    "baseline:window=192": 200,
+    "baseline:window=64": 200,
+    "distance|b128|fwd": 200,
+    "distance|b128|fwd_first4": 200,
+    "distance|b64|fwd": 200,
+    "distance|b64|fwd_first4": 200,
+    "learned|b128|fwd": 200,
+    "learned|b128|fwd_first4": 200,
+    "learned|b64|fwd": 200,
+    "learned|b64|fwd_first4": 200,
+    "lexical_v2|b128|fwd": 200,
+    "lexical_v2|b128|fwd_first4": 200,
+    "lexical_v2|b64|fwd": 200,
+    "lexical_v2|b64|fwd_first4": 200,
+    "pinned64_first4|b0|fwd_first4": 200,
+    "pinned64|b0|fwd": 200,
+    "random_match_s11|b128|fwd_first4": 200,
+    "random_match_s11|b64|fwd_first4": 200,
+    "random_match_s29|b128|fwd_first4": 200,
+    "random_match_s29|b64|fwd_first4": 200,
+    "random_match_s47|b128|fwd_first4": 200,
+    "random_match_s47|b64|fwd_first4": 200,
+    "recent_match|b128|fwd_first4": 200,
+    "recent_match|b64|fwd_first4": 200
+  },
+  "random_seeds": [
+    11,
+    29,
+    47
+  ],
+  "errors": [],
+  "ok": true
+}
+[skip] /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_3b already complete
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /scratch/yc01972/models/qwen25coder7b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/annotate_70/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_7b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --annotations /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv --require-annotations
+selected 70 rows (annotated=70, unannotated=0); skipped 0
+  1/70 index=11 (33s)
+  2/70 index=38 (46s)
+  3/70 index=269 (59s)
+  4/70 index=401 (72s)
+  5/70 index=432 (92s)
+  6/70 index=447 (112s)
+  7/70 index=529 (208s)
+  8/70 index=580 (220s)
+  9/70 index=788 (259s)
+  10/70 index=1347 (301s)
+  11/70 index=1361 (318s)
+  12/70 index=1451 (367s)
+  13/70 index=1473 (386s)
+  14/70 index=1516 (406s)
+  15/70 index=1631 (428s)
+  16/70 index=1665 (440s)
+  17/70 index=1669 (458s)
+  18/70 index=2106 (472s)
+  19/70 index=2410 (484s)
+  20/70 index=2507 (508s)
+  21/70 index=2517 (524s)
+  22/70 index=2524 (589s)
+  23/70 index=2839 (619s)
+  24/70 index=2869 (641s)
+  25/70 index=2917 (662s)
+  26/70 index=3070 (699s)
+  27/70 index=3186 (752s)
+  28/70 index=3859 (776s)
+  29/70 index=4055 (810s)
+  30/70 index=4619 (880s)
+  31/70 index=4718 (917s)
+  32/70 index=4719 (937s)
+  33/70 index=4767 (958s)
+  34/70 index=5111 (973s)
+  35/70 index=5236 (1025s)
+  36/70 index=5460 (1146s)
+  37/70 index=5734 (1230s)
+  38/70 index=5874 (1245s)
+  39/70 index=5909 (1267s)
+  40/70 index=5947 (1288s)
+  41/70 index=5994 (1301s)
+  42/70 index=6134 (1380s)
+  43/70 index=6282 (1416s)
+  44/70 index=6398 (1453s)
+  45/70 index=6411 (1464s)
+  46/70 index=6422 (1486s)
+  47/70 index=6448 (1546s)
+  48/70 index=6499 (1557s)
+  49/70 index=6501 (1571s)
+  50/70 index=6628 (1612s)
+  51/70 index=6768 (1629s)
+  52/70 index=6948 (1645s)
+  53/70 index=6995 (1660s)
+  54/70 index=7386 (1676s)
+  55/70 index=7717 (1707s)
+  56/70 index=7796 (1726s)
+  57/70 index=7800 (1743s)
+  58/70 index=7874 (1782s)
+  59/70 index=7906 (1796s)
+  60/70 index=8112 (1811s)
+  61/70 index=8395 (1822s)
+  62/70 index=8739 (1846s)
+  63/70 index=9025 (1860s)
+  64/70 index=9058 (1962s)
+  65/70 index=9063 (1981s)
+  66/70 index=9134 (1994s)
+  67/70 index=9192 (2006s)
+  68/70 index=9441 (2025s)
+  69/70 index=9488 (2048s)
+  70/70 index=9664 (2070s)
+wrote /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_7b
+{
+  "instances": 70,
+  "seconds": 2070.0,
+  "skipped": []
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_reaggregate.py /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_7b/per_item.csv /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/oracle70_7b/reports --annotations /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/annotations/lcc/LCC_Oracle70_Annotations_EN.csv
+{'all': 70, 'remote': 68, 'noncopy_code': 52, 'strength_strong': 16, 'strength_partial': 36, 'copy': 16, 'strength_copy': 16, 'docstring': 2, 'strength_docstring': 2}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /user/HS400/yc01972/models/qwen25coder3b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/test_200/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_3b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --no-annotations
+selected 200 rows (annotated=0, unannotated=200); skipped 0
+  1/200 index=10 (7s)
+  2/200 index=71 (13s)
+  3/200 index=81 (47s)
+  4/200 index=133 (56s)
+  5/200 index=171 (64s)
+  6/200 index=197 (71s)
+  7/200 index=219 (79s)
+  8/200 index=238 (87s)
+  9/200 index=347 (96s)
+  10/200 index=351 (105s)
+  11/200 index=430 (113s)
+  12/200 index=497 (121s)
+  13/200 index=620 (128s)
+  14/200 index=664 (137s)
+  15/200 index=720 (171s)
+  16/200 index=748 (179s)
+  17/200 index=767 (195s)
+  18/200 index=841 (201s)
+  19/200 index=850 (210s)
+  20/200 index=875 (220s)
+  21/200 index=900 (226s)
+  22/200 index=910 (234s)
+  23/200 index=1058 (243s)
+  24/200 index=1135 (250s)
+  25/200 index=1201 (261s)
+  26/200 index=1213 (266s)
+  27/200 index=1272 (276s)
+  28/200 index=1288 (283s)
+  29/200 index=1327 (291s)
+  30/200 index=1362 (306s)
+  31/200 index=1523 (333s)
+  32/200 index=1537 (343s)
+  33/200 index=1572 (353s)
+  34/200 index=1589 (362s)
+  35/200 index=1642 (367s)
+  36/200 index=1663 (375s)
+  37/200 index=1756 (385s)
+  38/200 index=1826 (430s)
+  39/200 index=1876 (464s)
+  40/200 index=1902 (471s)
+  41/200 index=2007 (477s)
+  42/200 index=2029 (488s)
+  43/200 index=2034 (498s)
+  44/200 index=2041 (506s)
+  45/200 index=2065 (511s)
+  46/200 index=2074 (517s)
+  47/200 index=2084 (529s)
+  48/200 index=2336 (574s)
+  49/200 index=2497 (589s)
+  50/200 index=2498 (604s)
+  51/200 index=2617 (611s)
+  52/200 index=2737 (618s)
+  53/200 index=2762 (634s)
+  54/200 index=2845 (642s)
+  55/200 index=2938 (655s)
+  56/200 index=2947 (680s)
+  57/200 index=2949 (694s)
+  58/200 index=2964 (705s)
+  59/200 index=2965 (712s)
+  60/200 index=2999 (727s)
+  61/200 index=3021 (734s)
+  62/200 index=3041 (741s)
+  63/200 index=3309 (747s)
+  64/200 index=3331 (764s)
+  65/200 index=3425 (772s)
+  66/200 index=3435 (780s)
+  67/200 index=3467 (787s)
+  68/200 index=3585 (795s)
+  69/200 index=3632 (801s)
+  70/200 index=3727 (812s)
+  71/200 index=3736 (819s)
+  72/200 index=3750 (830s)
+  73/200 index=3752 (843s)
+  74/200 index=3757 (849s)
+  75/200 index=3763 (858s)
+  76/200 index=3780 (870s)
+  77/200 index=3869 (884s)
+  78/200 index=3891 (895s)
+  79/200 index=3915 (905s)
+  80/200 index=3953 (915s)
+  81/200 index=4005 (925s)
+  82/200 index=4010 (933s)
+  83/200 index=4044 (944s)
+  84/200 index=4110 (952s)
+  85/200 index=4118 (960s)
+  86/200 index=4135 (968s)
+  87/200 index=4150 (973s)
+  88/200 index=4228 (979s)
+  89/200 index=4444 (987s)
+  90/200 index=4462 (993s)
+  91/200 index=4480 (1017s)
+  92/200 index=4488 (1025s)
+  93/200 index=4501 (1051s)
+  94/200 index=4544 (1069s)
+  95/200 index=4562 (1098s)
+  96/200 index=4664 (1114s)
+  97/200 index=4706 (1123s)
+  98/200 index=4716 (1131s)
+  99/200 index=4811 (1136s)
+  100/200 index=4814 (1145s)
+  101/200 index=4843 (1150s)
+  102/200 index=4927 (1160s)
+  103/200 index=4952 (1168s)
+  104/200 index=4954 (1206s)
+  105/200 index=5074 (1224s)
+  106/200 index=5167 (1230s)
+  107/200 index=5207 (1242s)
+  108/200 index=5211 (1255s)
+  109/200 index=5393 (1301s)
+  110/200 index=5436 (1316s)
+  111/200 index=5437 (1324s)
+  112/200 index=5624 (1331s)
+  113/200 index=5647 (1343s)
+  114/200 index=5668 (1349s)
+  115/200 index=5906 (1355s)
+  116/200 index=6099 (1371s)
+  117/200 index=6166 (1381s)
+  118/200 index=6218 (1386s)
+  119/200 index=6262 (1392s)
+  120/200 index=6264 (1397s)
+  121/200 index=6327 (1406s)
+  122/200 index=6393 (1414s)
+  123/200 index=6425 (1427s)
+  124/200 index=6431 (1435s)
+  125/200 index=6522 (1443s)
+  126/200 index=6538 (1456s)
+  127/200 index=6563 (1467s)
+  128/200 index=6572 (1476s)
+  129/200 index=6669 (1486s)
+  130/200 index=6705 (1494s)
+  131/200 index=6760 (1501s)
+  132/200 index=6771 (1510s)
+  133/200 index=6794 (1531s)
+  134/200 index=6804 (1542s)
+  135/200 index=6837 (1548s)
+  136/200 index=6876 (1555s)
+  137/200 index=6899 (1561s)
+  138/200 index=7004 (1569s)
+  139/200 index=7055 (1573s)
+  140/200 index=7065 (1581s)
+  141/200 index=7091 (1651s)
+  142/200 index=7216 (1656s)
+  143/200 index=7309 (1667s)
+  144/200 index=7363 (1673s)
+  145/200 index=7381 (1681s)
+  146/200 index=7395 (1687s)
+  147/200 index=7411 (1698s)
+  148/200 index=7509 (1711s)
+  149/200 index=7520 (1717s)
+  150/200 index=7591 (1725s)
+  151/200 index=7690 (1734s)
+  152/200 index=7766 (1749s)
+  153/200 index=7811 (1757s)
+  154/200 index=7862 (1765s)
+  155/200 index=7886 (1775s)
+  156/200 index=7904 (1793s)
+  157/200 index=8019 (1803s)
+  158/200 index=8096 (1809s)
+  159/200 index=8100 (1817s)
+  160/200 index=8105 (1825s)
+  161/200 index=8116 (1834s)
+  162/200 index=8157 (1844s)
+  163/200 index=8198 (1853s)
+  164/200 index=8250 (1872s)
+  165/200 index=8324 (1886s)
+  166/200 index=8374 (1894s)
+  167/200 index=8526 (1900s)
+  168/200 index=8637 (1909s)
+  169/200 index=8654 (1916s)
+  170/200 index=8686 (1983s)
+  171/200 index=8767 (1995s)
+  172/200 index=8793 (2005s)
+  173/200 index=8822 (2011s)
+  174/200 index=8834 (2020s)
+  175/200 index=8945 (2028s)
+  176/200 index=8966 (2036s)
+  177/200 index=9041 (2047s)
+  178/200 index=9077 (2053s)
+  179/200 index=9119 (2063s)
+  180/200 index=9125 (2076s)
+  181/200 index=9191 (2081s)
+  182/200 index=9217 (2088s)
+  183/200 index=9230 (2096s)
+  184/200 index=9261 (2106s)
+  185/200 index=9323 (2113s)
+  186/200 index=9406 (2130s)
+  187/200 index=9466 (2139s)
+  188/200 index=9564 (2144s)
+  189/200 index=9574 (2182s)
+  190/200 index=9585 (2215s)
+  191/200 index=9611 (2224s)
+  192/200 index=9615 (2229s)
+  193/200 index=9695 (2243s)
+  194/200 index=9740 (2251s)
+  195/200 index=9794 (2259s)
+  196/200 index=9836 (2267s)
+  197/200 index=9897 (2284s)
+  198/200 index=9898 (2290s)
+  199/200 index=9929 (2297s)
+  200/200 index=9954 (2312s)
+wrote /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_3b
+{
+  "instances": 200,
+  "seconds": 2312.2,
+  "skipped": []
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_reaggregate.py /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_3b/per_item.csv /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_3b/reports --no-annotations
+{'all': 200}
++ /user/HS400/yc01972/venv-week3/bin/python w5_lcc_eval_v2.py --model /scratch/yc01972/models/qwen25coder7b --sample /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_expand/selected_270/test_200/sample.jsonl --tokenizer bundled --window 64 --local-tokens 64 --methods lexical_v2,distance,learned --budgets 64 128 --variants fwd_first4 fwd --score nll --max-tokens 12288 --random-seeds 11 29 47 --dtype bfloat16 --attn sdpa --out /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_7b --ranker /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/lcc_ranker_w5.json --no-annotations
+selected 200 rows (annotated=0, unannotated=200); skipped 0
+  1/200 index=10 (14s)
+  2/200 index=71 (25s)
+  3/200 index=81 (85s)
+  4/200 index=133 (103s)
+  5/200 index=171 (120s)
+  6/200 index=197 (134s)
+  7/200 index=219 (148s)
+  8/200 index=238 (164s)
+  9/200 index=347 (182s)
+  10/200 index=351 (200s)
+  11/200 index=430 (215s)
+  12/200 index=497 (232s)
+  13/200 index=620 (245s)
+  14/200 index=664 (264s)
+  15/200 index=720 (322s)
+  16/200 index=748 (339s)
+  17/200 index=767 (369s)
+  18/200 index=841 (382s)
+  19/200 index=850 (399s)
+  20/200 index=875 (419s)
+  21/200 index=900 (430s)
+  22/200 index=910 (446s)
+  23/200 index=1058 (465s)
+  24/200 index=1135 (479s)
+  25/200 index=1201 (500s)
+  26/200 index=1213 (510s)
+  27/200 index=1272 (530s)
+  28/200 index=1288 (543s)
+  29/200 index=1327 (559s)
+  30/200 index=1362 (588s)
+  31/200 index=1523 (637s)
+  32/200 index=1537 (657s)
+  33/200 index=1572 (676s)
+  34/200 index=1589 (694s)
+  35/200 index=1642 (704s)
+  36/200 index=1663 (720s)
+  37/200 index=1756 (739s)
+  38/200 index=1826 (817s)
+  39/200 index=1876 (875s)
+  40/200 index=1902 (889s)
+  41/200 index=2007 (902s)
+  42/200 index=2029 (923s)
+  43/200 index=2034 (942s)
+  44/200 index=2041 (958s)
+  45/200 index=2065 (968s)
+  46/200 index=2074 (980s)
+  47/200 index=2084 (1003s)
+  48/200 index=2336 (1081s)
+  49/200 index=2497 (1108s)
+  50/200 index=2498 (1138s)
+  51/200 index=2617 (1151s)
+  52/200 index=2737 (1164s)
+  53/200 index=2762 (1196s)
+  54/200 index=2845 (1212s)
+  55/200 index=2938 (1236s)
+  56/200 index=2947 (1281s)
+  57/200 index=2949 (1309s)
+  58/200 index=2964 (1329s)
+  59/200 index=2965 (1344s)
+  60/200 index=2999 (1373s)
+  61/200 index=3021 (1387s)
+  62/200 index=3041 (1400s)
+  63/200 index=3309 (1412s)
+  64/200 index=3331 (1443s)
+  65/200 index=3425 (1459s)
+  66/200 index=3435 (1475s)
+  67/200 index=3467 (1488s)
+  68/200 index=3585 (1505s)
+  69/200 index=3632 (1518s)
+  70/200 index=3727 (1539s)
+  71/200 index=3736 (1552s)
+  72/200 index=3750 (1575s)
+  73/200 index=3752 (1600s)
+  74/200 index=3757 (1611s)
+  75/200 index=3763 (1628s)
+  76/200 index=3780 (1652s)
+  77/200 index=3869 (1678s)
+  78/200 index=3891 (1699s)
+  79/200 index=3915 (1718s)
+  80/200 index=3953 (1740s)
+  81/200 index=4005 (1759s)
+  82/200 index=4010 (1774s)
+  83/200 index=4044 (1796s)
+  84/200 index=4110 (1812s)
+  85/200 index=4118 (1828s)
+  86/200 index=4135 (1844s)
+  87/200 index=4150 (1853s)
+  88/200 index=4228 (1865s)
+  89/200 index=4444 (1880s)
+  90/200 index=4462 (1893s)
+  91/200 index=4480 (1937s)
+  92/200 index=4488 (1952s)
+  93/200 index=4501 (1999s)
+  94/200 index=4544 (2032s)
+  95/200 index=4562 (2085s)
+  96/200 index=4664 (2114s)
+  97/200 index=4706 (2132s)
+  98/200 index=4716 (2149s)
+  99/200 index=4811 (2159s)
+  100/200 index=4814 (2176s)
+  101/200 index=4843 (2186s)
+  102/200 index=4927 (2206s)
+  103/200 index=4952 (2222s)
+  104/200 index=4954 (2287s)
+  105/200 index=5074 (2321s)
+  106/200 index=5167 (2332s)
+  107/200 index=5207 (2356s)
+  108/200 index=5211 (2381s)
+  109/200 index=5393 (2459s)
+  110/200 index=5436 (2489s)
+  111/200 index=5437 (2504s)
+  112/200 index=5624 (2517s)
+  113/200 index=5647 (2540s)
+  114/200 index=5668 (2552s)
+  115/200 index=5906 (2563s)
+  116/200 index=6099 (2595s)
+  117/200 index=6166 (2613s)
+  118/200 index=6218 (2625s)
+  119/200 index=6262 (2636s)
+  120/200 index=6264 (2646s)
+  121/200 index=6327 (2663s)
+  122/200 index=6393 (2678s)
+  123/200 index=6425 (2704s)
+  124/200 index=6431 (2719s)
+  125/200 index=6522 (2736s)
+  126/200 index=6538 (2761s)
+  127/200 index=6563 (2782s)
+  128/200 index=6572 (2800s)
+  129/200 index=6669 (2821s)
+  130/200 index=6705 (2837s)
+  131/200 index=6760 (2850s)
+  132/200 index=6771 (2869s)
+  133/200 index=6794 (2908s)
+  134/200 index=6804 (2928s)
+  135/200 index=6837 (2940s)
+  136/200 index=6876 (2954s)
+  137/200 index=6899 (2967s)
+  138/200 index=7004 (2981s)
+  139/200 index=7055 (2991s)
+  140/200 index=7065 (3006s)
+  141/200 index=7091 (3119s)
+  142/200 index=7216 (3129s)
+  143/200 index=7309 (3150s)
+  144/200 index=7363 (3162s)
+  145/200 index=7381 (3177s)
+  146/200 index=7395 (3190s)
+  147/200 index=7411 (3211s)
+  148/200 index=7509 (3236s)
+  149/200 index=7520 (3248s)
+  150/200 index=7591 (3264s)
+  151/200 index=7690 (3283s)
+  152/200 index=7766 (3311s)
+  153/200 index=7811 (3326s)
+  154/200 index=7862 (3342s)
+  155/200 index=7886 (3362s)
+  156/200 index=7904 (3395s)
+  157/200 index=8019 (3416s)
+  158/200 index=8096 (3428s)
+  159/200 index=8100 (3444s)
+  160/200 index=8105 (3459s)
+  161/200 index=8116 (3477s)
+  162/200 index=8157 (3498s)
+  163/200 index=8198 (3515s)
+  164/200 index=8250 (3550s)
+  165/200 index=8324 (3576s)
+  166/200 index=8374 (3591s)
+  167/200 index=8526 (3602s)
+  168/200 index=8637 (3621s)
+  169/200 index=8654 (3636s)
+  170/200 index=8686 (3745s)
+  171/200 index=8767 (3767s)
+  172/200 index=8793 (3787s)
+  173/200 index=8822 (3799s)
+  174/200 index=8834 (3816s)
+  175/200 index=8945 (3833s)
+  176/200 index=8966 (3848s)
+  177/200 index=9041 (3870s)
+  178/200 index=9077 (3882s)
+  179/200 index=9119 (3901s)
+  180/200 index=9125 (3927s)
+  181/200 index=9191 (3936s)
+  182/200 index=9217 (3949s)
+  183/200 index=9230 (3966s)
+  184/200 index=9261 (3985s)
+  185/200 index=9323 (3999s)
+  186/200 index=9406 (4031s)
+  187/200 index=9466 (4050s)
+  188/200 index=9564 (4060s)
+  189/200 index=9574 (4125s)
+  190/200 index=9585 (4183s)
+  191/200 index=9611 (4200s)
+  192/200 index=9615 (4210s)
+  193/200 index=9695 (4238s)
+  194/200 index=9740 (4253s)
+  195/200 index=9794 (4270s)
+  196/200 index=9836 (4285s)
+  197/200 index=9897 (4318s)
+  198/200 index=9898 (4330s)
+  199/200 index=9929 (4344s)
+  200/200 index=9954 (4372s)
+wrote /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_7b
+{
+  "instances": 200,
+  "seconds": 4372.4,
+  "skipped": []
+}
++ /user/HS400/yc01972/venv-week3/bin/python w5_reaggregate.py /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_7b/per_item.csv /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344/baseline_test200_7b/reports --no-annotations
+{'all': 200}
+all requested stages complete: /user/HS400/yc01972/proj/efficient_attention_for_long_context_code/week5/results/expand_20261218_202344
